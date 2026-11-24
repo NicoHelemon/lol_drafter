@@ -7,7 +7,7 @@ import {canSelectPick,canRequestPickMove} from '../domain/pickPermissions';
 import DraftProgress from '../components/DraftProgress';
 import {fitReference,exceptionalFit} from '../domain/exceptionalPicks';
 import { useState, useEffect, useMemo, type DragEvent } from 'react';
-import {pairKey} from '../domain/scoring';
+import {indexPairs} from '../domain/scoring';
 import { ROLES, type State, type Team, type Role } from '../domain/types';
 import { roleName } from '../domain/roles';
 import { RoleIcon } from '../components/RoleIcon';
@@ -29,8 +29,12 @@ interface Props {
 type DragPick = { team: Team; role: Role; championId: string };
 export default function DraftPage({ state, uid, host, busy,readOnly=false,claimRole,onSavePool, change, setPicker, onMove,onRoleMove,undoCount,redoCount,onHistory, pendingRoles = new Set() }: Props) {
   const associatedPlayers = new Map(state.players.map(player => [player.role, player]));
-  const pairIndex=useMemo(()=>new Map(state.dataset.pairs.map(p=>[pairKey(p),p])),[state.dataset.pairs]);
+  const pairIndex=useMemo(()=>indexPairs(state.dataset.pairs),[state.dataset.pairs]);
   const [showBestFits,setShowBestFits]=useState(()=>{try{return localStorage.getItem('draftroom-show-best-fits')!=='false';}catch{return true;}});
+  const cells=useMemo(()=>new Map(ROLES.flatMap(role=>(['ally','enemy'] as Team[]).map(team=>{
+    const generated=draftCandidates(state,team,role,showBestFits,pairIndex);
+    return [`${team}:${role}`,{...generated,options:candidates(generated.pool,role,team,state,names,pairIndex),reference:fitReference(role,team,state,pairIndex)}] as const;
+  }))),[state,showBestFits,pairIndex]);
   const evaluation=useMemo(()=>teamAdvantage(state,pairIndex),[state,pairIndex]);
   const [activeTooltip,setActiveTooltip] = useState<string|null>(null);
   const [dragged, setDragged] = useState<DragPick | null>(null), [over, setOver] = useState<string | null>(null);
@@ -94,7 +98,7 @@ export default function DraftPage({ state, uid, host, busy,readOnly=false,claimR
       <div className="draft-evaluation"><TeamAdvantage result={evaluation} side={state.side}/></div>
       <div className="candidate-settings">
        <label title="Add up to three best-scoring fits per role, keeping your candidates. Empty lists start with five popular champions; non-empty lists receive no popularity fillers."><input type="checkbox" checked={showBestFits} onChange={e=>{const enabled=e.target.checked;setShowBestFits(enabled);setActiveTooltip(null);try{localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Show best fits</label>
-       <small>★ Best fit · ✦ Popular fallback · Suggestions update with picks and bans</small>
+       <small role="status">{state.statisticsLoading?'Updating scores…':state.suggestionsLoading?'Updating suggestions…':'★ Best fit · ✦ Popular fallback · Suggestions update with picks and bans'}</small>
       </div>
       {ROLES.map(role => <div className="board-row" key={role}>
           <button className={`role-label draft-role-handle${roleTarget(role)?' role-drop-target':''}${roleOver===role?' role-drop-over':''}`} aria-label={myRole===role?`Move your ${roleName(role)} role`:`Move to ${roleName(role)} role`}
@@ -112,9 +116,7 @@ export default function DraftPage({ state, uid, host, busy,readOnly=false,claimR
         {(['ally','enemy'] as Team[]).map(team => {
           const player = team === 'ally' ? associatedPlayers.get(role) : undefined;
           const pick = state.picks[team].find(p => p.role === role);
-          const explicit=rolePool(state,team,role),{pool,bestFits}=draftCandidates(state,team,role,showBestFits,pairIndex);
-          const options = candidates(pool,role,team,state,names,pairIndex);
-          const reference=fitReference(role,team,state,pairIndex);
+          const explicit=rolePool(state,team,role),{bestFits,options,reference}=cells.get(`${team}:${role}`)!;
           const editable=!readOnly&&canSelectPick(state,uid,host,team,role)&&canPick(state,team,pick?.championId);
           const pending = blockedRole(team,role), available = canDrop(team,role), roleAvailable=team==='ally'&&roleTarget(role), key = `${team}:${role}`;
           return <section key={team} className={`draft-cell ${team}${player?.id === uid ? ' mine' : ''}${available ? ' drop-available' : ''}${over === key ? ' drop-over' : ''}${pending ? ' transfer-pending' : ''}${state.draftMode&&!state.openDraft&&editable?' current-pick':''}${roleAvailable?' role-drop-target':''}${roleAvailable&&roleOver===role?' role-drop-over':''}`}
@@ -135,7 +137,7 @@ export default function DraftPage({ state, uid, host, busy,readOnly=false,claimR
               </div>}
             </div>
             <div className="draft-options">
-              {options.map(option => <DraftChampion key={option.id} id={option.id} role={role} team={team} state={state} result={option}
+              {options.map(option => <DraftChampion key={option.id} id={option.id} role={role} team={team} state={state} result={option} pairIndex={pairIndex}
                 fit={exceptionalFit(option,reference,option.blocked)} selected={option.selected} blocked={option.blocked} busy={busy || pending} pickDisabled={!editable||!!state.draftMode&&!state.openDraft&&option.selected} bestFit={bestFits.includes(option.id)} automatic={!!state.draftMode&&!option.selected&&!explicit.includes(option.id)} toggle={true}
                 dragDisabled={!canSelectPick(state,uid,host,team,role)}
                 active={activeTooltip===`${team}:${role}:${option.id}`}

@@ -58,3 +58,11 @@ it('reports a rejected heartbeat as reconnecting without declaring the room expi
   expect(expired).not.toHaveBeenCalled();
   stop();
 });
+
+it('uses complete realtime room rows directly without an extra round trip',async()=>{
+ const {watchRoom}=await import('../src/lib/rooms');const receive=vi.fn();const stop=watchRoom('room',receive,vi.fn(),vi.fn());
+ const callback=mocks.channel.on.mock.calls[0][2];
+ const state=initialState('p','Test');state.phase='live';const row={id:'room',slug:'test-room',host_id:'p',version:3,name:'Test',state};
+ callback({new:row});expect(receive).toHaveBeenCalledWith(row);expect(mocks.client.from).not.toHaveBeenCalled();
+ stop();callback({new:row});expect(receive).toHaveBeenCalledOnce();
+});

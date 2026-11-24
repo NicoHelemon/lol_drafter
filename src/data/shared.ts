@@ -15,11 +15,16 @@ type ReadShards = (snapshot: string, keys: string[]) => Promise<Shard[]>;
 // One cache per browser session, keyed by immutable snapshot AND candidate/role.
 // No cache entry is reused across daily snapshots. Failures may be retried.
 export class StatisticsCache {
+  private epoch=0;
   private entries = new Map<string, { pairs: Pair[]; expires: number }>();
   private pending = new Map<string, Promise<Pair[]>>();
   private capacity: number;
   private ttlMs: number;
   private now: () => number;
+  private resolvedModels=new Map<string,ShrinkageModel>();
+  private resolvedCatalogues=new Map<string,RoleCatalogue>();
+  private resolvedReferences=new Map<string,Pair[]>();
+  private compositions=new Map<string,{arrays:Pair[][];pairs:Pair[]}>();
   private models=new Map<string,Promise<ShrinkageModel|undefined>>();
   private readCalibration?: (snapshot:string)=>Promise<unknown>;
   private catalogues=new Map<string,Promise<RoleCatalogue|undefined>>();
@@ -37,15 +42,50 @@ export class StatisticsCache {
   }
 
   clear() {
+    this.epoch++;
     this.entries.clear();
     this.pending.clear();
     this.models.clear();
     this.catalogues.clear();
     this.references.clear();
+    this.resolvedModels.clear();this.resolvedCatalogues.clear();this.resolvedReferences.clear();this.compositions.clear();
   }
 
-  async hydrate(room: Room): Promise<Room> {
-    const dataset = room.state.dataset;
+  private keys(room:Room,catalogue?:RoleCatalogue){
+    return [...new Set([
+      ...rolePoolEntries(room.state).flatMap(p=>automaticPool({...room.state,roleCatalogue:catalogue},p.team,p.role,false).map(id=>`${id}:${p.role}`)),
+      ...Object.values(room.state.picks).flat().map(p=>`${p.championId}:${p.role}`),
+    ])].sort();
+  }
+
+  private compose(key:string,arrays:Pair[][]){
+    const previous=this.compositions.get(key);
+    if(previous&&previous.arrays.length===arrays.length&&arrays.every((a,i)=>a===previous.arrays[i]))return previous.pairs;
+    const pairs=arrays.length===1?arrays[0]:[...new Map(arrays.flat().map(p=>[pairKey(p),p])).values()];
+    this.compositions.set(key,{arrays,pairs});
+    while(this.compositions.size>4)this.compositions.delete(this.compositions.keys().next().value!);
+    return pairs;
+  }
+
+  // Synchronous, network-free view of a newly accepted room. Selection is never
+  // held back by statistics. Missing core data is explicitly loading, not zero.
+  preview(room:Room):Room {
+    const dataset=room.state.dataset,sid=dataset.snapshotId;if(!sid)return room;
+    const model=this.readCalibration?this.resolvedModels.get(sid):room.state.shrinkage;
+    const catalogue=this.readCatalogue?this.resolvedCatalogues.get(sid):room.state.roleCatalogue;
+    const keys=this.keys(room,catalogue),arrays:Pair[][]=[];
+    let complete=(!this.readCalibration||this.models.has(sid)&&!!model)&&(!this.readCatalogue||!!catalogue);
+    for(const key of keys){const entry=this.entries.get(`${sid}/${key}`);if(entry&&entry.expires>this.now())arrays.push(entry.pairs);else complete=false;}
+    const contextKey=referenceContextKey(room.state),extra=complete?this.resolvedReferences.get(contextKey):undefined;
+    if(extra)arrays.unshift(extra);
+    const pairs=this.compose(`${sid}/${keys.join(',')}/${extra?contextKey:''}`,arrays);
+    return {...room,state:{...room.state,shrinkage:model,roleCatalogue:catalogue,referenceKey:extra?contextKey:undefined,
+      statisticsLoading:!complete,suggestionsLoading:!!this.readReference&&!!model&&!!catalogue&&room.state.phase==='live'&&Object.values(room.state.picks).some(p=>p.length>0)&&!extra,
+      dataset:{...dataset,pairs}}};
+  }
+
+  async hydrate(room: Room,onCore?:(room:Room)=>void): Promise<Room> {
+    const dataset = room.state.dataset,epoch=this.epoch;
     if (!dataset.snapshotId) return room;
     if (!/^[a-f0-9]{64}$/.test(dataset.snapshotId)) throw Error('Invalid snapshot identity');
     let model=room.state.shrinkage;
@@ -53,22 +93,25 @@ export class StatisticsCache {
     if(this.readCatalogue){
       const sid=dataset.snapshotId;
       if(!this.catalogues.has(sid)){
-        const request=this.readCatalogue(sid).then(raw=>raw==null?undefined:validateCatalogue(raw,championIds)).catch(e=>{this.catalogues.delete(sid);throw e;});
+        const request=this.readCatalogue(sid).then(raw=>raw==null?undefined:validateCatalogue(raw,championIds)).catch(e=>{if(this.catalogues.get(sid)===request)this.catalogues.delete(sid);throw e;});
         this.catalogues.set(sid,request);while(this.catalogues.size>this.capacity)this.catalogues.delete(this.catalogues.keys().next().value!);
       }
-      catalogue=await this.catalogues.get(sid)!;if(!catalogue)this.catalogues.delete(sid);
+      catalogue=await this.catalogues.get(sid)!;if(epoch===this.epoch){if(!catalogue)this.catalogues.delete(sid);else this.resolvedCatalogues.set(sid,catalogue);}
+      while(this.resolvedCatalogues.size>this.capacity)this.resolvedCatalogues.delete(this.resolvedCatalogues.keys().next().value!);
     }
     if(this.readCalibration){
       const sid=dataset.snapshotId;
       if(!this.models.has(sid)){
-        const request=this.readCalibration(sid).then(raw=>raw==null ? undefined : validateModel(raw)).catch(e=>{this.models.delete(sid);throw e;});
+        const request=this.readCalibration(sid).then(raw=>raw==null ? undefined : validateModel(raw)).catch(e=>{if(this.models.get(sid)===request)this.models.delete(sid);throw e;});
         this.models.set(sid,request);
         while(this.models.size>this.capacity)this.models.delete(this.models.keys().next().value!);
       }
       model=await this.models.get(sid)!;
       // A missing calibration may be installed later; never pin the absence.
-      if(!model)this.models.delete(sid);
+      if(epoch===this.epoch){if(!model)this.models.delete(sid);else this.resolvedModels.set(sid,model);}
+      while(this.resolvedModels.size>this.capacity)this.resolvedModels.delete(this.resolvedModels.keys().next().value!);
     }
+    if(epoch!==this.epoch)return room;
     const context=Object.values(room.state.picks).flat(),referenceKey=referenceContextKey(room.state);
     let reference:Promise<Pair[]>|undefined;
     if(this.readReference&&model&&catalogue&&room.state.phase==='live'&&context.length){
@@ -79,20 +122,17 @@ export class StatisticsCache {
           if(!Array.isArray(raw)||raw.length>10000)throw Error('Invalid reference pairs');
           const pairs=importDataset(JSON.stringify({...dataset,pairs:raw}),'json',championIds).pairs;
           if(pairs.some(p=>!eligible.has(`${p.candidateChampionId}:${p.candidateRole}`)||!others.has(`${p.otherChampionId}:${p.otherRole}`)))throw Error('Unexpected reference pair');
+          if(this.references.get(referenceKey)===request)this.resolvedReferences.set(referenceKey,pairs);
           return pairs;
-        }).catch(e=>{this.references.delete(referenceKey);throw e;});
+        }).catch(e=>{if(this.references.get(referenceKey)===request)this.references.delete(referenceKey);throw e;});
         this.references.set(referenceKey,request);
-        while(this.references.size>8)this.references.delete(this.references.keys().next().value!);
+        while(this.references.size>8){const oldest=this.references.keys().next().value!;this.references.delete(oldest);this.resolvedReferences.delete(oldest);}
       }
       reference=this.references.get(referenceKey)!;
     }
     // An optional reference outage must not disable the draft or its regular scores.
     const referenceResult=reference?.then(pairs=>({pairs,key:referenceKey})).catch(()=>undefined);
-    const keys = [...new Set([
-      // Best fits use the compact reference already loaded above, without full shards.
-      ...rolePoolEntries(room.state).flatMap(p=>automaticPool({...room.state,roleCatalogue:catalogue},p.team,p.role,false).map(id=>`${id}:${p.role}`)),
-      ...Object.values(room.state.picks).flat().map(p => `${p.championId}:${p.role}`),
-    ])].sort();
+    const keys = this.keys(room,catalogue);
     // Keep this hydration's promises even if a larger request evicts LRU entries.
     const values = new Map<string, Promise<Pair[]>>();
     for (const [key, entry] of this.entries) if (entry.expires <= this.now()) this.entries.delete(key);
@@ -133,15 +173,21 @@ export class StatisticsCache {
         values.set(key, value);
       }
     }
-    const pairs = (await Promise.all(keys.map(key => values.get(key)!))).flat();
+    const arrays=await Promise.all(keys.map(key=>values.get(key)!));
+    if(epoch!==this.epoch)return room;
+    const assemble=(extra?:{pairs:Pair[];key:string}):Room=>({...room,state:{...room.state,
+      referenceKey:extra?.key,shrinkage:model,roleCatalogue:catalogue,statisticsLoading:false,suggestionsLoading:!!reference&&!extra,
+      dataset:{...dataset,pairs:this.compose(`${dataset.snapshotId}/${keys.join(',')}/${extra?.key??''}`,extra?[extra.pairs,...arrays]:arrays)}}});
+    const cached=this.resolvedReferences.get(referenceKey);
+    onCore?.(assemble(cached?{pairs:cached,key:referenceKey}:undefined));
     const extra=await referenceResult;
-    const merged=extra?[...new Map([...extra.pairs,...pairs].map(p=>[pairKey(p),p])).values()]:pairs;
-    return { ...room, state: { ...room.state, referenceKey:extra?.key,shrinkage:model,roleCatalogue:catalogue, dataset: { ...dataset, pairs:merged } } };
+    if(epoch!==this.epoch)return room;
+    const result=assemble(extra);result.state.suggestionsLoading=false;return result;
   }
 }
 
 export function persistedState(state: Room['state']): Room['state'] {
-  const {shrinkage:_,roleCatalogue:__,referenceKey:___,...stored}=state;
+  const {shrinkage:_,roleCatalogue:__,referenceKey:___,statisticsLoading:____,suggestionsLoading:_____,...stored}=state;
   // Loaded pairs are local working data; never send them back in room edits.
   return state.dataset.snapshotId
     ? { ...stored, dataset: { ...state.dataset, pairs: [] } }
@@ -153,4 +199,20 @@ export function snapshotMetadata(raw: unknown): Dataset {
   if (!ds || !/^[a-f0-9]{64}$/.test(ds.snapshotId ?? '')) throw Error('Invalid snapshot metadata');
   importDataset(JSON.stringify({ ...ds, pairs: [] }), 'json', championIds);
   return { ...ds, pairs: [] };
+}
+
+// A response for an earlier click, room or daily snapshot must never replace the
+// latest selection. Only its working statistics are adopted, never its state.
+export function mergeRoomStatistics(current:Room|null,loaded:Room):Room|null {
+ if(!current||current.id!==loaded.id||current.version!==loaded.version||current.state.dataset.snapshotId!==loaded.state.dataset.snapshotId)return current;
+ if(current.state.dataset.pairs===loaded.state.dataset.pairs&&current.state.shrinkage===loaded.state.shrinkage&&current.state.roleCatalogue===loaded.state.roleCatalogue
+  &&current.state.referenceKey===loaded.state.referenceKey&&current.state.statisticsLoading===loaded.state.statisticsLoading&&current.state.suggestionsLoading===loaded.state.suggestionsLoading)return current;
+ return {...current,state:{...current.state,shrinkage:loaded.state.shrinkage,roleCatalogue:loaded.state.roleCatalogue,
+  referenceKey:loaded.state.referenceKey,statisticsLoading:loaded.state.statisticsLoading,suggestionsLoading:loaded.state.suggestionsLoading,
+  dataset:{...current.state.dataset,pairs:loaded.state.dataset.pairs}}};
+}
+
+export function acceptRoomUpdate(current:Room|null,next:Room|null):Room|null {
+ if(current&&next?.id===current.id&&next.version<=current.version)return current;
+ return next;
 }

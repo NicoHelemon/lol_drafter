@@ -1,14 +1,14 @@
 import { useId, useRef, type DragEvent } from 'react';
 import type { CandidateScore } from '../domain/candidates';
 import { scoreLabel } from '../domain/candidates';
-import type { Role, Team, State } from '../domain/types';
+import type { Role, Team, State, Pair } from '../domain/types';
 import { roleName } from '../domain/roles';
 import { names, Portrait } from './Champions';
 import ContributionTooltip from './ContributionTooltip';
 import type {ExceptionalFit} from '../domain/exceptionalPicks';
-export default function DraftChampion({ id, role, team, state, result, selected, blocked, busy,
+export default function DraftChampion({ id, role, team, state, result, pairIndex, selected, blocked, busy,
   fit,pickDisabled=false,dragDisabled=false,automatic=false,bestFit=false,onPick, pickLabel, toggle = true, onDragStart, onDragEnd, dragging = false, active, onActivate, onDeactivate }: {
-  id: string; role: Role; team: Team; state: State; result: CandidateScore;
+  id: string; role: Role; team: Team; state: State; result: CandidateScore; pairIndex?:Map<string,Pair>;
   selected: boolean; blocked: boolean; busy: boolean; onPick: () => void;
   fit?:ExceptionalFit;
   active:boolean; onActivate:()=>void; onDeactivate:()=>void;
@@ -36,6 +36,6 @@ export default function DraftChampion({ id, role, team, state, result, selected,
     <span className={`tile-score ${result.value === null ? 'muted' : result.value < 0 ? 'negative' : result.value > 0 ? 'positive' : 'neutral'}`}>
       {label}{result.complete < result.total && <span className="partial-score" aria-label="Partial coverage" title="Some interaction directions are missing and contribute zero.">•</span>}
     </span>
-    {open && anchor.current && <ContributionTooltip id={tooltipId} champion={id} role={role} team={team} state={state} result={result} fit={fit} bestFit={bestFit} anchor={anchor.current} />}
+    {open && anchor.current && <ContributionTooltip id={tooltipId} champion={id} role={role} team={team} state={state} result={result} pairIndex={pairIndex} fit={fit} bestFit={bestFit} anchor={anchor.current} />}
   </div>;
 }

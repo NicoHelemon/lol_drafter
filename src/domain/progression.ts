@@ -1,3 +1,4 @@
+import {copyDraftState} from './stateCopy';
 import type {State,Team,DraftMode,DraftCheckpoint} from './types';
 export interface DraftStage {kind:'pick'|'ban'|'bans';side?:'blue'|'red';count:number;slot?:number;label:string}
 const ordinal=(n:number)=>['','1st','2nd','3rd','4th','5th'][n];
@@ -21,7 +22,7 @@ export function canPick(s:State,team:Team,champion?:string){
 }
 export function canBan(s:State,team:Team,slot:number){if(!s.draftMode||s.openDraft)return true;const current=stage(s);return current?.kind==='bans'||current?.kind==='ban'&&teamFor(s,current.side!)===team&&current.slot===slot;}
 export function canAdvance(s:State){const current=stage(s);if(!current)return false;if(current.kind!=='pick')return true;const team=teamFor(s,current.side!);return s.picks[team].length===locked(s,team).length+current.count;}
-export function advanceDraft(s:State):State{if(!canAdvance(s))throw Error('Complete the current draft step first');return {...structuredClone(s),draftStep:(s.draftStep??0)+1,draftHistory:[...s.draftHistory??[],checkpoint(s)]};}
+export function advanceDraft(s:State):State{if(!canAdvance(s))throw Error('Complete the current draft step first');return {...copyDraftState(s),draftStep:(s.draftStep??0)+1,draftHistory:[...s.draftHistory??[],checkpoint(s)]};}
 // A grouped turn finishes only after its last pick; ranked bans finish at ten slots.
 export function finishChoice(s:State):State{
  const current=stage(s);
@@ -30,12 +31,12 @@ export function finishChoice(s:State):State{
 }
 export function chooseBan(s:State,team:Team,slot:number,id:string|null):State{
  if(!canBan(s,team,slot))throw Error('This ban belongs to another draft step');
- const next=structuredClone(s);next.bans[team][slot]=id;
+ const next=copyDraftState(s);next.bans[team][slot]=id;
  return id?finishChoice(next):next;
 }
-export function resetDraft(s:State):State{return {...structuredClone(s),picks:{ally:[],enemy:[]},bans:{ally:Array(5).fill(null),enemy:Array(5).fill(null)},...(s.draftMode?{draftStep:0,draftHistory:[]}: {})};}
-export function backDraft(s:State){if(!s.draftMode||!s.draftStep)throw Error('No previous draft step');const next=structuredClone(s),previous=next.draftHistory!.pop()!;next.draftStep!--;for(const team of ['ally','enemy'] as Team[])next.picks[team]=next.picks[team].filter(p=>previous.picks[team].includes(p.championId));next.bans=previous.bans;return next;}
-export function startDraft(s:State):State{return {...structuredClone(s),phase:'live',...(s.draftMode?{draftStep:0,draftHistory:[]}: {})};}
+export function resetDraft(s:State):State{return {...copyDraftState(s),picks:{ally:[],enemy:[]},bans:{ally:Array(5).fill(null),enemy:Array(5).fill(null)},...(s.draftMode?{draftStep:0,draftHistory:[]}: {})};}
+export function backDraft(s:State){if(!s.draftMode||!s.draftStep)throw Error('No previous draft step');const next=copyDraftState(s),previous=next.draftHistory!.pop()!;next.draftStep!--;for(const team of ['ally','enemy'] as Team[])next.picks[team]=next.picks[team].filter(p=>previous.picks[team].includes(p.championId));next.bans=previous.bans;return next;}
+export function startDraft(s:State):State{return {...copyDraftState(s),phase:'live',...(s.draftMode?{draftStep:0,draftHistory:[]}: {})};}
 const stable=(v:unknown):unknown=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b)).map(([k,x])=>[k,stable(x)])):v;
 const same=(a:unknown,b:unknown)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
 export function validateGuidedState(s:State){

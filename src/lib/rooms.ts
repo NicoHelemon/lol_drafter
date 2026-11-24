@@ -1,3 +1,4 @@
+import {copyDraftState} from '../domain/stateCopy';
 import {trackDraft,controlLocalDraft,type DraftControl} from '../domain/draftHistory';
 import {assertScreenshotTarget,importLocalScreenshot,type ScreenshotAdditions} from '../domain/screenshot';
 import { RoomExpiredError } from "./errors";
@@ -32,7 +33,8 @@ const statistics = new StatisticsCache(async (snapshot, keys) => {
   if(error)throw error;
   return data?.model;
 }});
-const hydrated = (room: Room) => statistics.hydrate(room);
+export const previewRoomStatistics=(room:Room)=>statistics.preview(room);
+export const hydrateRoomStatistics=(room:Room,onCore?:(room:Room)=>void)=>statistics.hydrate(room,onCore);
 async function preparedRoom(room:Room):Promise<Room>{
  if(supabase&&room.state.phase==='setup'){
   const {data,error}=await supabase.rpc('refresh_room_statistics',{room_id:room.id});
@@ -40,7 +42,7 @@ async function preparedRoom(room:Room):Promise<Room>{
   if(!data)throw new RoomExpiredError();
   room=data as Room;
  }
- return hydrated(room);
+ return room;
 }
 export async function currentStatistics(){
  if(!supabase)return null;
@@ -54,7 +56,7 @@ export async function updateRoomStatistics(room:Room):Promise<Room>{
  if(!supabase)return room;
  const {data,error}=await supabase.rpc('refresh_room_statistics',{room_id:room.id,expected_version:room.version});
  if(error)throw error;if(!data)throw new RoomExpiredError();
- return hydrated(data as Room);
+ return data as Room;
 }
 export const clearStatisticsCache = () => statistics.clear();
 let identityPromise: Promise<string> | null = null;
@@ -109,7 +111,7 @@ export async function createRoom(
     invite_token: token,
   });
   if (error) throw error;
-  return { room: await hydrated(data as Room), token };
+  return { room: data as Room, token };
 }
 export async function joinRoom(
   slug: string,
@@ -126,7 +128,7 @@ export async function joinRoom(
   if (error?.message === "Room not found") throw new RoomExpiredError();
   if (error) throw error;
   if (!data) throw new RoomExpiredError();
-  return hydrated(data);
+  return data as Room;
 }
 export async function resolveRoom(slug: string): Promise<Room> {
   if (!supabase) {
@@ -181,7 +183,7 @@ export async function saveRoom(room: Room, next: State): Promise<Room> {
   });
   if (error) throw error;
   if (!data) throw new RoomExpiredError();
-  return hydrated(data);
+  return data as Room;
 }
 export const clearDraft=(room:Room)=>controlDraft(room,'clear');
 export async function importRoomScreenshot(room:Room,additions:ScreenshotAdditions):Promise<Room>{
@@ -189,7 +191,7 @@ export async function importRoomScreenshot(room:Room,additions:ScreenshotAdditio
  assertScreenshotTarget(room.state);
  if(!supabase){const current=await readRoom(room.id);if(current.version!==room.version)throw Error('Conflict: room updated. Try importing again.');const next=importLocalScreenshot(room,additions);localStorage.setItem('draftroom-demo',JSON.stringify(next));return next;}
  const {data,error}=await supabase.rpc('import_draft_screenshot',{room_id:room.id,expected_version:room.version,additions});
- if(error){if(error.message.startsWith('Conflict:'))throw Error('The room changed. Try importing again.');throw error;}if(!data)throw new RoomExpiredError();return hydrated(data);
+ if(error){if(error.message.startsWith('Conflict:'))throw Error('The room changed. Try importing again.');throw error;}if(!data)throw new RoomExpiredError();return data as Room;
 }
 export async function controlDraft(room:Room,action:DraftControl):Promise<Room>{
  if(room.host_id!==await identity())throw Error('Only the host can control draft history');
@@ -200,13 +202,13 @@ export async function controlDraft(room:Room,action:DraftControl):Promise<Room>{
   localStorage.removeItem(`draftroom-swaps-${room.id}`);localStorage.removeItem(`draftroom-pick-swaps-${room.id}`);return updated;
  }
  const {data,error}=await supabase.rpc('control_draft',{room_id:room.id,expected_version:room.version,action});
- if(error)throw error;if(!data)throw new RoomExpiredError();return hydrated(data);
+ if(error)throw error;if(!data)throw new RoomExpiredError();return data as Room;
 }
 export async function setCandidates(room:Room,team:Team,role:Role,pool:string[]):Promise<Room>{
  validatePool(pool);
  if(!supabase)return saveRoom(room,setRolePool(room.state,team,role,pool));
  const {data,error}=await supabase.rpc('set_role_candidates',{room_id:room.id,team,role,champion_ids:pool,expected_version:room.version});
- if(error)throw error;if(!data)throw new RoomExpiredError();return hydrated(data);
+ if(error)throw error;if(!data)throw new RoomExpiredError();return data as Room;
 }
 export function watchRoom(
   id: string,
@@ -238,7 +240,12 @@ export function watchRoom(
         table: "rooms",
         filter: `id=eq.${id}`,
       },
-      refresh,
+      (payload) => {
+        if(!active)return;
+        const row=payload.new as Room;
+        if(row?.id===id&&Number.isInteger(row.version)&&row.state?.dataset)receive(row);
+        else void refresh();
+      },
     )
     .subscribe((s) => {
       status(s === "SUBSCRIBED" ? "Connected" : s);
@@ -307,7 +314,7 @@ export async function requestRoleSwap(
   });
   if (error) throw error;
   if (!data) throw new RoomExpiredError();
-  return hydrated(data);
+  return data as Room;
 }
 export async function respondRoleSwap(
   room: Room,
@@ -332,7 +339,7 @@ export async function respondRoleSwap(
   });
   if (error) throw error;
   if (!data) throw new RoomExpiredError();
-  return hydrated(data);
+  return data as Room;
 }
 
 export async function moveLiveRole(room:Room,to:Role):Promise<Room> {
@@ -352,7 +359,7 @@ export async function moveLiveRole(room:Room,to:Role):Promise<Room> {
   return saveRoom(current,exchangeLiveRoles(current.state,me.role,to));
  }
  const {data,error}=await supabase.rpc('move_live_role',{room_id:room.id,to_role:to,expected_version:room.version});
- if(error)throw error;return hydrated(data);
+ if(error)throw error;return data as Room;
 }
 
 export async function addCandidate(
@@ -370,7 +377,7 @@ export async function addCandidate(
   });
   if (error) throw error;
   if (!data) throw new RoomExpiredError();
-  return hydrated(data);
+  return data as Room;
 }
 
 
@@ -400,7 +407,7 @@ export async function movePick(room:Room, team:Team, from:Role, to:Role):Promise
   }
   const {data,error}=await supabase.rpc('move_draft_pick',{room_id:room.id,team,from_role:from,to_role:to,expected_version:room.version});
   if(error) throw error;
-  return hydrated(data);
+  return data as Room;
 }
 export async function respondPickSwap(room:Room, requestId:string, accept:boolean):Promise<Room> {
   if(!supabase) {
@@ -419,15 +426,15 @@ export async function respondPickSwap(room:Room, requestId:string, accept:boolea
   }
   const {data,error}=await supabase.rpc('respond_pick_swap',{room_id:room.id,request_id:requestId,accept});
   if(error) throw error;
-  return hydrated(data);
+  return data as Room;
 }
 
 export async function claimRole(room:Room,role:Role|null):Promise<Room>{
- if(!supabase){const next=structuredClone(room.state),me=next.players.find(p=>p.id==='local-player')!;if(role&&next.players.some(p=>p.role===role&&p.id!==me.id))throw Error('Role already taken');me.role=role;return saveRoom(room,next);}
- const {data,error}=await supabase.rpc('claim_role',{room_id:room.id,new_role:role,expected_version:room.version});if(error)throw error;return hydrated(data);
+ if(!supabase){const next=copyDraftState(room.state),me=next.players.find(p=>p.id==='local-player')!;if(role&&next.players.some(p=>p.role===role&&p.id!==me.id))throw Error('Role already taken');me.role=role;return saveRoom(room,next);}
+ const {data,error}=await supabase.rpc('claim_role',{room_id:room.id,new_role:role,expected_version:room.version});if(error)throw error;return data as Room;
 }
 export async function transferHost(room:Room,target:string):Promise<Room>{
  if(room.host_id!==await identity())throw Error('Only the host can transfer hosting');
  if(!supabase){const current=await readRoom(room.id);if(current.version!==room.version)throw Error('Conflict: room updated');if(!current.state.players.some(p=>p.id===target))throw Error('Choose a room member');const next={...current,host_id:target,version:current.version+1};localStorage.setItem('draftroom-demo',JSON.stringify(next));return next;}
- const {data,error}=await supabase.rpc('transfer_host',{room_id:room.id,target_id:target,expected_version:room.version});if(error)throw error;return hydrated(data);
+ const {data,error}=await supabase.rpc('transfer_host',{room_id:room.id,target_id:target,expected_version:room.version});if(error)throw error;return data as Room;
 }

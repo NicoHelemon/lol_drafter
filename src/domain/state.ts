@@ -1,3 +1,4 @@
+import {copyDraftState} from './stateCopy';
 import {roleName} from './roles';
 import {ROLES,type State,type Team} from './types';
 import {validatePool} from './rolePools';
@@ -25,7 +26,7 @@ export function validateState(s:State,ids?:Set<string>){
 }
 export function record(s:State,message:string){s.history=[message,...s.history].slice(0,25);return s;}
 export function place(s:State,team:Team,role:typeof ROLES[number],championId:string){
- const next=structuredClone(s), occupied=next.picks[team].find(p=>p.role===role), existing=next.picks[team].find(p=>p.championId===championId);
+ const next=copyDraftState(s), occupied=next.picks[team].find(p=>p.role===role), existing=next.picks[team].find(p=>p.championId===championId);
  if(existing){const old=existing.role;existing.role=role;if(occupied&&occupied!==existing)occupied.role=old;}
  else {if(occupied)next.picks[team]=next.picks[team].filter(p=>p!==occupied);next.picks[team].push({championId,role});}
  validateState(next);return record(next,`${team==='ally'?'Ally team':'Enemy team'} · ${championId} → ${roleName(role)}`);

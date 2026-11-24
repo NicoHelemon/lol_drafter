@@ -1,17 +1,17 @@
 import { createPortal } from 'react-dom';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, useMemo } from 'react';
 import type { CandidateScore } from '../domain/candidates';
 import { scoreLabel } from '../domain/candidates';
-import { ROLES, type Role, type State, type Team } from '../domain/types';
+import { ROLES, type Role, type State, type Team, type Pair } from '../domain/types';
 import { roleName } from '../domain/roles';
 import { RoleIcon } from './RoleIcon';
 import { names, Portrait } from './Champions';
 import {candidateImpact} from '../domain/teamScore';
 import type {ExceptionalFit} from '../domain/exceptionalPicks';
 
-export default function ContributionTooltip({ id, champion, role, team, state, result, fit, bestFit=false, anchor }: {
+export default function ContributionTooltip({ id, champion, role, team, state, result, pairIndex, fit, bestFit=false, anchor }: {
   fit?:ExceptionalFit;bestFit?:boolean;
-  id: string; champion: string; role: Role; team: Team; state: State; result: CandidateScore; anchor: HTMLElement;
+  id: string; champion: string; role: Role; team: Team; state: State; result: CandidateScore; pairIndex?:Map<string,Pair>; anchor: HTMLElement;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ left: 8, top: 8, visibility: 'hidden' as 'hidden' | 'visible' });
@@ -29,7 +29,7 @@ export default function ContributionTooltip({ id, champion, role, team, state, r
     return () => { window.removeEventListener('resize', update); window.removeEventListener('scroll', update, true); };
   }, [anchor, result]);
   const other: Team = team === 'ally' ? 'enemy' : 'ally';
-  const impact=candidateImpact(champion,role,team,state);
+  const impact=useMemo(()=>candidateImpact(champion,role,team,state,pairIndex),[champion,role,team,state,pairIndex]);
   const selected=state.picks[team].some(p=>p.role===role&&p.championId===champion);
   const replaced=state.picks[team].find(p=>p.role===role);
   function cell(rowRole: Role, relation: 'with' | 'vs') {

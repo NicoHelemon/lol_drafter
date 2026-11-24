@@ -1,3 +1,4 @@
+import {copyDraftState} from './stateCopy';
 import type { Role, State } from "./types";
 import { place, record, validateState } from "./state";
 export function addDraftCandidate(
@@ -8,7 +9,7 @@ export function addDraftCandidate(
   if (state.phase !== "live")
     throw Error("Draft candidates can only be added during the draft");
   if (!/^\d{1,5}$/.test(championId)) throw Error("Invalid champion");
-  const next = structuredClone(state),
+  const next = copyDraftState(state),
     player = next.players.find((p) => p.id === playerId);
   if (!player?.role) throw Error("Player must have an assigned role");
   if (player.pool.includes(championId)) return next;
@@ -23,7 +24,7 @@ export function toggleDraftCandidate(
 ): State {
   const selected = state.picks.ally.find((p) => p.role === role);
   if (selected?.championId === championId) {
-    const next = structuredClone(state);
+    const next = copyDraftState(state);
     next.picks.ally = next.picks.ally.filter((p) => p.role !== role);
     return record(next, `Pick cleared · ${role}`);
   }

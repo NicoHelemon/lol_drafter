@@ -1,3 +1,4 @@
+import {copyDraftState} from './stateCopy';
 import type {Role,Room,State,RoleSwapRequest} from './types';
 import {ROLES} from './types';
 import {validateState} from './state';
@@ -5,7 +6,7 @@ import {reconcileRolePools} from './rolePools';
 
 export function exchangeLiveRoles(state:State,from:Role,to:Role):State {
  if(state.phase!=='live'||!ROLES.includes(from)||!ROLES.includes(to))throw Error('Live role moves require a draft');
- const next=structuredClone(state);
+ const next=copyDraftState(state);
  for(const p of next.players){if(p.role===from)p.role=to;else if(p.role===to)p.role=from;}
  for(const p of next.picks.ally){if(p.role===from)p.role=to;else if(p.role===to)p.role=from;}
  const reconciled=reconcileRolePools(state,next);validateState(reconciled);return reconciled;

@@ -1,3 +1,4 @@
+import {copyDraftState} from './stateCopy';
 import {championIds} from '../data/provider';
 import {ROLES,type State,type Team,type Role,type Pick,type Room} from './types';
 import {validateState,record} from './state';
@@ -67,7 +68,7 @@ export function proposalAdditions(proposal:ImportProposal):ScreenshotAdditions{
 }
 export function mergeScreenshot(state:State,additions:ScreenshotAdditions):State{
  assertScreenshotTarget(state);
- const next=structuredClone(state);next.openDraft=true;next.draftStep=0;next.draftHistory=[];
+ const next=copyDraftState(state);next.openDraft=true;next.draftStep=0;next.draftHistory=[];
  let added=0;
  for(const team of teams){
   if(!Array.isArray(additions.picks[team])||additions.picks[team].length>5||!Array.isArray(additions.bans[team])||additions.bans[team].length>5)throw Error('Invalid screenshot additions');
@@ -87,7 +88,7 @@ export function mergeScreenshot(state:State,additions:ScreenshotAdditions):State
 }
 export function importLocalScreenshot(room:Room,additions:ScreenshotAdditions):Room{
  const state=mergeScreenshot(room.state,additions);
- const baseline={...structuredClone(room.state),openDraft:true,draftStep:0,draftHistory:[]};
+ const baseline={...copyDraftState(room.state),openDraft:true,draftStep:0,draftHistory:[]};
  const base={...room,state:baseline,...(!room.state.openDraft?{draft_undo:[],draft_redo:[]}: {})};
  // Mode conversion is deliberately outside choice history. One Undo restores
  // the previous picks/bans while leaving Open draft active.

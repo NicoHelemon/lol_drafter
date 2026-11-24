@@ -3,8 +3,15 @@ import {WEIGHTS} from './weights';
 import {consolidatedInteraction} from './interactions';
 export const INDIVIDUAL_DENOMINATOR=9;
 export const pairKey = (p:Pick<Pair,'relation'|'candidateChampionId'|'candidateRole'|'otherChampionId'|'otherRole'>)=>[p.relation,p.candidateChampionId,p.candidateRole,p.otherChampionId,p.otherRole].join('|');
+// Hydrated pair arrays are immutable. Reuse their lookup across the board,
+// candidate validation and tooltips instead of indexing megabytes per hover.
+const indexes=new WeakMap<Pair[],{length:number;index:Map<string,Pair>}>();
+export function indexPairs(pairs:Pair[]){
+ const cached=indexes.get(pairs);if(cached?.length===pairs.length)return cached.index;
+ const index=new Map(pairs.map(p=>[pairKey(p),p]));indexes.set(pairs,{length:pairs.length,index});return index;
+}
 export interface Contribution {relation:'vs'|'with'; championId:string; role:Role; delta2:number|null; weight:number;forward:number|null;reverse:number|null;directions:number}
-export function score(candidateChampionId:string,candidateRole:Role,state:State,index=new Map(state.dataset.pairs.map(p=>[pairKey(p),p]))) {
+export function score(candidateChampionId:string,candidateRole:Role,state:State,index=indexPairs(state.dataset.pairs)) {
  const contributions:Contribution[]=[];
  for(const [team,relation] of [['enemy','vs'],['ally','with']] as const) for(const pick of state.picks[team]) {
   if(!pick.role || (relation==='with'&&pick.role===candidateRole)) continue;
@@ -16,12 +23,12 @@ export function score(candidateChampionId:string,candidateRole:Role,state:State,
    forward:interaction.forward,reverse:interaction.reverse,directions:interaction.directions});
  }
  const known=contributions.filter(c=>c.delta2!==null);
- return {value:state.shrinkage?known.reduce((n,c)=>n+c.weight*c.delta2!,0)/INDIVIDUAL_DENOMINATOR:null,
+ return {value:state.shrinkage&&!state.statisticsLoading?known.reduce((n,c)=>n+c.weight*c.delta2!,0)/INDIVIDUAL_DENOMINATOR:null,
   known:known.length,complete:contributions.filter(c=>c.directions===2).length,total:contributions.length,contributions};
 }
 export function unavailable(state:State){return new Set([...state.picks.ally,...state.picks.enemy].map(p=>p.championId).concat([...state.bans.ally,...state.bans.enemy].filter((x):x is string=>!!x)));}
 export function rank(pool:string[],role:Role,state:State,names:Record<string,string>={}){
- const used=unavailable(state), index=new Map(state.dataset.pairs.map(p=>[pairKey(p),p]));
+ const used=unavailable(state), index=indexPairs(state.dataset.pairs);
  return pool.filter(c=>!used.has(c)).map(id=>({id,...score(id,role,state,index)})).sort((a,b)=>a.value===null&&b.value!==null?1:b.value===null&&a.value!==null?-1:(b.value??0)-(a.value??0)||(names[a.id]??a.id).localeCompare(names[b.id]??b.id));
 }
 export function coverage(dataset:Dataset,players:{role:Role|null;pool:string[]}[],champions:string[]){

@@ -1,4 +1,4 @@
-import { score, unavailable, pairKey } from "./scoring";
+import { score, unavailable, indexPairs } from "./scoring";
 import type { Role, State, Team, Pair } from "./types";
 export type CandidateScore = ReturnType<typeof score>;
 export function scoreForTeam(
@@ -24,7 +24,7 @@ export function candidates(
   team: Team,
   state: State,
   names: Record<string, string> = {},
-  index = new Map(state.dataset.pairs.map((p) => [pairKey(p), p])),
+  index = indexPairs(state.dataset.pairs),
 ) {
   const selected = state.picks[team].find((p) => p.role === role)?.championId,
     used = unavailable(state);

@@ -1,3 +1,4 @@
+import {copyDraftState} from './stateCopy';
 import type {State,Room,DraftPosition} from './types';
 import {resetDraft} from './progression';
 export type DraftControl='undo'|'redo'|'open'|'clear'|'guided'|'lobby';
@@ -21,13 +22,13 @@ export function controlLocalDraft(room:Room,action:DraftControl):Room{
   next={...room,state,version:room.version+1,draft_undo:[],draft_redo:[],undo_count:0,redo_count:0};
  }else if(action==='open'){
   if(room.state.openDraft)throw Error('Draft is already open');
-  next=trackDraft(room,{...structuredClone(room.state),openDraft:true,draftStep:0,draftHistory:[]});
+  next=trackDraft(room,{...copyDraftState(room.state),openDraft:true,draftStep:0,draftHistory:[]});
  }else if(action==='clear')next=trackDraft(room,resetDraft(room.state));
  else{
   let undo=[...room.draft_undo??[]],redo=[...room.draft_redo??[]];
   const snapshot=(action==='undo'?undo:redo).pop();if(!snapshot)throw Error(`Nothing to ${action}`);
   if(action==='undo')redo=[...redo,draftPosition(room.state)].slice(-60);else undo=[...undo,draftPosition(room.state)].slice(-60);
-  next={...room,state:{...structuredClone(room.state),...snapshot},version:room.version+1,draft_undo:undo,draft_redo:redo,undo_count:undo.length,redo_count:redo.length};
+  next={...room,state:{...copyDraftState(room.state),...snapshot},version:room.version+1,draft_undo:undo,draft_redo:redo,undo_count:undo.length,redo_count:redo.length};
  }
  next.state.history=[{undo:'Undo',redo:'Redo',open:'Open draft enabled',clear:'Draft cleared',guided:'Guided draft restarted',lobby:'Returned to lobby'}[action],...next.state.history].slice(0,25);
  return next;

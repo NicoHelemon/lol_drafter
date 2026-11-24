@@ -1,3 +1,5 @@
+import {mergeRoomStatistics,acceptRoomUpdate} from './data/shared';
+import {copyDraftState} from './domain/stateCopy';
 import AccountPanel from './components/AccountPanel';
 import GuideLink from './components/GuideLink';
 import InvitationButton from './components/InvitationButton';
@@ -18,7 +20,7 @@ import { errorMessage, RoomExpiredError } from "./lib/errors";
 import SetupPage from "./pages/SetupPage";
 import DraftPage from "./pages/DraftPage";
 import { Search, names, Portrait } from "./components/Champions";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, type SetStateAction } from "react";
 import {
   type Room,
   type Role,
@@ -31,6 +33,7 @@ import { unavailable } from "./domain/scoring";
 import { record } from "./domain/state";
 
 import {
+  previewRoomStatistics,hydrateRoomStatistics,
   createRoom,
   clearDraft,
   controlDraft,
@@ -62,7 +65,7 @@ export type Picker =
 export default function App() {
   const [account,setAccount]=useState<Account|null>(null),[accountOpen,setAccountOpen]=useState(false);
   const [draftMode,setDraftMode]=useState<DraftMode>('ranked');
-  const [room, setRoom] = useState<Room | null>(null),
+  const [room, setRoomState] = useState<Room | null>(null),
     [uid, setUid] = useState(""),
     [nickname, setNickname] = useState(""),
     [error, setError] = useState(""),
@@ -72,6 +75,16 @@ export default function App() {
     [swaps, setSwaps] = useState<RoleSwapRequest[]>([]),
     [pickSwaps, setPickSwaps] = useState<PickSwapRequest[]>([]),
     [online, setOnline] = useState<string[]>([]);
+  function setRoom(action:SetStateAction<Room|null>){
+    setRoomState(current=>{const next=acceptRoomUpdate(current,typeof action==='function'?action(current):action);return next===current?current:next?previewRoomStatistics(next):null;});
+  }
+  useEffect(()=>{
+    if(!room?.state.dataset.snapshotId)return;
+    let active=true,retry:ReturnType<typeof setTimeout>|undefined;
+    const apply=(loaded:Room)=>{if(active)setRoomState(current=>mergeRoomStatistics(current,loaded));};
+    const load=()=>{void hydrateRoomStatistics(room,apply).then(apply).catch(()=>{if(active)retry=setTimeout(load,5000);});};
+    load();return()=>{active=false;clearTimeout(retry);};
+  },[room?.id,room?.version,room?.state.dataset.snapshotId]);
   const authView=useRef({room,uid,accountOpen});authView.current={room,uid,accountOpen};
   const clearLatest=useRef(()=>{});clearLatest.current=clearRoom;
   useEffect(()=>{
@@ -110,7 +123,7 @@ export default function App() {
       room.id,
       (r) =>
         setRoom((old) =>
-          old && r.id === old.id && r.version >= old.version ? r : old,
+          old && r.id === old.id && r.version > old.version ? r : old,
         ),
       setSync,
       expireRoom,
@@ -143,16 +156,14 @@ export default function App() {
     const refresh = () =>
       readSwaps(room.id)
         .then((data) => {
-          if (active) setSwaps(data);
+          if (active) setSwaps(current=>JSON.stringify(current)===JSON.stringify(data)?current:data);
         })
         .catch(() => {
-          if (active) setSwaps([]);
+          if (active) setSwaps(current=>current.length?[]:current);
         });
     void refresh();
-    const timer = setInterval(refresh, 1000);
     return () => {
       active = false;
-      clearInterval(timer);
     };
   }, [room?.id, room?.version, room?.state.phase]);
   useEffect(() => {
@@ -183,10 +194,20 @@ export default function App() {
   useEffect(() => {
     if (!room || room.state.phase !== 'live') {setPickSwaps([]);return;}
     let active=true;
-    const refresh=()=>readPickSwaps(room.id).then(requests=>{if(active)setPickSwaps(requests);}).catch(()=>{if(active)setPickSwaps([]);});
-    void refresh();const timer=setInterval(refresh,1000);
-    return()=>{active=false;clearInterval(timer);};
+    const refresh=()=>readPickSwaps(room.id).then(requests=>{if(active)setPickSwaps(current=>JSON.stringify(current)===JSON.stringify(requests)?current:requests);}).catch(()=>{if(active)setPickSwaps(current=>current.length?[]:current);});
+    void refresh();
+    return()=>{active=false;};
   },[room?.id,room?.version,room?.state.phase]);
+  useEffect(()=>{
+    const pending=[...swaps,...pickSwaps];if(!pending.length)return;
+    const expires=Math.min(...pending.map(p=>Date.parse(p.expires_at)));
+    const timer=setTimeout(()=>{
+      const alive=(p:{expires_at:string})=>Date.parse(p.expires_at)>Date.now();
+      setSwaps(current=>current.some(p=>!alive(p))?current.filter(alive):current);
+      setPickSwaps(current=>current.some(p=>!alive(p))?current.filter(alive):current);
+    },Math.max(0,expires-Date.now())+5);
+    return()=>clearTimeout(timer);
+  },[swaps,pickSwaps]);
   async function championMove(team:Team, from:Role, to:Role) {
     if (!room || busy) return;
     await run(async()=>{
@@ -236,7 +257,7 @@ export default function App() {
     if (!room || busy) return;
     await run(async () => {
       try {
-        setRoom(await saveRoom(room, fn(structuredClone(room.state))));
+        setRoom(await saveRoom(room, fn(copyDraftState(room.state))));
       } catch (e) {
         setRoom(await readRoom(room.id));
         throw e;

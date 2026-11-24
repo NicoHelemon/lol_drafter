@@ -1,10 +1,11 @@
+import {copyDraftState} from './stateCopy';
 import type { PickSwapRequest, Role, Room, State, Team } from './types';
 import { place } from './state';
 export function moveDraftPick(state:State, team:Team, from:Role, to:Role):State {
   if (state.phase !== 'live') throw Error('Champion moves are only available during the draft');
   const selected = state.picks[team].find(p => p.role === from);
   if (!selected) throw Error('No selected champion to move');
-  return from === to ? structuredClone(state) : place(state,team,to,selected.championId);
+  return from === to ? copyDraftState(state) : place(state,team,to,selected.championId);
 }
 export function pickOwners(state:State, from:Role, to:Role) {
   return [state.players.find(p => p.role === from),state.players.find(p => p.role === to)] as const;
