@@ -1,0 +1,96 @@
+{
+  "checkedAt": "2026-11-30T12:32:34.915050+00:00",
+  "previousSnapshotId": "d9675ef2fb4671ec7905d93d53b3cc7c1d77b309fe24bc38dace37b973cad9bb",
+  "workflow": {
+    "url": "https://github.com/NicoHelemon/lol_drafter/actions/runs/46413229120",
+    "conclusion": "success",
+    "sourceCommit": "bec8d4eadae9502aa31d76e54e70b2b228ed0c95"
+  },
+  "health": {
+    "pairs": 790000,
+    "rooms": 1,
+    "shards": 864,
+    "source": "Lolalytics unofficial: public Build HTML + website build-team JSON",
+    "context": {
+      "tier": "emerald_plus",
+      "unit": "percentage_points",
+      "queue": "ranked_solo_duo",
+      "metric": "delta2",
+      "region": "global",
+      "minGames": 0,
+      "windowDays": 14,
+      "minLanePercent": 0,
+      "minPickPercent": 0
+    },
+    "retired": 1,
+    "coverage": {
+      "vs": 434817,
+      "with": 355183
+    },
+    "ageSeconds": 624.243459,
+    "importedAt": "2026-11-30T12:21:41.119883+00:00",
+    "incomplete": 0,
+    "snapshotId": "f04fc39cf3d0dc0e85b4fcc0b1397aca4c27b2642fd4bc0bb310517afa5ed9d8"
+  },
+  "metadata": {
+    "ready": true,
+    "fictional": false,
+    "role_entries": 863,
+    "reference_shards": 864
+  },
+  "completedTargets": 865,
+  "verifiedUnavailableRoles": [
+    {
+      "champion": "Renata",
+      "championId": "888",
+      "role": "Jungle",
+      "sampleCount": null,
+      "inventedObservations": 0,
+      "log": "542/865 renata:jungle vs=0 with=0 verified-unavailable"
+    }
+  ],
+  "postPublicationFreshnessCheck": {
+    "allowed": true,
+    "due": false,
+    "delayed": false,
+    "event": "workflow_dispatch",
+    "utc": "2026-11-30T12:32:09.778246+00:00",
+    "local": "2026-11-30T13:32:09.778246+01:00",
+    "timezone": "Europe/Zurich",
+    "dailyTarget": "2026-11-30T06:00:00+01:00",
+    "importedAt": "2026-11-30T12:21:41.119883+00:00",
+    "snapshotId": "f04fc39cf3d0dc0e85b4fcc0b1397aca4c27b2642fd4bc0bb310517afa5ed9d8",
+    "reason": "Manual validation/publication requested; daily deduplication does not apply",
+    "triggerCron": null,
+    "triggerTimezone": "Europe/Zurich",
+    "latestNominalTrigger": null,
+    "secondsSinceNominal": null,
+    "runId": "46413229120"
+  },
+  "roomVerification": {
+    "checkedAt": "2026-11-30T12:34:55.469Z",
+    "collectionDate": "2026-11-30T12:21:41.119883+00:00",
+    "snapshotId": "f04fc39cf3d0dc0e85b4fcc0b1397aca4c27b2642fd4bc0bb310517afa5ed9d8",
+    "oldFit": "+0.09",
+    "newFit": "+0.10",
+    "actualScoresMatchFreshBackend": true,
+    "sharedHostUpdateVerified": true,
+    "choicesPreserved": true,
+    "mobileLayoutVerified": true,
+    "sharedLobbyReturnVerified": true,
+    "success": true,
+    "temporaryRoomAndUsersRemoved": true
+  },
+  "validation": {
+    "ciRun": "https://github.com/NicoHelemon/lol_drafter/actions/runs/46414805586",
+    "conclusion": "success",
+    "sourceCommit": "0acdca89884258b19f58134584bc4e9b47933381",
+    "pythonTests": 76,
+    "typescriptPostgresqlTests": 197,
+    "browserScenarios": 66,
+    "build": "passed"
+  },
+  "schemaChanges": false,
+  "scoreFormulaChanges": false,
+  "scheduleGuarantee": "GitHub may delay or drop scheduled events; requested Swiss times are 06:07, 09:17 and 15:17."
+}

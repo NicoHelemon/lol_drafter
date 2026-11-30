@@ -135,3 +135,33 @@ verified absences versus malformed/proxy/common-role failures, both HTTP 200 and
 404 sentinel delivery, semantic cache recovery, timestamp preservation and
 concurrent reads. Publication requires a complete fresh acquisition; a passing
 unit suite alone is not a freshness check.
+
+
+### Production acceptance (November 30)
+
+The [complete recovery run](https://github.com/NicoHelemon/lol_drafter/actions/runs/46413229120)
+succeeded. All **865 targets** were processed, including the verified Renata
+Jungle absence. Collection finished at **13:21:41 Europe/Zurich** and publication
+at **13:32:07**. Snapshot `f04fc39cf3d0dc0e85b4fcc0b1397aca4c27b2642fd4bc0bb310517afa5ed9d8`
+is ready and non-fictional, with **864 populated shards**, **790,000 observations**
+(434,817 Against / 355,183 Synergy), 864 reference shards and 863 role metadata
+entries. Renata Jungle contributes no fabricated shard or observations; Milio
+Jungle's previously supported missing-Build case retains available synergies.
+The post-publication freshness check reports `due=false` and zero incomplete
+shards. The source repair is exercised by this actual acquisition, not only fixtures.
+
+A temporary hosted room with two independent browser sessions verified that new
+rooms use the November 30 snapshot; an existing live draft still shows its older
+snapshot until its host chooses **Update data**. That action updates both clients,
+preserves picks, bans and participants, and recalculates displayed scores against
+the new backend data (the checked Renekton-versus-Darius fit changed from +0.09
+to +0.10). Shared return to lobby and mobile layout also passed. The temporary
+room and its two anonymous test identities were removed.
+
+Full [CI on the final code](https://github.com/NicoHelemon/lol_drafter/actions/runs/46414805586)
+passed **76 Python tests, 197 TypeScript/PostgreSQL tests, 66 browser scenarios**
+and build. No schema or score formula changed. Future scheduled starts remain
+subject to GitHub's scheduling guarantees; this manual recovery does not prove
+the next automatic trigger will start at its nominal time.
+
+[Structured November 30 publication and room verification](daily-refresh-recovery-2026-11-30.json).
