@@ -80,3 +80,24 @@ class DailyScheduleTests(unittest.TestCase):
                 schedule.main()
             with patch.object(maintenance, 'health', return_value=current(datetime.now(timezone.utc).isoformat())):
                 schedule.main()
+
+    def test_distinct_cron_triggers_are_recorded_with_the_nominal_swiss_time(self):
+        now=datetime.fromisoformat('2026-11-30T13:06:00+00:00')
+        result=schedule.trigger_details(now,'7 6 * * *')
+        self.assertEqual(result['latestNominalTrigger'],'2026-11-30T06:07:00+01:00')
+        self.assertEqual(result['secondsSinceNominal'],7*3600+59*60)
+        result=schedule.trigger_details(now,'17 9 * * *')
+        self.assertEqual(result['latestNominalTrigger'],'2026-11-30T09:17:00+01:00')
+        self.assertIsNone(schedule.trigger_details(now,'')['latestNominalTrigger'])
+        summer=schedule.trigger_details(datetime.fromisoformat('2026-07-14T05:00:00+00:00'),'7 6 * * *')
+        self.assertEqual(summer['latestNominalTrigger'],'2026-07-14T06:07:00+02:00')
+
+    def test_workflow_declares_three_individually_traceable_swiss_triggers_and_same_day_only_cache_fallbacks(self):
+        text=(Path(__file__).resolve().parents[2]/'.github/workflows/statistics.yml').read_text()
+        for cron in ['7 6 * * *','17 9 * * *','17 15 * * *']:
+            self.assertIn("cron: '"+cron+"'\n      timezone: Europe/Zurich",text)
+        self.assertIn('STATISTICS_TRIGGER_CRON: ${{ github.event.schedule }}',text)
+        for line in text.splitlines():
+            if line.strip().startswith('statistics-v'):
+                self.assertIn('${{ needs.schedule.outputs.cache_date }}',line)
+        self.assertIn('statistics-cache/daily/failure.json',text)

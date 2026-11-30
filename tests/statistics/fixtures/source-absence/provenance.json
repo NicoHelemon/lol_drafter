@@ -1,0 +1,21 @@
+{
+  "capturedDate": "2026-11-29",
+  "pruning": "All route, header, lane-share values retained. Control opponent rows reduced to one real row per role; no values synthesized.",
+  "files": [
+    {
+      "file": "renata-jungle.html",
+      "originalSha256": "030e00b631cb985c884e9906473f993a842c7075489c5e785f98a9088ef0f1ca",
+      "sourceUrl": "https://lolalytics.com/lol/renata/build/?lane=jungle&patch=14"
+    },
+    {
+      "file": "renata-support.html",
+      "originalSha256": "13b62eda7ba418017c9f6349d4e37c69af292625cbaab70cb633b4efe2cb5e1d",
+      "sourceUrl": "https://lolalytics.com/lol/renata/build/?lane=support&patch=14"
+    },
+    {
+      "file": "renata-jungle-team.json",
+      "originalSha256": "67795bf3846287322b92aee164b5745a75b6835d1fbefdcb0361745ec47cdf26",
+      "sourceUrl": "https://a1.lolalytics.com/mega/?ep=build-team&v=1&patch=14&c=renata&lane=jungle&tier=emerald_plus&queue=ranked&region=all"
+    }
+  ]
+}

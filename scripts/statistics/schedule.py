@@ -14,6 +14,29 @@ import os
 ZURICH = ZoneInfo('Europe/Zurich')
 
 
+def trigger_details(now, cron=None):
+    cron = cron if cron is not None else os.environ.get('STATISTICS_TRIGGER_CRON', '')
+    result = dict(triggerCron=cron or None, triggerTimezone='Europe/Zurich',
+                  latestNominalTrigger=None, secondsSinceNominal=None,
+                  runId=os.environ.get('GITHUB_RUN_ID') or None)
+    fields = cron.split()
+    if len(fields) != 5 or fields[2:] != ['*', '*', '*']:
+        return result
+    try:
+        minute = int(fields[0]); hours = [int(value) for value in fields[1].split(',')]
+    except ValueError:
+        return result
+    if not 0 <= minute <= 59 or not hours or any(not 0 <= hour <= 23 for hour in hours):
+        return result
+    local = now.astimezone(ZURICH)
+    candidates = [datetime.combine(local.date()-timedelta(days=days), time(hour, minute), ZURICH)
+                  for days in (0, 1) for hour in hours]
+    nominal = max(value for value in candidates if value <= local)
+    result.update(latestNominalTrigger=nominal.isoformat(),
+                  secondsSinceNominal=round((now-nominal.astimezone(timezone.utc)).total_seconds()))
+    return result
+
+
 def check(event=None, now=None, previous=None):
     event = event if event is not None else os.environ.get('GITHUB_EVENT_NAME', '')
     now = now or datetime.now(timezone.utc)
@@ -41,7 +64,8 @@ def check(event=None, now=None, previous=None):
                 utc=now.astimezone(timezone.utc).isoformat(), local=local.isoformat(),
                 timezone='Europe/Zurich', dailyTarget=target.isoformat(),
                 importedAt=captured.isoformat() if captured else None,
-                snapshotId=previous.get('snapshotId') if previous else None, reason=reason)
+                snapshotId=previous.get('snapshotId') if previous else None, reason=reason,
+                **trigger_details(now))
 
 
 def main():
@@ -58,6 +82,8 @@ def main():
             summary.write(f"Daily target: **{result['dailyTarget']}**.\n\n"
                           f"Observed time: {result['local']}. Event: {result['event']}.\n\n"
                           f"Current collection: {result['importedAt'] or 'none'}.\n\n"
+                          f"Trigger cron: {result['triggerCron'] or 'manual'} ({result['triggerTimezone']}).\n\n"
+                          f"Latest nominal trigger: {result['latestNominalTrigger'] or 'not applicable'}.\n\n"
                           f"**{result['reason']}**\n")
     if args.verify and result['due']:
         raise SystemExit('Published statistics do not meet the daily target')

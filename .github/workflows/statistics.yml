@@ -11,7 +11,9 @@ on:
     # collect if the published snapshot still predates today's daily target.
     - cron: '7 6 * * *'
       timezone: Europe/Zurich
-    - cron: '17 9,15 * * *'
+    - cron: '17 9 * * *'
+      timezone: Europe/Zurich
+    - cron: '17 15 * * *'
       timezone: Europe/Zurich
 permissions:
   contents: read
@@ -37,6 +39,7 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          STATISTICS_TRIGGER_CRON: ${{ github.event.schedule }}
   validate:
     needs: schedule
     if: needs.schedule.outputs.allowed == 'true'
@@ -90,10 +93,12 @@ jobs:
         continue-on-error: true
         with:
           path: statistics-cache/daily/responses
-          key: statistics-v2-${{ runner.os }}-${{ needs.schedule.outputs.cache_date }}-${{ hashFiles('src/data/champions.json', 'scripts/statistics/collect_lolalytics.py', 'scripts/statistics/inspect_lolalytics.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: statistics-v3-${{ runner.os }}-${{ needs.schedule.outputs.cache_date }}-${{ hashFiles('src/data/champions.json', 'scripts/statistics/collect_lolalytics.py', 'scripts/statistics/inspect_lolalytics.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            statistics-v2-${{ runner.os }}-${{ needs.schedule.outputs.cache_date }}-${{ hashFiles('src/data/champions.json', 'scripts/statistics/collect_lolalytics.py', 'scripts/statistics/inspect_lolalytics.py') }}-
-      - run: python3 scripts/statistics/refresh.py
+            statistics-v3-${{ runner.os }}-${{ needs.schedule.outputs.cache_date }}-${{ hashFiles('src/data/champions.json', 'scripts/statistics/collect_lolalytics.py', 'scripts/statistics/inspect_lolalytics.py') }}-
+            statistics-v3-${{ runner.os }}-${{ needs.schedule.outputs.cache_date }}-
+            statistics-v2-${{ runner.os }}-${{ needs.schedule.outputs.cache_date }}-
+      - run: python3 -u scripts/statistics/refresh.py
         timeout-minutes: 50
         env:
           STATISTICS_WORK_DIR: statistics-cache/daily
@@ -111,6 +116,14 @@ jobs:
         run: |
           echo '::error::Daily statistics refresh failed. A successful collection/publication has not been confirmed; inspect this run.'
           echo 'Daily refresh failed. The last complete published snapshot remains available unless publication completed before the error. Check the publication logs.' >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          failure = Path('statistics-cache/daily/failure.json')
+          if failure.exists():
+              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+                  summary.write('\nSource failure context:\n```json\n'+failure.read_text()+'\n```\n')
+          PY
       - name: Preserve verified responses even after an interrupted collection
         if: always() && steps.cache_restore.outcome == 'success'
         uses: actions/cache/save@v4
@@ -118,3 +131,13 @@ jobs:
         with:
           path: statistics-cache/daily/responses
           key: ${{ steps.cache_restore.outputs.cache-primary-key }}
+      - name: Preserve acquisition coverage and absence evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: statistics-acquisition-audit
+          path: |
+            statistics-cache/daily/acquisition.json
+            statistics-cache/daily/failure.json
+          if-no-files-found: ignore
+          retention-days: 14

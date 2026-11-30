@@ -98,3 +98,40 @@ in the lobby, including when returning from a draft. Live drafts retain their
 snapshot until their host chooses **Update data**; all participants then hydrate
 the same new snapshot. Publication no longer expires rooms using older data.
 The morning trigger schedule and monitoring are unchanged.
+
+
+## Verified dual-source absence (November 30)
+
+The scheduled jobs from November 21–29 all stopped at Renata Jungle, target
+542/865. The November 20 corpus had one game at that role. The public Build URL
+now returns a genuine context-identifying 404; build-team returns HTTP 200 with
+exactly `{"status":404}`. An ordinary HTTP success is not statistical validation.
+
+The collector now accepts this narrow dual absence only after validating the
+Build error route (champion ID, slug, role, patch/window, queue, tier and region),
+the exact API sentinel, and an independent healthy role page for the same
+champion/context. That page must have at least 1,000 games, at least 5% lane
+share, and report 0% for the missing role. The rounded share is an absence
+cross-check, not proof of zero games: sample count stays unknown. No synthetic
+zero observations or earlier-day values are added. Other failures still abort,
+and the existing global coverage gates still apply before publication.
+
+Raw response caches distinguish validated statistics, transport-only content and
+verified absences. Unconfirmed sentinels are not persisted, semantically invalid
+legacy entries are re-fetched, and cache records older than the current Swiss
+daily target are refreshed. Body/checksum writes and concurrent readers for the
+same URL are serialized. Confirmed 404 records retain their original timestamp.
+An acquisition crossing the daily boundary must refresh its older responses.
+
+The workflow keeps three explicit Swiss cron expressions (06:07, 09:17, 15:17),
+logs the triggering expression and latest nominal occurrence, and records the
+actual observed time. GitHub can delay or drop scheduled events; these are
+requested times, not guaranteed start times. Same-day fallback caches are
+revalidated, and acquisition/absence/failure evidence is retained as an artifact.
+Failures name the champion/role and both source URLs.
+
+Regression checks include pruned real November 29 responses with provenance,
+verified absences versus malformed/proxy/common-role failures, both HTTP 200 and
+404 sentinel delivery, semantic cache recovery, timestamp preservation and
+concurrent reads. Publication requires a complete fresh acquisition; a passing
+unit suite alone is not a freshness check.
