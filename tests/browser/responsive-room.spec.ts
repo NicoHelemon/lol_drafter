@@ -56,7 +56,7 @@ test('accepted picks stay interactive while recommendations are pending, and lat
   await expect(top.locator('[data-champion="58"] .tile-score')).not.toContainText('N/A');
   const camille=top.getByRole('button',{name:'Pick Camille Top ally',exact:true});
   await camille.click();await expect(camille).toHaveAttribute('aria-pressed','true',{timeout:1200});await expect(camille).toBeEnabled();
-  expect(server.references.some(r=>r.picks.some(p=>p.championId==='164'))).toBe(true);
+  await expect.poll(()=>server.references.some(r=>r.picks.some(p=>p.championId==='164'))).toBe(true);
   const gnar=top.getByRole('button',{name:'Pick Gnar Top ally',exact:true});
   await gnar.click();await expect(gnar).toHaveAttribute('aria-pressed','true',{timeout:1200});await expect(gnar).toBeEnabled();
   await expect.poll(()=>server.references.some(r=>r.picks.some(p=>p.championId==='150'))).toBe(true);

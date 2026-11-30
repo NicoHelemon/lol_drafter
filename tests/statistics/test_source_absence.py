@@ -39,8 +39,9 @@ def collect(folder,fetcher):
 def mutate_control(share):
     from inspect_lolalytics import QwikHTML
     p=QwikHTML();p.feed(CONTROL.decode());data=json.loads(p.blocks[0]);objects=data['objs']
-    # This small pruned fixture has fewer than 36 objects at the lane map.
-    lanes=next(o for o in objects if isinstance(o,dict) and set(o)==set(collector.ROLES))
+    root=next(o for o in objects if isinstance(o,dict) and {'header','enemy','nav'}<=o.keys())
+    nav=objects[int(root['nav'],36)]
+    lanes=objects[int(nav['lanes'],36)]
     index=len(objects);objects.append(share)
     def base36(i):
         chars='0123456789abcdefghijklmnopqrstuvwxyz';text=''
@@ -71,6 +72,11 @@ class SourceAbsenceTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError,'renata:jungle'):collect(folder,fetcher)
                 self.assertEqual(pointer.read_text(),'previous');self.assertFalse((Path(folder)/'dataset.json').exists())
                 failure=json.loads((Path(folder)/'failure.json').read_text());self.assertEqual(failure['target'],'renata:jungle');self.assertIn('lane=jungle',failure['teamUrl'])
+
+    def test_control_page_reporting_a_nonzero_role_cannot_validate_the_absence(self):
+        for share in [.1,25]:
+            with self.subTest(share=share),self.assertRaisesRegex(ValueError,'not independently verified as marginal'):
+                collector.verify_unavailable_role(AbsentFetcher(control=mutate_control(share)),BUILD,collector.urls('renata','jungle')[0],888,'renata','jungle')
 
     def test_only_the_exact_source_absence_payload_is_recognized(self):
         for raw in [b'{}',b'null',b'{"status":"404"}',b'{"status":true}',b'{"status":500}',b'{"status":404,"error":"upstream"}',b'<html>404</html>']:
