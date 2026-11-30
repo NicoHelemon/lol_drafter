@@ -1,5 +1,5 @@
 """Regression for the actual November 21–29 acquisition failure, with isolated HTTP."""
-from datetime import datetime,timedelta,timezone
+from datetime import datetime,timedelta,time,timezone
 import gzip
 import hashlib
 import io
@@ -163,5 +163,26 @@ class SourceAbsenceTests(unittest.TestCase):
                 second=pool.submit(client.get,url);release.set()
                 self.assertEqual(first.result()[0],second.result()[0])
             self.assertEqual(client.opener.open.call_count,2) # one robots, one payload
+
+    def test_acquisition_crossing_the_daily_boundary_cannot_relabel_older_cached_data_as_fresh(self):
+        from urllib.robotparser import RobotFileParser
+        now=datetime.now(timezone.utc)
+        from schedule import ZURICH
+        local=now.astimezone(ZURICH);day=local.date() if local.hour>=6 else local.date()-timedelta(days=1)
+        new_target=datetime.combine(day,time(6),ZURICH);old_target=datetime.combine(day-timedelta(days=1),time(6),ZURICH)
+        fetched=new_target-timedelta(minutes=1)
+        with tempfile.TemporaryDirectory() as folder:
+            client=collector.Fetcher(Path(folder)/'responses',not_before=old_target)
+            for host in collector.HOSTS:
+                rules=RobotFileParser();rules.parse(['User-agent: *','Allow: /']);client.rules[host]=rules
+            for url,file in zip(collector.urls('renekton','top'),['renekton.html','renekton-team.json']):
+                raw=(FIXTURES/file).read_bytes()
+                client.remember(url,raw,dict(url=url,status=200,sha256=hashlib.sha256(raw).hexdigest(),fetchedAt=fetched.isoformat()),'statistics')
+            client.opener.open=Mock(side_effect=AssertionError('No network expected'))
+            with patch.object(collector,'catalogue_map',return_value={'renekton':58}), \
+                    patch('schedule.check',side_effect=[{'dailyTarget':old_target.isoformat()},{'dailyTarget':new_target.isoformat()}]):
+                with self.assertRaisesRegex(ValueError,'crossed the daily target'):
+                    collector.collect(folder,candidates=['renekton:top'],fetcher=client,workers=1)
+            self.assertFalse((Path(folder)/'snapshots/current.json').exists())
 
 if __name__=='__main__':unittest.main()
