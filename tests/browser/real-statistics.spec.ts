@@ -27,7 +27,7 @@ test('real source observations use an explicitly illustrative calibration withou
     await page.getByRole('textbox',{name:'Search champions'}).fill(champion);
     await page.getByRole('button',{name:champion,exact:true}).click();
     await page.getByRole('button',{name:'Close',exact:true}).click();
-    await page.getByRole('region',{name:`${role} ${team} picks`,exact:true}).getByRole('button',{name:`Pick ${champion} ${role} ${team}`,exact:true}).click();
+    await expect(page.getByRole('region',{name:`${role} ${team} picks`,exact:true}).getByRole('button',{name:`Pick ${champion} ${role} ${team}`,exact:true})).toHaveAttribute('aria-pressed','true');
   }
   await expect(tile).toContainText('+0.10');
   await tile.locator('..').hover();

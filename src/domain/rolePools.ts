@@ -3,6 +3,8 @@ import {ROLES,type Role,type State,type Team} from './types';
 import {automaticPool} from './automaticCandidates';
 import {canPick,finishChoice} from './progression';
 import {place,record} from './state';
+import {canSelectPick} from './pickPermissions';
+import {unavailable} from './scoring';
 
 export function rolePool(s:State,team:Team,role:Role):string[]{
  return (team==='ally'?s.players.find(p=>p.role===role)?.pool:undefined)??s.rolePools?.[team]?.[role]??[];
@@ -15,6 +17,15 @@ export function setRolePool(s:State,team:Team,role:Role,pool:string[]):State{
 }
 export function validatePool(pool:unknown,ids?:Set<string>):asserts pool is string[]{
  if(!Array.isArray(pool)||pool.length>500||pool.some(c=>typeof c!=='string'||!/^\d{1,5}$/.test(c)||(ids&&!ids.has(c)))||new Set(pool).size!==pool.length)throw Error('Invalid candidate pool');
+}
+// Only a deliberate new addition can select a pick. Lobby preparation, other
+// owners' seats, unavailable champions and locked turns remain pool-only edits.
+export function addRoleCandidate(s:State,team:Team,role:Role,id:string,actor:string,host:boolean):State{
+ const pool=rolePool(s,team,role);
+ if(pool.includes(id))return s;
+ const next=setRolePool(s,team,role,[...pool,id]),selected=s.picks[team].find(p=>p.role===role);
+ if(s.phase!=='live'||!canSelectPick(s,actor,host,team,role)||!canPick(s,team,selected?.championId)||unavailable(s).has(id))return next;
+ return finishChoice(place(next,team,role,id));
 }
 export function reconcileRolePools(before:State,next:State):State{
  const s=copyDraftState(next);

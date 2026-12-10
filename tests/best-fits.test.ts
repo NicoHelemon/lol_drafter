@@ -7,28 +7,28 @@ import {candidates} from '../src/domain/candidates';
 import {fitState,popularMids as popular,topFits as fit} from './fixtures/best-fit-state';
 import type {Pair} from '../src/domain/types';
 
-it('implements empty/one/three/large explicit pool examples without topping up short pools',()=>{
+it('fills a shared five-option minimum after personal choices and best fits, without capping larger pools',()=>{
  let s=fitState(),before=structuredClone(s);
  expect(draftCandidates(s,'ally','Mid',false)).toEqual({pool:popular,bestFits:[]});
- expect(draftCandidates(s,'ally','Mid')).toEqual({pool:[...popular,'112','3'],bestFits:fit});
+ expect(draftCandidates(s,'ally','Mid')).toEqual({pool:[...fit,'103','157'],bestFits:fit});
  expect(s).toEqual(before);
  s=setRolePool(s,'ally','Mid',['103']);
- expect(automaticPool(s,'ally','Mid',false)).toEqual(['103']);
- expect(automaticPool(s,'ally','Mid')).toEqual(['103',...fit]);
+ expect(automaticPool(s,'ally','Mid',false)).toEqual(popular);
+ expect(automaticPool(s,'ally','Mid')).toEqual(['103',...fit,'157']);
  s=setRolePool(s,'ally','Mid',['103','112','61']);
- expect(automaticPool(s,'ally','Mid',false)).toEqual(['103','112','61']);
+ expect(automaticPool(s,'ally','Mid',false)).toEqual(['103','112','61','157','238']);
  expect(automaticPool(s,'ally','Mid')).toEqual(['103','112','61','3','517']);
  s=setRolePool(s,'ally','Mid',['103','112','61','99','45','84']);
  expect(automaticPool(s,'ally','Mid')).toHaveLength(8);
- s=setRolePool(s,'ally','Mid',fit);expect(automaticPool(s,'ally','Mid')).toEqual(fit);
+ s=setRolePool(s,'ally','Mid',fit);expect(automaticPool(s,'ally','Mid')).toEqual([...fit,'103','157']);
 });
 it('uses the occupied player pool and never saves suggestions into personal pools',()=>{
  const s=fitState();s.players[0].role='Mid';s.players[0].pool=['103'];s.rolePools={ally:{Mid:['61']}};
- expect(automaticPool(s,'ally','Mid')).toEqual(['103',...fit]);
+ expect(automaticPool(s,'ally','Mid')).toEqual(['103',...fit,'157']);
  const next=toggleRoleCandidate(s,'ally','Mid','112');
  expect(next.players[0].pool).toEqual(['103']);expect(next.rolePools).toEqual(s.rolePools);
  expect(next.picks.ally).toContainEqual({championId:'112',role:'Mid'});
- expect(automaticPool(next,'ally','Mid',false)).toEqual(['112','103']);
+ expect(automaticPool(next,'ally','Mid',false)).toEqual(['112','103','157','238','517']);
  const sorted=candidates(automaticPool(next,'ally','Mid'),'Mid','ally',next);
  expect(sorted[0].id).toBe('112');expect(sorted[1].id).toBe('3');
 });

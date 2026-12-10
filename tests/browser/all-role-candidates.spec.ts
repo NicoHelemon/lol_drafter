@@ -5,7 +5,7 @@ async function add(page:Page,button:string,names:string[]){
  for(const name of names){await page.getByRole('textbox',{name:'Search champions'}).fill(name);await page.getByRole('button',{name,exact:true}).click();}
  await page.getByRole('button',{name:'Close',exact:true}).click();
 }
-test('all ten seats prepare candidates in the lobby, a player overrides their seat, and draft selections stay independent',async({page})=>{
+test('all ten seats prepare candidates in the lobby, a player overrides their seat, and live additions select the latest permitted pick',async({page})=>{
  await page.setViewportSize({width:1440,height:1100});await page.goto('/');await page.getByPlaceholder('Your name').fill('Candidate check');await page.getByRole('button',{name:'Open local demo'}).click();await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
  await expect(page.getByRole('group',{name:/ role$/})).toHaveCount(10);
  await expect(page.getByRole('button',{name:/^Add champion to .* pool$/})).toHaveCount(10);
@@ -21,7 +21,7 @@ test('all ten seats prepare candidates in the lobby, a player overrides their se
  await enemy.getByRole('button',{name:'Pick Darius Top enemy',exact:true}).click();
  await expect(enemy.locator('.tile-selected')).toHaveAttribute('data-champion','122');
  await add(page,'Add Jungle candidates',['Lee Sin','Graves']);
- const jungle=page.getByRole('region',{name:'Jungle ally picks',exact:true});await expect(jungle.locator('.tile-selected')).toHaveCount(0);
+ const jungle=page.getByRole('region',{name:'Jungle ally picks',exact:true});await expect(jungle.locator('.tile-selected')).toHaveAttribute('data-champion','104');
  await jungle.getByRole('button',{name:'Pick Lee Sin Jungle ally',exact:true}).click();
  await page.getByRole('button',{name:'Add Jungle candidates',exact:true}).click();await page.getByRole('button',{name:'Remove Lee Sin from pool',exact:true}).click();await page.getByRole('button',{name:'Close',exact:true}).click();
  await expect(jungle.locator('.tile-selected')).toHaveAttribute('data-champion','64');

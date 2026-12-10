@@ -51,6 +51,7 @@ import {
   requestRoleSwap,
   respondRoleSwap,
   setCandidates,
+  addCandidateForRole,
   clearStatisticsCache,
   updateRoomStatistics,
   movePick,
@@ -342,11 +343,15 @@ export default function App() {
     if(!room||busy)return;
     await run(async()=>{try{setRoom(await setCandidates(room,team,role,pool));}catch(e){setRoom(await readRoom(room.id));throw e;}});
   }
+  async function addCandidateChoice(team:Team,role:Role,id:string){
+    if(!room||busy)return;
+    await run(async()=>{try{setRoom(await addCandidateForRole(room,team,role,id));}catch(e){setRoom(await readRoom(room.id));throw e;}});
+  }
   function choose(id:string){
     if(!picker||!state)return;
     if(picker.kind==='candidates'){
       const pool=rolePool(state,picker.team,picker.role);
-      if(!pool.includes(id))void updateCandidates(picker.team,picker.role,[...pool,id]);
+      if(!pool.includes(id))void addCandidateChoice(picker.team,picker.role,id);
       return;
     }
     const p=picker,slot=p.kind==='bans'?state.bans[p.team].indexOf(null):p.slot;

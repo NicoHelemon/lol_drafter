@@ -97,7 +97,7 @@ export default function DraftPage({ state, uid, host, busy,readOnly=false,claimR
       <div className="board-head"><span>ROLE</span><TeamSummary team="ally" state={state} result={evaluation.ally}/><TeamSummary team="enemy" state={state} result={evaluation.enemy}/></div>
       <div className="draft-evaluation"><TeamAdvantage result={evaluation} side={state.side}/></div>
       <div className="candidate-settings">
-       <label title="Add up to three best-scoring fits per role, keeping your candidates. Empty lists start with five popular champions; non-empty lists receive no popularity fillers."><input type="checkbox" checked={showBestFits} onChange={e=>{const enabled=e.target.checked;setShowBestFits(enabled);setActiveTooltip(null);try{localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Show best fits</label>
+       <label title="Keep your candidates, add up to three best fits, then fill with popular champions until at least five options are shown."><input type="checkbox" checked={showBestFits} onChange={e=>{const enabled=e.target.checked;setShowBestFits(enabled);setActiveTooltip(null);try{localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Show best fits</label>
        <small role="status">{state.statisticsLoading?'Updating scores…':state.suggestionsLoading?'Updating suggestions…':'★ Best fit · ✦ Popular fallback · Suggestions update with picks and bans'}</small>
       </div>
       {ROLES.map(role => <div className="board-row" key={role}>

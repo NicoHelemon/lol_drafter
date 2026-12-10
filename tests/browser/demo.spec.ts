@@ -23,7 +23,7 @@ async function addAndPick(page:Page,role:string,team:string,name:string){
  await page.getByRole('button',{name:`Add ${role}${team==='enemy'?' enemy':''} candidates`,exact:true}).click();
  await page.getByRole('textbox',{name:'Search champions'}).fill(name);await page.getByRole('button',{name,exact:true}).click();
  await page.getByRole('button',{name:'Close',exact:true}).click();
- await page.getByRole('region',{name:`${role} ${team} picks`,exact:true}).getByRole('button',{name:`Pick ${name} ${role} ${team}`,exact:true}).click();
+ await expect(page.getByRole('region',{name:`${role} ${team} picks`,exact:true}).getByRole('button',{name:`Pick ${name} ${role} ${team}`,exact:true})).toHaveAttribute('aria-pressed','true');
 }
 test("named rooms, host badge, direct joining and the current 173-champion catalogue", async ({
   page,
@@ -375,7 +375,7 @@ test('unoccupied ally and enemy seats keep multiple candidates independently of 
   await page.getByRole('button',{name:`Filter ${role}`,exact:true}).click();
   for(const name of [first,second]){await page.getByRole('textbox',{name:'Search champions'}).fill(name);await page.getByRole('button',{name,exact:true}).click();}
   await page.getByRole('button',{name:'Close',exact:true}).click();
-  await expect(cell.locator('.tile-selected')).toHaveCount(0);await expect(cell.locator('.draft-champion-tile')).toHaveCount(2);await expect(cell.locator('.board-add')).toHaveCount(1);
+  await expect(cell.locator('.tile-selected')).toHaveCount(1);await expect(cell.locator('.draft-champion-tile')).toHaveCount(2);await expect(cell.locator('.board-add')).toHaveCount(1);
   await cell.getByRole('button',{name:`Pick ${first} ${role} ${team}`,exact:true}).click();
   await expect(cell.locator('.tile-selected')).toHaveCount(1);
   await cell.getByRole('button',{name:`Pick ${second} ${role} ${team}`,exact:true}).click();
@@ -384,7 +384,7 @@ test('unoccupied ally and enemy seats keep multiple candidates independently of 
   await expect(cell.locator('.tile-selected')).toHaveCount(0);await expect(cell.locator('.draft-champion-tile')).toHaveCount(2);
  }
 });
-test("represented allies add candidates without picking and keep their selected champion identifiable", async ({
+test("represented allies select each newly added candidate and keep it identifiable", async ({
   page,
 }) => {
   await openDemo(page);
@@ -404,10 +404,10 @@ test("represented allies add candidates without picking and keep their selected 
     page.getByRole("button", { name: "Darius", exact: true }),
   ).toBeDisabled();
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(cell.locator(".tile-selected")).toHaveCount(0);
+  await expect(cell.locator(".tile-selected")).toHaveAttribute("data-champion","122");
   await expect(
     cell.getByRole("button", { name: "Pick Darius Top ally", exact: true }),
-  ).toHaveAttribute("aria-pressed", "false");
+  ).toHaveAttribute("aria-pressed", "true");
   await cell
     .getByRole("button", { name: "Pick Renekton Top ally", exact: true })
     .click();
@@ -424,7 +424,7 @@ test("represented allies add candidates without picking and keep their selected 
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(
     cell.getByRole("button", { name: "Pick Renekton Top ally", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  ).toHaveAttribute("aria-pressed", "false");
   await cell
     .getByRole("button", { name: "Pick Camille Top ally", exact: true })
     .click();

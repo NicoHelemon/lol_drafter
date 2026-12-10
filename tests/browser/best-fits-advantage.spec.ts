@@ -29,23 +29,39 @@ test('best fits default on, merge without duplicates, preserve explicit pools an
  await expect(mid(page).locator('.draft-champion-tile').first()).toHaveAttribute('data-champion','112');
  await mid(page).locator('[data-champion="3"]').hover();await expect(page.getByRole('tooltip')).toContainText('one of the three highest adjusted scores');
  const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!));
- await toggle.uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(3);
+ await toggle.uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
  await expect(mid(page).locator('[data-best-fit]')).toHaveCount(0);
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!))).toEqual(before);
- await page.reload();await expect(toggle).not.toBeChecked();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(3);
+ await page.reload();await expect(toggle).not.toBeChecked();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
  await toggle.check();await mid(page).getByRole('button',{name:'Pick Galio Mid ally',exact:true}).click();
  await expect(mid(page).locator('.draft-champion-tile').first()).toHaveAttribute('data-champion','3');
- await toggle.uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(4);
+ await toggle.uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
  await expect(mid(page).locator('.tile-selected')).toHaveAttribute('data-champion','3');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!).state.players[0].pool)).toEqual(['103','112','61']);
 });
-test('empty roles merge five popular champions with the top three rather than three missing alternatives',async({page})=>{
+test('empty roles count the three best fits toward the five-option minimum',async({page})=>{
  const room=fixture();room.state.players[0].pool=[];await seed(page,room);
- await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(7);
+ await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
  await page.getByRole('checkbox',{name:'Show best fits',exact:true}).uncheck();
  await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
  await expect(mid(page).locator('[data-champion="112"]')).toHaveCount(0);
  await expect(mid(page).locator('[data-champion="517"]')).toHaveCount(1);
+});
+test('adding a candidate selects an owned pick, but only edits the pool of another player',async({page})=>{
+ const room=fixture();room.host_id='other-host';room.state.players.push({id:'other-player',name:'Top player',role:'Top',pool:[]});
+ await seed(page,room);
+ await page.getByRole('button',{name:'Add Top candidates',exact:true}).click();
+ await page.getByRole('button',{name:'Filter Top',exact:true}).click();
+ await page.getByRole('textbox',{name:'Search champions'}).fill('Camille');await page.getByRole('button',{name:'Camille',exact:true}).click();
+ await page.getByRole('button',{name:'Close',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Top ally picks',exact:true}).locator('.tile-selected')).toHaveAttribute('data-champion','58');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!).state.players.find((p:{id:string})=>p.id==='other-player').pool)).toEqual(['164']);
+ await page.getByRole('button',{name:'Add Mid candidates',exact:true}).click();
+ await page.getByRole('textbox',{name:'Search champions'}).fill('Lux');await page.getByRole('button',{name:'Lux',exact:true}).click();
+ await page.getByRole('button',{name:'Close',exact:true}).click();
+ await expect(mid(page).locator('.draft-champion-tile').first()).toHaveAttribute('data-champion','99');
+ await expect(mid(page).locator('.tile-selected')).toHaveAttribute('data-champion','99');
+ await page.getByRole('checkbox',{name:'Show best fits',exact:true}).uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
 });
 test('ban changes recompute best-fit membership without removing a banned explicit candidate',async({page})=>{
  await seed(page);await expect(mid(page).locator('[data-champion="112"]')).toHaveAttribute('data-best-fit','true');

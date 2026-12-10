@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {reconcileRolePools} from '../../src/domain/rolePools';
+import {reconcileRolePools,addRoleCandidate} from '../../src/domain/rolePools';
 import type {AccountProfile,Room,Role} from '../../src/domain/types';
 test('public guide leaves the saved account and room untouched and never initializes authentication',async({page})=>{
  const requests:string[]=[];page.on('request',r=>{if(r.url().startsWith('http://127.0.0.1:54321'))requests.push(r.url());});
@@ -43,6 +43,7 @@ async function mock(page:Page,{ready=true,legacy=false,signedIn=false}={}){
   else if(path.endsWith('/rpc/issue_room_invitation')){state.invitationIssues++;result='b'.repeat(72);}
   else if(path.endsWith('/rpc/refresh_room_statistics'))result=state.room;
   else if(path.endsWith('/rpc/claim_role')){const before=structuredClone(state.room!.state);state.room!.state.players[0].role=body.new_role;if(body.new_role)state.room!.state.players[0].pool=[...state.profile.role_pools[body.new_role as Role]];state.room!.state=reconcileRolePools(before,state.room!.state);state.room!.version++;result=state.room;}
+  else if(path.endsWith('/rpc/add_role_candidate')){state.room!.state=addRoleCandidate(state.room!.state,body.team,body.role,body.champion_id,member,true);state.room!.version++;result=state.room;}
   else if(path.endsWith('/rpc/set_role_candidates')){state.room!.state.players[0].pool=body.champion_ids;state.room!.version++;result=state.room;}
   else if(path.endsWith('/rpc/leave_room')){state.room=null;result=null;}
   else if(path.endsWith('/rpc/heartbeat'))result=null;
