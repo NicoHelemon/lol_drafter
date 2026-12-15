@@ -115,11 +115,11 @@ export default function App() {
         try {
           setRoom(await resolveRoom(id));
         } catch (e) {
-          if (e instanceof RoomExpiredError && inviteRoom&&invite&&signed) {
-            // Reading is member-only; the invitation effect joins this account.
-          }
-          else if (e instanceof RoomExpiredError && (!invite || saved === id)) expireRoom();
-          else if (!(e instanceof RoomExpiredError)) throw e;
+          if (e instanceof RoomExpiredError) {
+            // Non-members cannot read rooms. Keep the invitation for both
+            // guests and accounts; only joining can validate its token.
+            if(!inviteRoom||!invite)expireRoom();
+          } else throw e;
         }
       }
     }).finally(()=>setInitializing(false));

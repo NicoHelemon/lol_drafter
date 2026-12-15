@@ -93,6 +93,35 @@ test('an anonymous invitee still enters a display name and explicitly joins',asy
  await page.getByRole('button',{name:/^Join room/}).click();await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();
  expect(server.joins).toBe(1);expect(server.joinedName).toBe('Guest name');
 });
+for(const mobile of [false,true])for(const storedSession of ['valid','missing','expired'] as const)test(`an anonymous ${storedSession} session with a reused room address opens Join on the first click (${mobile?'mobile':'desktop'})`,async({page})=>{
+ const server=await mock(page,{invitation:true});
+ if(mobile)await page.setViewportSize({width:390,height:844});
+ await page.addInitScript(()=>localStorage.setItem('draftroom-current','invited-room'));
+ if(storedSession!=='missing'){
+  const stored=session(false);
+  if(storedSession==='expired'){stored.expires_at=Math.floor(Date.now()/1000)-120;stored.expires_in=-120;}
+  await page.addInitScript(value=>{if(!localStorage.getItem('sb-127-auth-token'))localStorage.setItem('sb-127-auth-token',JSON.stringify(value));},stored);
+ }
+ if(storedSession==='expired')await page.route('http://127.0.0.1:54321/auth/v1/token?*',route=>route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({code:'refresh_token_not_found',msg:'Invalid Refresh Token: Refresh Token Not Found'})}));
+ const read=page.waitForResponse(r=>new URL(r.url()).pathname==='/rest/v1/rooms'&&r.request().method()==='GET');
+ await page.goto(invitedUrl);await read;
+ await page.getByLabel('Display name',{exact:true}).fill('Guest name');
+ await expect(page.getByRole('button',{name:/^Join room/})).toBeEnabled();
+ await expect(page).toHaveURL(new RegExp('/rooms/invited-room/setup#'+'b'.repeat(72)+'$'));
+ await expect(page.getByRole('alert')).toHaveCount(0);expect(server.joins).toBe(0);
+ await page.getByRole('button',{name:/^Join room/}).click();await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();
+ expect(server.joins).toBe(1);expect(server.joinedName).toBe('Guest name');
+ await page.reload();await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();expect(server.joins).toBe(1);
+});
+test('an anonymous stale room reference preserves the invitation until the server confirms actual expiry',async({page})=>{
+ const server=await mock(page,{invitation:true});server.joinError='Room not found';
+ await page.addInitScript(()=>localStorage.setItem('draftroom-current','invited-room'));
+ const read=page.waitForResponse(r=>new URL(r.url()).pathname==='/rest/v1/rooms'&&r.request().method()==='GET');
+ await page.goto(invitedUrl);await read;await page.getByLabel('Display name',{exact:true}).fill('Guest name');
+ await expect(page.getByRole('button',{name:/^Join room/})).toBeEnabled();await expect(page.getByRole('alert')).toHaveCount(0);
+ await page.getByRole('button',{name:/^Join room/}).click();await expect(page.getByRole('alert')).toContainText('expired');
+ await expect(page.getByRole('button',{name:/Create private room/})).toBeVisible();expect(server.joins).toBe(1);expect(server.room).toBeNull();
+});
 test('signing in from an invitation joins automatically after the account dialog closes',async({page})=>{
  const server=await mock(page,{invitation:true});await page.goto(invitedUrl);await page.getByRole('button',{name:'Sign in',exact:true}).click();
  await page.getByLabel('Login name or email',{exact:true}).fill('PRIVATE_NICO');await page.getByLabel('Password',{exact:true}).fill('valid-password');
