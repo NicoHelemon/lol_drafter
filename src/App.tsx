@@ -101,7 +101,11 @@ export default function App() {
   const [inviteRoom, setInviteRoom] = useState(
     () => location.pathname.match(/^\/rooms\/([^/]+)/)?.[1] ?? null,
   );
+  const bootstrapStarted=useRef(false),autoJoinAttempt=useRef<string|null>(null);
+  const [initializing,setInitializing]=useState(true);
   useEffect(() => {
+    if(bootstrapStarted.current)return;
+    bootstrapStarted.current=true;
     void run(async () => {
       setUid(await identity());
       const signed=await readAccount();setAccount(signed);if(signed?.profile?.display_name)setNickname(signed.profile.display_name);if(signed?.profile?.onboarding_complete===false)setAccountOpen(true);
@@ -111,12 +115,26 @@ export default function App() {
         try {
           setRoom(await resolveRoom(id));
         } catch (e) {
-          if (e instanceof RoomExpiredError && (!invite || saved === id)) expireRoom();
+          if (e instanceof RoomExpiredError && inviteRoom&&invite&&signed) {
+            // Reading is member-only; the invitation effect joins this account.
+          }
+          else if (e instanceof RoomExpiredError && (!invite || saved === id)) expireRoom();
           else if (!(e instanceof RoomExpiredError)) throw e;
         }
       }
-    });
+    }).finally(()=>setInitializing(false));
   }, []);
+  useEffect(()=>{
+    if(!account){autoJoinAttempt.current=null;return;}
+    const name=account.profile?.display_name.trim();
+    if(initializing||busy||room||accountOpen||account.id!==uid||!inviteRoom||!invite||!name||account.profile?.onboarding_complete===false)return;
+    const attempt=JSON.stringify([account.id,inviteRoom,invite]);
+    if(autoJoinAttempt.current===attempt)return;
+    autoJoinAttempt.current=attempt;
+    // One attempt per invitation, including under StrictMode. Recoverable
+    // failures keep manual retry; expired rooms use the existing expiry flow.
+    void run(async()=>setRoom(await joinRoom(inviteRoom,invite,name)));
+  },[initializing,busy,uid,room?.id,account?.id,account?.profile?.display_name,account?.profile?.onboarding_complete,accountOpen,inviteRoom,invite]);
   useEffect(() => {
     if (!room) return;
     localStorage.setItem("draftroom-current", room.slug);

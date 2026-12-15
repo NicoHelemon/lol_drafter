@@ -1,6 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {reconcileRolePools,addRoleCandidate} from '../../src/domain/rolePools';
 import type {AccountProfile,Room,Role} from '../../src/domain/types';
+import {initialState} from '../../src/data/provider';
 test('public guide leaves the saved account and room untouched and never initializes authentication',async({page})=>{
  const requests:string[]=[];page.on('request',r=>{if(r.url().startsWith('http://127.0.0.1:54321'))requests.push(r.url());});
  await page.addInitScript(()=>{localStorage.setItem('draftroom-current','existing-room');localStorage.setItem('sb-127-auth-token','existing-session-placeholder');});
@@ -10,9 +11,12 @@ test('public guide leaves the saved account and room untouched and never initial
 const guest='11111111-1111-4111-8111-111111111111',member='22222222-2222-4222-8222-222222222222';
 const pools=()=>({Top:['58'],Jungle:[],Mid:['103'],ADC:[],Support:[]});
 function session(registered:boolean){const now=Math.floor(Date.now()/1000),user={id:registered?member:guest,aud:'authenticated',role:'authenticated',email:registered?'player@example.test':undefined,is_anonymous:!registered,email_confirmed_at:registered?new Date().toISOString():undefined,created_at:new Date().toISOString(),app_metadata:{provider:registered?'email':'anonymous',providers:[registered?'email':'anonymous']},user_metadata:{}};const b=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url');return {access_token:`${b({alg:'HS256',typ:'JWT'})}.${b({sub:user.id,role:'authenticated',exp:now+3600,iat:now,email:user.email,is_anonymous:user.is_anonymous})}.dGVzdA`,refresh_token:registered?'test-registered-refresh':'test-guest-refresh',expires_in:3600,expires_at:now+3600,token_type:'bearer',user};}
-async function mock(page:Page,{ready=true,legacy=false,signedIn=false}={}){
+async function mock(page:Page,{ready=true,legacy=false,signedIn=false,invitation=false,alreadyMember=false,live=false}={}){
  const anonymous=session(false),account=session(true);
- const state={profile:{user_id:member,display_name:'Nico',role_pools:pools(),version:1,onboarding_complete:true} as AccountProfile,room:null as Room|null,saves:0,requestedEmail:'',createdUid:null as string|null,loginName:legacy?null:'private_nico' as string|null,hasPassword:!legacy,passwordUpdates:0,recoveryRequests:0,signups:0,passwordLogins:[] as string[],invitationIssues:0,invitationToken:''};
+ const state={profile:{user_id:member,display_name:'Nico',role_pools:pools(),version:1,onboarding_complete:true} as AccountProfile,room:null as Room|null,saves:0,requestedEmail:'',createdUid:null as string|null,loginName:legacy?null:'private_nico' as string|null,hasPassword:!legacy,passwordUpdates:0,recoveryRequests:0,signups:0,passwordLogins:[] as string[],invitationIssues:0,invitationToken:'',joins:0,joinError:'',joinedName:''};
+ const invited:Room={id:'33333333-3333-4333-8333-333333333333',slug:'invited-room',name:'Invited room',host_id:'44444444-4444-4444-8444-444444444444',version:0,state:initialState('44444444-4444-4444-8444-444444444444','Host','ranked')};
+ if(live)invited.state.phase='live';
+ if(alreadyMember){invited.state.players.push({id:member,name:'Nico',role:null,pool:[]});state.room=invited;}
  if(signedIn)await page.addInitScript(value=>{if(!localStorage.getItem('sb-127-auth-token'))localStorage.setItem('sb-127-auth-token',JSON.stringify(value));},account);
  await page.route('http://127.0.0.1:54321/**',async route=>{
   const req=route.request(),url=new URL(req.url()),path=url.pathname,body=['POST','PUT'].includes(req.method())?req.postDataJSON():null;let result:unknown=null,status=200;
@@ -42,6 +46,12 @@ async function mock(page:Page,{ready=true,legacy=false,signedIn=false}={}){
   }else if(path.endsWith('/rpc/create_room')){state.createdUid=body.initial_state.players[0].id;state.invitationToken=body.invite_token;state.room={id:'33333333-3333-4333-8333-333333333333',slug:'account-room',name:"Room alias's room",host_id:member,version:0,state:body.initial_state};result=state.room;}
   else if(path.endsWith('/rpc/issue_room_invitation')){state.invitationIssues++;result='b'.repeat(72);}
   else if(path.endsWith('/rpc/refresh_room_statistics'))result=state.room;
+  else if(path.endsWith('/rpc/join_room')){
+   state.joins++;
+   if(state.joinError){status=400;result={message:state.joinError};}
+   else if(!invitation||body.invite_token!=='b'.repeat(72)){status=400;result={message:'Room not found'};}
+   else{state.joinedName=body.nickname;state.room=structuredClone(invited);state.room.state.players.push({id:signedIn||state.passwordLogins.length?member:guest,name:body.nickname,role:null,pool:[]});state.room.version++;result=state.room;}
+  }
   else if(path.endsWith('/rpc/claim_role')){const before=structuredClone(state.room!.state);state.room!.state.players[0].role=body.new_role;if(body.new_role)state.room!.state.players[0].pool=[...state.profile.role_pools[body.new_role as Role]];state.room!.state=reconcileRolePools(before,state.room!.state);state.room!.version++;result=state.room;}
   else if(path.endsWith('/rpc/add_role_candidate')){state.room!.state=addRoleCandidate(state.room!.state,body.team,body.role,body.champion_id,member,true);state.room!.version++;result=state.room;}
   else if(path.endsWith('/rpc/set_role_candidates')){state.room!.state.players[0].pool=body.champion_ids;state.room!.version++;result=state.room;}
@@ -54,6 +64,58 @@ async function mock(page:Page,{ready=true,legacy=false,signedIn=false}={}){
 async function open(page:Page){await page.goto('/');await page.getByRole('button',{name:'Sign in',exact:true}).click();}
 async function password(page:Page,value='new-valid-password'){await page.getByLabel('New password',{exact:true}).fill(value);await page.getByLabel('Confirm password',{exact:true}).fill(value);}
 async function recovery(page:Page){await page.getByRole('button',{name:'Forgot password?',exact:true}).click();await page.getByLabel('Email address',{exact:true}).fill('player@example.test');await page.getByRole('button',{name:'Send recovery code',exact:true}).click();await page.getByLabel('Confirmation code',{exact:true}).fill('12345678');await page.getByRole('button',{name:'Verify code',exact:true}).click();}
+const invitedUrl='/rooms/invited-room/setup#'+'b'.repeat(72);
+for(const live of [false,true])test(`a signed-in invitee joins automatically once and opens the ${live?'live draft':'lobby'}`,async({page})=>{
+ const server=await mock(page,{signedIn:true,invitation:true,live});
+ await page.goto(invitedUrl);
+ await expect(page.getByRole('region',{name:live?'Draft':'Room preparation',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:/^Join room/})).toHaveCount(0);
+ expect(server.joins).toBe(1);expect(server.joinedName).toBe('Nico');
+ expect(server.room!.state.players.find(p=>p.id===member)).toMatchObject({name:'Nico',role:null});
+ await expect(page).toHaveURL(new RegExp(`/rooms/invited-room/${live?'draft':'setup'}#`));
+});
+test('an existing room member enters directly without sending a join request',async({page})=>{
+ const server=await mock(page,{signedIn:true,invitation:true,alreadyMember:true});await page.goto(invitedUrl);
+ await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();expect(server.joins).toBe(0);
+});
+test('an inaccessible room URL without an invitation token never triggers automatic membership',async({page})=>{
+ const server=await mock(page,{signedIn:true,invitation:true});await page.goto('/rooms/invited-room/setup');
+ await expect(page.getByRole('alert')).toContainText('expired');expect(server.joins).toBe(0);expect(server.room).toBeNull();
+});
+test('an invalid invitation token is rejected without adding the signed-in user',async({page})=>{
+ const server=await mock(page,{signedIn:true,invitation:true});await page.goto('/rooms/invited-room/setup#invalid');
+ await expect(page.getByRole('alert')).toContainText('expired');expect(server.joins).toBe(1);expect(server.room).toBeNull();
+});
+test('an anonymous invitee still enters a display name and explicitly joins',async({page})=>{
+ const server=await mock(page,{invitation:true});await page.goto(invitedUrl);
+ await expect(page.getByRole('button',{name:/^Join room/})).toBeDisabled();expect(server.joins).toBe(0);
+ await page.getByLabel('Display name',{exact:true}).fill('Guest name');expect(server.joins).toBe(0);
+ await page.getByRole('button',{name:/^Join room/}).click();await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();
+ expect(server.joins).toBe(1);expect(server.joinedName).toBe('Guest name');
+});
+test('signing in from an invitation joins automatically after the account dialog closes',async({page})=>{
+ const server=await mock(page,{invitation:true});await page.goto(invitedUrl);await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ await page.getByLabel('Login name or email',{exact:true}).fill('PRIVATE_NICO');await page.getByLabel('Password',{exact:true}).fill('valid-password');
+ await page.getByRole('dialog').getByRole('button',{name:'Sign in',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();expect(server.joins).toBe(1);expect(server.joinedName).toBe('Nico');
+});
+test('finishing initial profile setup preserves the invitation and then joins without another click',async({page})=>{
+ const server=await mock(page,{signedIn:true,invitation:true});server.profile.onboarding_complete=false;
+ await page.addInitScript(()=>localStorage.setItem('draftroom-current','invited-room'));await page.goto(invitedUrl);
+ await expect(page.getByRole('heading',{name:'Set up your champion pools',exact:true})).toBeVisible();expect(server.joins).toBe(0);
+ await page.getByRole('button',{name:'Save profile and pools',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();expect(server.joins).toBe(1);
+});
+for(const failure of ['Room is full','Room not found'])test(`a rejected automatic invitation reports ${failure} without retrying in a loop`,async({page})=>{
+ const server=await mock(page,{signedIn:true,invitation:true});server.joinError=failure;await page.goto(invitedUrl);
+ await expect(page.getByRole('alert')).toContainText(failure==='Room not found'?'expired':failure);expect(server.joins).toBe(1);
+ if(failure==='Room not found'){await expect(page.getByRole('button',{name:/Create private room/})).toBeVisible();expect(server.room).toBeNull();return;}
+ await page.getByRole('button',{name:'Dismiss error',exact:true}).click();
+ await page.getByRole('button',{name:'My profile',exact:true}).click();await expect(page.getByRole('button',{name:'Close account',exact:true})).toBeEnabled();
+ await page.getByRole('button',{name:'Close account',exact:true}).click();await expect(page.getByRole('button',{name:/^Join room/})).toBeEnabled();expect(server.joins).toBe(1);
+ server.joinError='';await page.getByRole('button',{name:/^Join room/}).click();
+ await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();expect(server.joins).toBe(2);
+});
 test('password sign-in closes the dialog, remembers the session and creates rooms with the profile display name',async({page})=>{
  const server=await mock(page);await open(page);await page.getByLabel('Login name or email',{exact:true}).fill('PRIVATE_NICO');await page.getByLabel('Password',{exact:true}).fill('wrong-password');await page.getByRole('dialog').getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.getByRole('alert')).toContainText('Invalid login');
  await page.getByLabel('Password',{exact:true}).fill('valid-password');await page.getByRole('dialog').getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);expect(server.saves).toBe(0);await expect(page.getByLabel('Display name',{exact:true})).toHaveCount(0);await page.getByRole('button',{name:'My profile',exact:true}).click();await expect(page.getByRole('dialog',{name:'My profile'})).toContainText('private_nico');await page.getByLabel('Room display name',{exact:true}).fill('Room name');await page.getByRole('button',{name:'Save profile and pools',exact:true}).click();await page.reload();await expect(page.getByText('Signed in as',{exact:false})).toContainText('Room name');

@@ -21,8 +21,8 @@ export default function UserGuide(){
    <div className="guide-intro"><h1>User guide</h1></div>
    <nav className="guide-nav" aria-label="Guide chapters">{chapters.map(([id,label],i)=><a href={`#${id}`} key={id}><span>0{i+1}</span>{label}</a>)}</nav>
    <section className="guide-chapter" id="start" aria-labelledby="start-title">
-    <div className="guide-chapter-heading"><span className="guide-number">01</span><div><h2 id="start-title">Create or join a room</h2><p>Enter a display name and create a private room, or follow an invitation to join one.</p></div></div>
-    <div className="guide-start-layout"><Screen name="start" alt="Home page with optional sign-in, display name and the two draft formats"/><div className="guide-side-notes"><p><b className="guide-pin">1</b><strong>Accounts are optional.</strong> Sign in to save your display name and champion pools. Edit them in <b>My profile</b>.</p><p><b className="guide-pin">2</b><strong>Choose the right format.</strong> <b>Ranked</b> groups the ten bans before picks. <b>Tournament</b> follows the alternating ban/pick phases, including the second ban phase.</p><div className="guide-aside">Already invited? Enter your name and choose <b>Join room</b>.</div></div></div>
+    <div className="guide-chapter-heading"><span className="guide-number">01</span><div><h2 id="start-title">Create or join a room</h2><p>Enter a display name and create a private room, or follow an invitation. Signed-in users join automatically.</p></div></div>
+    <div className="guide-start-layout"><Screen name="start" alt="Home page with optional sign-in, display name and the two draft formats"/><div className="guide-side-notes"><p><b className="guide-pin">1</b><strong>Accounts are optional.</strong> Sign in to save your display name and champion pools. Edit them in <b>My profile</b>.</p><p><b className="guide-pin">2</b><strong>Choose the right format.</strong> <b>Ranked</b> groups the ten bans before picks. <b>Tournament</b> follows the alternating ban/pick phases, including the second ban phase.</p><div className="guide-aside">Without an account, enter your name and choose <b>Join room</b>.</div></div></div>
    </section>
    <section className="guide-chapter" id="prepare" aria-labelledby="prepare-title">
     <div className="guide-chapter-heading"><span className="guide-number">02</span><div><h2 id="prepare-title">Side, roles and candidates</h2><p>Share <b>Copy invitation</b>. Everyone arrives as an observer; choose <b>Join</b> on a role to play.</p></div></div>
@@ -52,7 +52,7 @@ export default function UserGuide(){
     <div className="guide-aside">Recognition runs on your device. Images are not uploaded. Uncertain portraits and in-progress picks are left out; crop to the client for faster recognition.</div>
    </section>
    <div className="guide-end"><a className="guide-back" href="#top">Back to top ↑</a></div>
-   <footer className="guide-footer"><span>Draftroom · Visual user guide</span><p>Example screens; scores are illustrative and change with the draft. Select an image to view it full size.</p><small>Updated 10 December 2026</small></footer>
+   <footer className="guide-footer"><span>Draftroom · Visual user guide</span><p>Example screens; scores are illustrative and change with the draft. Select an image to view it full size.</p><small>Updated 15 December 2026</small></footer>
   </main>
  </div>;
 }
