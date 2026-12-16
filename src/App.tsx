@@ -412,22 +412,9 @@ export default function App() {
         <main className="welcome">
           <h1>Draftroom</h1>
           <div className="account-home">{account?<><span>Signed in as <b>{account.profile?.display_name||account.email}</b></span><button title="Manage your display name, champion pools and account settings" disabled={busy} onClick={()=>setAccountOpen(true)}>My profile</button>{needsPoolSetup&&<span className="account-setup-hint">Open My profile to set up your champion pools.</span>}{(!account.loginName||!account.hasPassword)&&<span className="account-setup-hint">Open My profile to set your login name and password. Your champion lists stay.</span>}<button title="Sign out before joining a room" disabled={busy} onClick={()=>void run(async()=>{await signOutAccount();setAccount(null);setUid(await identity());setNickname('');})}>Sign out</button></>:<button title="Optional account to keep your name and champion pools across visits" disabled={busy} onClick={()=>setAccountOpen(true)}>Sign in</button>}</div>
-          <div className="home-menu"><section className="card entry">
-            <h2>{inviteRoom ? "Join room" : "Create room"}</h2>
-            {!account&&<label>
-              Display name
-              <input
-                maxLength={32}
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                placeholder="Your name"
-              />
-            </label>}
-
-            <button
-              className="primary"
-              disabled={busy || !entryName.trim() || needsPoolSetup}
-              onClick={() =>
+          {!account&&<label className="home-display-name">Display name<input maxLength={32} value={nickname} onChange={e=>setNickname(e.target.value)} placeholder="Your name"/></label>}
+          <div className="home-menu">
+            <button className="card home-navigation-card" disabled={busy||!entryName.trim()||needsPoolSetup} onClick={() =>
                 void run(async () => {
                   if (inviteRoom) {
                     setRoom(
@@ -445,18 +432,11 @@ export default function App() {
                       );
                   }
                 })
-              }
-            >
-              {inviteRoom
-                ? "Join room"
-                : supabase
-                  ? "Create private room"
-                  : "Open local demo"}{" "}
-              →
-            </button>
-            {!supabase&&<p className="muted">Local demo · saved on this browser only.</p>}
-          </section>
-          <button className="card home-navigation-card" disabled={busy} onClick={openLibrary}>Manage players & teams <span aria-hidden="true">→</span></button></div>
+            }>{inviteRoom?'Join room':'Create room'} <span aria-hidden="true">→</span></button>
+            <button className="card home-navigation-card" disabled={busy} onClick={openLibrary}>Manage players & teams <span aria-hidden="true">→</span></button>
+          </div>
+          {!supabase&&<p className="muted">Local demo · saved on this browser only.</p>}
+
         </main>
       ) : (
         <main>
@@ -469,6 +449,7 @@ export default function App() {
             </div>
             <div className="actions">
               {supabase&&<InvitationButton key={room.id} room={room} uid={uid} token={invite} onToken={setInvite}/>}
+              {state!.phase==='setup'&&<DraftModeSelect state={state!} disabled={busy||!host} onChange={mode=>void chooseMode(mode)}/>}
               {host && state!.phase === "setup" && (
                 <button
                   className="primary" title="Start the draft for everyone using the mode selected in the lobby"
@@ -498,7 +479,6 @@ export default function App() {
             online={online}
           />{host&&state!.phase==='live'&&state!.openDraft&&<ScreenshotImport key={room.id} state={state!} version={room.version} busy={busy} onImport={screenshotImport}/>}</div>
           {readOnly&&<p className="observer-notice" role="status">You are observing. Take an available role to participate.</p>}
-          {state!.phase==='setup'&&<DraftModeSelect state={state!} disabled={busy||!host} onChange={mode=>void chooseMode(mode)}/>}
           {state!.phase === "setup" ? (
             <SetupPage
               state={state!}
@@ -512,7 +492,7 @@ export default function App() {
               change={change} claimRole={role=>void takeRole(role)} onSavePool={account?role=>void savePersonal(role):undefined}
               editPool={(team,role) => setPicker({kind:"candidates",team,role})}
               updatePool={(team,role,pool)=>void updateCandidates(team,role,pool)}
-              canImport={!!account||!supabase} importProfiles={(team,role)=>setScoutPicker({team,role})} removeProfile={(team,role)=>void loadScouting({team,role},null)} usePersonal={account?role=>void updateCandidates('ally',role,account.profile?.role_pools[role]??[]):undefined}
+              canImport={!!account||!supabase} importProfiles={(team,role)=>setScoutPicker({team,role})} removeProfile={(team,role)=>void loadScouting({team,role},null)}
             />
           ) : (
             <DraftPage

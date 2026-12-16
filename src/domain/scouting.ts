@@ -11,9 +11,19 @@ export function importProfiles(state:State,team:Team,players:Partial<Record<Role
  const next=copyDraftState(state);next.lineups??={};next.lineups[team]??={};next.rolePools??={};next.rolePools[team]??={};
  for(const role of ROLES){
   if(!(role in players))continue;const p=players[role];
-  if(p){const {id,name,main_role,rank}=p;next.lineups[team]![role]={id,name,main_role,rank};next.rolePools[team]![role]=[...p.role_pools[role]];}
+  if(p){if(team==='ally')for(const member of next.players)if(member.role===role){member.role=null;member.pool=[];}const {id,name,main_role,rank}=p;next.lineups[team]![role]={id,name,main_role,rank};next.rolePools[team]![role]=[...p.role_pools[role]];}
   else {delete next.lineups[team]![role];next.rolePools[team]![role]=[];}
  }
  next.lineupTeams??={};if(source)next.lineupTeams[team]={id:source.id,name:source.name};else delete next.lineupTeams[team];
+ return next;
+}
+
+/** A real participant taking a virtual seat replaces its snapshot and team label. */
+export function claimImportedSeats(before:State,next:State):State{
+ for(const member of next.players){
+  if(!member.role||member.role===before.players.find(p=>p.id===member.id)?.role||!next.lineups?.ally?.[member.role])continue;
+  delete next.lineups.ally[member.role];
+  if(next.lineupTeams)delete next.lineupTeams.ally;
+ }
  return next;
 }

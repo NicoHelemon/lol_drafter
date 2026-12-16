@@ -140,7 +140,7 @@ test('role movement uses only drag and carries anonymous picks back, without swa
  await expect(cell(page,'Jungle').locator('.tile-selected')).toHaveAttribute('data-champion','103');await expect(cell(page,'Mid').locator('.tile-selected')).toHaveAttribute('data-champion','64');await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 test('role and popularity filters work in lobby and draft while keeping selected off-role candidates visible',async({page})=>{
- await page.goto('/');await page.getByPlaceholder('Your name').fill('Filter check');await page.getByRole('button',{name:'Open local demo',exact:false}).click();await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
+ await page.goto('/');await page.getByPlaceholder('Your name').fill('Filter check');await page.getByRole('button',{name:'Create room',exact:false}).click();await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
  await page.getByRole('group',{name:'Top role',exact:true}).getByRole('button',{name:'Join',exact:true}).click();
  await page.getByRole('button',{name:'Add champion to Top pool'}).click();
  await expect(page.getByRole('button',{name:'Filter Top',exact:true})).toHaveAttribute('aria-pressed','true');

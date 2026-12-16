@@ -6,7 +6,7 @@ import type {State,DraftMode} from '../../src/domain/types';
 const folder=process.env.DRAFT_REVIEW_SCREENSHOTS??'test-results';
 async function create(page:Page,mode:DraftMode|'open',side:'blue'|'red'='blue'){
  await page.goto('/');await page.getByPlaceholder('Your name').fill('Guided check');
- await page.getByRole('button',{name:'Open local demo'}).click();await selectMode(page,mode);
+ await page.getByRole('button',{name:'Create room'}).click();await selectMode(page,mode);
  await page.getByRole('region',{name:'Ally team side',exact:true}).getByRole('button',{name:side==='blue'?'Blue side, first pick':'Red side, second pick',exact:true}).click();
 }
 const state=(page:Page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!).state as State);
@@ -137,5 +137,5 @@ test('dropping your role into the observers area clears its candidates while kee
 });
 
 test('the lobby mode menu supports keyboard selection with short explanations',async({page})=>{
- await create(page,'ranked');const trigger=page.getByRole('button',{name:'Draft mode',exact:true});await trigger.focus();await page.keyboard.press('ArrowDown');await expect(page.getByRole('option',{name:'Ranked draft',exact:true})).toBeFocused();await page.keyboard.press('ArrowUp');await expect(page.getByRole('option',{name:'Open draft',exact:true})).toBeFocused();await page.keyboard.press('Enter');await expect(trigger).toContainText('Open draft');await expect(page.locator('#chosen-mode-description')).toContainText('in any order');await expect(page.getByRole('button',{name:'Import enemy team',exact:true})).toBeVisible();mkdirSync(folder,{recursive:true});await trigger.click();await page.screenshot({path:folder+'/lobby-mode-menu.png',fullPage:true});
+ await create(page,'ranked');const trigger=page.getByRole('button',{name:'Draft mode',exact:true});await trigger.focus();await page.keyboard.press('ArrowDown');await expect(page.getByRole('option',{name:'Ranked draft',exact:true})).toBeFocused();await page.keyboard.press('ArrowUp');await expect(page.getByRole('option',{name:'Open draft',exact:true})).toBeFocused();await page.keyboard.press('Enter');await expect(trigger).toContainText('Open draft');await expect(trigger).toHaveAttribute('title',/in any order/);await expect(page.locator('.lobby-mode>small')).toHaveClass('sr-only');await expect(page.getByRole('button',{name:'Import enemy team',exact:true})).toBeVisible();mkdirSync(folder,{recursive:true});await trigger.click();await page.screenshot({path:folder+'/lobby-mode-menu.png',fullPage:true});
 });

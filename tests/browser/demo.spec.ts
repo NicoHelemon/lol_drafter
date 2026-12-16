@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 async function openDemo(page: Page) {
   await page.goto("/");
   await page.getByPlaceholder("Your name").fill("Nico");
-  await page.getByRole("button", { name: "Open local demo" }).click();
+  await page.getByRole("button", { name: "Create room" }).click();
   await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
   await expect(page).toHaveURL(/\/rooms\/nicos-room\/setup$/);
 }
@@ -222,7 +222,7 @@ test("Quit clears the room and does not restore it after reloading", async ({
   await expect(page).toHaveURL("http://127.0.0.1:5173/");
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Open local demo" }),
+    page.getByRole("button", { name: "Create room" }),
   ).toBeVisible();
   expect(
     await page.evaluate(() => localStorage.getItem("draftroom-current")),
@@ -495,7 +495,7 @@ test('room expiration closes the picker, clears the saved room and allows a new 
   await expect(page).toHaveURL('/');
   expect(await page.evaluate(() => localStorage.getItem('draftroom-current'))).toBeNull();
   await page.getByPlaceholder('Your name').fill('New host');
-  await page.getByRole('button',{name:'Open local demo'}).click();await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
+  await page.getByRole('button',{name:'Create room'}).click();await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
   await expect(page.getByRole('heading',{name:"New host's room",exact:true})).toBeVisible();
 });
 
@@ -507,6 +507,6 @@ test('an expired saved room returns to the creation form after reload', async ({
   });
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('This room has expired');
-  await expect(page.getByRole('heading',{name:'Create room',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Create room',exact:true})).toBeVisible();
   await expect(page).toHaveURL('/');
 });

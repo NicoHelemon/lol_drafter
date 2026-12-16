@@ -1,3 +1,4 @@
+import {claimImportedSeats} from '../domain/scouting';
 import {copyDraftState} from '../domain/stateCopy';
 import {trackDraft,controlLocalDraft,type DraftControl} from '../domain/draftHistory';
 import {assertScreenshotTarget,importLocalScreenshot,type ScreenshotAdditions} from '../domain/screenshot';
@@ -165,6 +166,12 @@ export async function readRoom(id: string): Promise<Room> {
   return preparedRoom(data);
 }
 export async function saveRoom(room: Room, next: State): Promise<Room> {
+  if(!supabase){
+    next=copyDraftState(next);
+    // The local guest has no saved account pool to load when taking a virtual seat.
+    for(const member of next.players)if(member.role&&member.role!==room.state.players.find(p=>p.id===member.id)?.role&&room.state.lineups?.ally?.[member.role])member.pool=[];
+    next=claimImportedSeats(room.state,next);
+  }
   next=reconcileRolePools(room.state,next);
   validateState(next);
   if(room.state.draftMode||next.draftMode)validateGuidedTransition(room.state,next,room.host_id===await identity());

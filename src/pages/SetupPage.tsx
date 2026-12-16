@@ -16,7 +16,7 @@ interface Props {
   change: (fn: (s: State) => State) => Promise<void>;
   editPool: (team:Team,role:Role) => void;
   updatePool:(team:Team,role:Role,pool:string[])=>void;
-  importProfiles:(team:Team,role:Role|null)=>void;removeProfile:(team:Team,role:Role)=>void;canImport:boolean;usePersonal?:(role:Role)=>void;
+  importProfiles:(team:Team,role:Role|null)=>void;removeProfile:(team:Team,role:Role)=>void;canImport:boolean;
   requestSwap: (target: string) => void;claimRole:(role:Role)=>void;onSavePool?:(role:Role)=>void;
 }
 export default function SetupPage({
@@ -27,7 +27,7 @@ export default function SetupPage({
   busy,readOnly=false,
   online,
   swaps,change,
-  editPool,updatePool,importProfiles,removeProfile,canImport,usePersonal,
+  editPool,updatePool,importProfiles,removeProfile,canImport,
   requestSwap,claimRole,onSavePool,
 }: Props) {
   const me = state.players.find((p) => p.id === uid);
@@ -55,11 +55,11 @@ export default function SetupPage({
                 <b>{roleName(role)}</b>
                 <button className="small-button scout-import-button" aria-label={`Import ${roleName(role)} ${team} player`} title={!host?'Only the host can import profiles':!canImport?'Sign in before creating a room to import your library':'Load a player and this role’s pool'} disabled={busy||!host||!canImport} onClick={()=>importProfiles(team,role)}>Import player</button>
               </div>
-              {state.lineups?.[team]?.[role]&&<div className="imported-player"><b>{state.lineups[team]![role]!.name}</b><RankBadge rank={state.lineups[team]![role]!.rank}/>{host&&<button className="remove-scout" aria-label={`Remove ${roleName(role)} ${team} profile`} title="Remove this profile; keep the participant in place" disabled={busy} onClick={()=>removeProfile(team,role)}>×</button>}</div>}
+              {state.lineups?.[team]?.[role]&&<div className="imported-player"><b>{state.lineups[team]![role]!.name}</b><RankBadge rank={state.lineups[team]![role]!.rank}/>{host&&<button className="remove-scout" aria-label={`Remove ${roleName(role)} ${team} profile`} title="Remove this profile and its room candidates" disabled={busy} onClick={()=>removeProfile(team,role)}>×</button>}</div>}
               {p && (
                 <div className="seat-name">
                   <i className={online.includes(p.id) ? "dot" : "dot off"} />
-                  {state.lineups?.[team]?.[role]&&<small>Controlled by</small>}{p.name}
+                  {p.name}
                   {p.id === hostId && <b className="host-badge">HOST</b>}
                   {p.id === uid && <small>you</small>}
                 </div>
@@ -92,7 +92,6 @@ export default function SetupPage({
                     )}
                   </div>
                   {p?.id===uid&&onSavePool&&<button disabled={busy} title={`Save these candidates to your personal ${roleName(role)} pool`} onClick={()=>onSavePool(role)}>Save my {roleName(role)} pool</button>}
-                  {team==='ally'&&state.lineups?.ally?.[role]&&p?.id===uid&&usePersonal&&<button className="small-button" disabled={busy} title="Replace these room candidates with your personal pool" onClick={()=>usePersonal(role)}>Use my pool</button>}
                   {canSwap && p && (
                     <button
                       className="swap-overlay"
