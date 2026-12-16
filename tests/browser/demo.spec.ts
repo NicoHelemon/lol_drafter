@@ -4,7 +4,7 @@ async function openDemo(page: Page) {
   await page.goto("/");
   await page.getByPlaceholder("Your name").fill("Nico");
   await page.getByRole("button", { name: "Create room" }).click();
-  await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
+  await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;delete r.state.openDraft;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
   await expect(page).toHaveURL(/\/rooms\/nicos-room\/setup$/);
 }
 async function addPool(page: Page, names: string[]) {
@@ -457,12 +457,7 @@ test("represented allies select each newly added candidate and keep it identifia
     cell.getByRole("button", { name: "Pick Aatrox Top ally", exact: true }),
   ).toBeVisible();
   await expect(cell.locator(".tile-selected")).toHaveCount(0);
-  await expect(
-    page
-      .locator(".role-label")
-      .filter({ hasText: "Top" })
-      .locator(".role-player"),
-  ).toHaveText("Nico");
+  await expect(cell.locator(".identity-name")).toHaveText("Nico");
   await cell
     .getByRole("button", { name: "Pick Darius Top ally", exact: true })
     .click();
@@ -495,7 +490,7 @@ test('room expiration closes the picker, clears the saved room and allows a new 
   await expect(page).toHaveURL('/');
   expect(await page.evaluate(() => localStorage.getItem('draftroom-current'))).toBeNull();
   await page.getByPlaceholder('Your name').fill('New host');
-  await page.getByRole('button',{name:'Create room'}).click();await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
+  await page.getByRole('button',{name:'Create room'}).click();await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;delete r.state.openDraft;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
   await expect(page.getByRole('heading',{name:"New host's room",exact:true})).toBeVisible();
 });
 

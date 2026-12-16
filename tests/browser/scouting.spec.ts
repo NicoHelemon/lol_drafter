@@ -41,5 +41,5 @@ test('team editor has five horizontal role tabs, one search, no inline creation,
 });
 test('home cards share styling and the lobby mode sits between invitation and start with tooltip only',async({page})=>{
  await page.goto('/');const cards=page.locator('.home-navigation-card');await expect(cards).toHaveCount(2);await expect(cards.first()).toHaveText('Create room →');await expect(cards.last()).toHaveText('Manage players & teams →');await expect(page.locator('.home-menu .primary')).toHaveCount(0);await page.getByPlaceholder('Your name').fill('Coach');await cards.first().click();
- await expect(page.locator('.actions > .lobby-mode')).toBeVisible();await expect(page.locator('.actions').getByRole('button',{name:'Draft mode',exact:true})).toHaveAttribute('title',/ranked/);await expect(page.locator('.lobby-mode > span')).toHaveCount(0);await expect(page.locator('.lobby-mode > small')).toHaveClass('sr-only');await screenshot(page,'lobby-header');
+ await expect(page.locator('.actions > .lobby-mode')).toBeVisible();await expect(page.locator('.actions').getByRole('button',{name:'Draft mode',exact:true})).toHaveAttribute('title',/in any order/);await expect(page.locator('.lobby-mode > span')).toHaveCount(0);await expect(page.locator('.lobby-mode > small')).toHaveClass('sr-only');await screenshot(page,'lobby-header');
 });

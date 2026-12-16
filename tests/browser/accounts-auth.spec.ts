@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {reconcileRolePools,addRoleCandidate} from '../../src/domain/rolePools';
-import type {AccountProfile,Room,Role} from '../../src/domain/types';
+import {ROLES,type AccountProfile,type Room,type Role} from '../../src/domain/types';
 import {initialState} from '../../src/data/provider';
 test('public guide leaves the saved account and room untouched and never initializes authentication',async({page})=>{
  const requests:string[]=[];page.on('request',r=>{if(r.url().startsWith('http://127.0.0.1:54321'))requests.push(r.url());});
@@ -52,6 +52,7 @@ async function mock(page:Page,{ready=true,legacy=false,signedIn=false,invitation
    else if(!invitation||body.invite_token!=='b'.repeat(72)){status=400;result={message:'Room not found'};}
    else{state.joinedName=body.nickname;state.room=structuredClone(invited);state.room.state.players.push({id:signedIn||state.passwordLogins.length?member:guest,name:body.nickname,role:null,pool:[]});state.room.version++;result=state.room;}
   }
+  else if(path.endsWith('/rpc/save_room')){if(body.expected_version!==state.room!.version){status=400;result={message:'Conflict: room updated'};}else{state.room!.state=reconcileRolePools(state.room!.state,body.next_state);state.room!.version++;result=state.room;}}
   else if(path.endsWith('/rpc/claim_role')){const before=structuredClone(state.room!.state);state.room!.state.players[0].role=body.new_role;if(body.new_role)state.room!.state.players[0].pool=[...state.profile.role_pools[body.new_role as Role]];state.room!.state=reconcileRolePools(before,state.room!.state);state.room!.version++;result=state.room;}
   else if(path.endsWith('/rpc/add_role_candidate')){state.room!.state=addRoleCandidate(state.room!.state,body.team,body.role,body.champion_id,member,true);state.room!.version++;result=state.room;}
   else if(path.endsWith('/rpc/set_role_candidates')){state.room!.state.players[0].pool=body.champion_ids;state.room!.version++;result=state.room;}
@@ -197,4 +198,24 @@ test('Copy invitation survives returning from home, recovers a lost token and pr
  await page.evaluate(()=>localStorage.removeItem('draftroom-invitation:22222222-2222-4222-8222-222222222222:account-room'));await page.goto('/');await expect(button).toBeVisible();const before=structuredClone(server.room);await button.click();await expect.poll(()=>server.invitationIssues).toBe(1);await expect.poll(copied).toHaveLength(1);expect((await copied())[0]).toContain('#'+'b'.repeat(72));expect(server.room).toEqual(before);
  await page.reload();await expect(button).toBeVisible();await page.evaluate(()=>(window as unknown as {denyInvitationCopy:boolean}).denyInvitationCopy=true);await button.click();const manual=page.getByRole('dialog',{name:'Copy invitation link'});await expect(manual).toBeVisible();await expect(manual.getByLabel('Invitation link',{exact:true})).toHaveValue(new URL('/rooms/account-room/setup#'+'b'.repeat(72),page.url()).href);expect(server.invitationIssues).toBe(1);
  await manual.getByRole('button',{name:'Close invitation link'}).click();page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Quit room',exact:true}).click();await expect(page.getByRole('button',{name:/Create room/})).toBeVisible();expect(await page.evaluate(()=>localStorage.getItem('draftroom-invitation:22222222-2222-4222-8222-222222222222:account-room'))).toBeNull();
+});
+
+test('new rooms default to Open draft and seat geometry stays aligned across names, ranks, owners and wrapped pools',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1800,height:1200});const server=await mock(page,{signedIn:true});await page.goto('/');await page.getByRole('button',{name:'Create room',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Draft mode',exact:true})).toContainText('Open draft');expect(server.room!.state.openDraft).toBe(true);expect(server.room!.state.draftMode).toBe('tournament');
+ await page.getByRole('button',{name:'Draft mode',exact:true}).click();await expect(page.getByRole('option').first()).toHaveText('Open draft');await page.keyboard.press('Escape');
+ const s=server.room!.state;s.players=[{id:member,name:'Nicolas',role:'Mid',pool:['50','69','7','54','516','58','13','517','8','31']},{id:guest,name:'A player with a longer nickname',role:'ADC',pool:['202','51','222','21','22']}];
+ s.lineups={ally:{Top:{id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',name:'John bot',main_role:'Top',rank:null},Jungle:{id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',name:'A profile with a longer nickname',main_role:'Jungle',rank:'Gold IV'}},enemy:{Jungle:{id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',name:'John doe',main_role:'Jungle',rank:'Challenger'},Support:{id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',name:'Imported support',main_role:'Support',rank:null}}};
+ s.rolePools={ally:Object.fromEntries(ROLES.map(r=>[r,['58','122','164','54','86']])),enemy:Object.fromEntries(ROLES.map(r=>[r,['58','122','164','54','86']]))};await page.reload();
+ async function aligned(live:boolean){
+  const seats=page.locator(live?'.draft-cell':'.setup-team .seat');await expect(seats).toHaveCount(10);
+  const positions=await seats.evaluateAll(nodes=>nodes.map(n=>{const rect=n.getBoundingClientRect(),identity=n.querySelector('.player-identity')!,tile=n.querySelector('.draft-champion-tile,.pool-tile')!.getBoundingClientRect();return {y:tile.top-rect.top,x:tile.left-rect.left,h:identity.getBoundingClientRect().height};}));
+  expect(Math.max(...positions.map(p=>p.y))-Math.min(...positions.map(p=>p.y))).toBeLessThanOrEqual(1);expect(Math.max(...positions.map(p=>p.x))-Math.min(...positions.map(p=>p.x))).toBeLessThanOrEqual(1);expect(new Set(positions.map(p=>p.h)).size).toBe(1);
+  const overflows=await seats.locator('.player-identity').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+1).length);expect(overflows).toBe(0);
+ }
+ await aligned(false);await expect(page.getByRole('group',{name:'Mid role',exact:true}).locator('.identity-name')).toHaveText('Nicolas');await expect(page.getByRole('group',{name:'Mid role',exact:true}).locator('.identity-details')).toContainText('HOST');
+ await page.screenshot({path:'test-results/alignment-lobby-desktop.png',fullPage:true});await page.setViewportSize({width:1100,height:1000});await aligned(false);await page.setViewportSize({width:390,height:844});await aligned(false);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/alignment-lobby-mobile.png',fullPage:true});
+ await page.setViewportSize({width:1800,height:1200});await page.getByRole('button',{name:'Start draft',exact:false}).click();await aligned(true);await expect(page.getByRole('region',{name:'Mid ally picks',exact:true}).getByRole('button',{name:'Save pool',exact:true})).toBeVisible();
+ server.room!.state.picks.ally=[{role:'Top',championId:'58'}];await page.reload();await aligned(true);await page.screenshot({path:'test-results/alignment-draft-desktop.png',fullPage:true});
+ await page.setViewportSize({width:1100,height:1000});await aligned(true);await page.setViewportSize({width:390,height:844});await aligned(true);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/alignment-draft-mobile.png',fullPage:true});
 });

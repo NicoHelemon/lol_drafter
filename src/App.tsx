@@ -498,7 +498,7 @@ export default function App() {
             <DraftPage
               state={state!}
               uid={uid}
-              host={host} readOnly={readOnly}
+              host={host} hostId={room.host_id} readOnly={readOnly}
               busy={busy}
               change={change}
               setPicker={setPicker}

@@ -10,7 +10,7 @@ import { addDraftCandidate } from "../domain/draft";
 import {reconcileRolePools,setRolePool,validatePool,addRoleCandidate} from '../domain/rolePools';
 import {supabase} from './client';
 export {supabase} from './client';
-import type { Room, State, RoleSwapRequest, PickSwapRequest, Role, Team, DraftMode } from "../domain/types";
+import type { Room, State, RoleSwapRequest, PickSwapRequest, Role, Team } from "../domain/types";
 import { initialState, DemoProvider } from "../data/provider";
 import { validateState } from "../domain/state";
 import { StatisticsCache, persistedState, snapshotMetadata } from "../data/shared";
@@ -77,10 +77,10 @@ async function resolveIdentity() {
   return result.data.user!.id;
 }
 export async function createRoom(
-  name: string, mode:DraftMode='ranked',
+  name: string, mode:LobbyMode='open',
 ): Promise<{ room: Room; token: string }> {
   const uid = await identity(),
-    state = initialState(uid, name,mode),
+    state = selectLobbyMode(initialState(uid, name,'tournament'),mode),
     token = crypto.randomUUID() + crypto.randomUUID();
   state.dataset = await new DemoProvider().load();
   if (!supabase) {

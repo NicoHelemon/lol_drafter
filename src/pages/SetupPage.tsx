@@ -1,4 +1,4 @@
-import RankBadge from '../components/RankBadge';
+import PlayerIdentity from '../components/PlayerIdentity';
 import { ROLES, type State, type RoleSwapRequest, type Team, type Role } from "../domain/types";
 import { roleName } from "../domain/roles";
 import { Portrait, names } from "../components/Champions";
@@ -41,6 +41,7 @@ export default function SetupPage({
       <section className="roster">
         {ROLES.map((role) => {
           const p = team==='ally'?state.players.find((p) => p.role === role):undefined,
+            imported=state.lineups?.[team]?.[role],
             pool=rolePool(state,team,role),editable = !readOnly,
             canSwap = !readOnly&&!!me?.role && !!p && p.id !== uid;
           return (
@@ -51,19 +52,11 @@ export default function SetupPage({
               key={role}
             >
               <div className="seat-top">
-                <RoleIcon role={role} />
-                <b>{roleName(role)}</b>
+                <span className="seat-role"><RoleIcon role={role}/><b>{roleName(role)}</b></span>
                 <button className="small-button scout-import-button" aria-label={`Import ${roleName(role)} ${team} player`} title={!host?'Only the host can import profiles':!canImport?'Sign in before creating a room to import your library':'Load a player and this role’s pool'} disabled={busy||!host||!canImport} onClick={()=>importProfiles(team,role)}>Import player</button>
               </div>
-              {state.lineups?.[team]?.[role]&&<div className="imported-player"><b>{state.lineups[team]![role]!.name}</b><RankBadge rank={state.lineups[team]![role]!.rank}/>{host&&<button className="remove-scout" aria-label={`Remove ${roleName(role)} ${team} profile`} title="Remove this profile and its room candidates" disabled={busy} onClick={()=>removeProfile(team,role)}>×</button>}</div>}
-              {p && (
-                <div className="seat-name">
-                  <i className={online.includes(p.id) ? "dot" : "dot off"} />
-                  {p.name}
-                  {p.id === hostId && <b className="host-badge">HOST</b>}
-                  {p.id === uid && <small>you</small>}
-                </div>
-              )}
+              <PlayerIdentity className={imported?'imported-player':p?'seat-name':''} name={imported?.name??p?.name} rank={imported?.rank} online={p?online.includes(p.id):undefined} host={p?.id===hostId} isYou={p?.id===uid}
+                actions={imported&&host?<button className="remove-scout" aria-label={`Remove ${roleName(role)} ${team} profile`} title="Remove this profile and its room candidates" disabled={busy} onClick={()=>removeProfile(team,role)}>×</button>:undefined}/>
                   <div className="pool-tiles">
                     {pool.map((id) => (
                       <div className="pool-tile" key={id} title={names[id]}>
@@ -91,7 +84,17 @@ export default function SetupPage({
                       </button>
                     )}
                   </div>
+                  <div className="seat-actions">
                   {p?.id===uid&&onSavePool&&<button disabled={busy} title={`Save these candidates to your personal ${roleName(role)} pool`} onClick={()=>onSavePool(role)}>Save my {roleName(role)} pool</button>}
+              {team==='ally'&&!p&&(
+                <button
+                  disabled={busy}
+                  onClick={()=>claimRole(role)}
+                >
+                  Join
+                </button>
+              )}
+                  </div>
                   {canSwap && p && (
                     <button
                       className="swap-overlay"
@@ -111,14 +114,7 @@ export default function SetupPage({
                       <span>Swap role</span>
                     </button>
                   )}
-              {team==='ally'&&!p&&(
-                <button
-                  disabled={busy}
-                  onClick={()=>claimRole(role)}
-                >
-                  Join
-                </button>
-              )}
+
             </div>
           );
         })}
