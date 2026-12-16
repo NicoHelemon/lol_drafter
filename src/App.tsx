@@ -122,9 +122,9 @@ export default function App() {
           setRoom(await resolveRoom(id));
         } catch (e) {
           if (e instanceof RoomExpiredError) {
-            // Non-members cannot read rooms. Keep the invitation for both
-            // guests and accounts; only joining can validate its token.
-            if(!inviteRoom||!invite)expireRoom();
+            // Missing local demo data confirms expiry. Server-side RLS can
+            // also hide valid rooms from non-members: joining validates those invitations.
+            if(!supabase||!inviteRoom||!invite)expireRoom();
           } else throw e;
         }
       }
