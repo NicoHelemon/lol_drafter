@@ -65,6 +65,19 @@ async function open(page:Page){await page.goto('/');await page.getByRole('button
 async function password(page:Page,value='new-valid-password'){await page.getByLabel('New password',{exact:true}).fill(value);await page.getByLabel('Confirm password',{exact:true}).fill(value);}
 async function recovery(page:Page){await page.getByRole('button',{name:'Forgot password?',exact:true}).click();await page.getByLabel('Email address',{exact:true}).fill('player@example.test');await page.getByRole('button',{name:'Send recovery code',exact:true}).click();await page.getByLabel('Confirmation code',{exact:true}).fill('12345678');await page.getByRole('button',{name:'Verify code',exact:true}).click();}
 const invitedUrl='/rooms/invited-room/setup#'+'b'.repeat(72);
+test('a signed-in owner saves scouting profiles with ranks and can close the library without a false unsaved warning',async({page})=>{
+ test.setTimeout(60000);
+ await mock(page,{signedIn:true});let players:unknown[]=[];let discarded=0;
+ page.on('dialog',async d=>{discarded++;await d.dismiss();});
+ await page.route('http://127.0.0.1:54321/rest/v1/scout_players?*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(players)}));
+ await page.route('http://127.0.0.1:54321/rest/v1/scout_teams?*',r=>r.fulfill({status:200,contentType:'application/json',body:'[]'}));
+ await page.route('http://127.0.0.1:54321/rest/v1/rpc/save_scout_player',r=>{const b=r.request().postDataJSON();const p={id:'55555555-5555-4555-8555-555555555555',owner_id:member,name:b.new_name,main_role:b.new_role,rank:b.new_rank,role_pools:b.new_pools,version:1,updated_at:new Date().toISOString()};players=[p];return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(p)});});
+ await page.goto('/');await page.getByRole('button',{name:'Players & teams',exact:true}).click();
+ await page.getByRole('button',{name:'New player',exact:true}).click();await page.getByLabel('Player name',{exact:true}).fill('Scout account');await page.getByLabel('Rank',{exact:true}).selectOption('Diamond III');
+ await page.getByRole('button',{name:'Save player',exact:true}).click();await expect(page.locator('.library-results')).toContainText('Scout account');
+ await page.getByRole('button',{name:'Close library',exact:true}).click();await expect(page.getByRole('dialog',{name:'Players and teams'})).toHaveCount(0);expect(discarded).toBe(0);
+ await page.getByRole('button',{name:'Players & teams',exact:true}).click();await page.getByRole('button',{name:/Scout account/}).click();await expect(page.getByLabel('Rank',{exact:true})).toHaveValue('Diamond III');
+});
 for(const live of [false,true])test(`a signed-in invitee joins automatically once and opens the ${live?'live draft':'lobby'}`,async({page})=>{
  const server=await mock(page,{signedIn:true,invitation:true,live});
  await page.goto(invitedUrl);

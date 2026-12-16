@@ -1,9 +1,13 @@
+import './scouting.css';
 import {mergeRoomStatistics,acceptRoomUpdate} from './data/shared';
 import {copyDraftState} from './domain/stateCopy';
 import AccountPanel from './components/AccountPanel';
 import GuideLink from './components/GuideLink';
 import InvitationButton from './components/InvitationButton';
 import RoomData from './components/RoomData';
+import {ScoutingLibrary,ScoutImportPicker} from './components/ScoutingLibrary';
+import {importScouting} from './lib/scouting';
+import type {ScoutPlayer,ScoutTeam} from './domain/types';
 import {savedInvitation,rememberInvitation,forgetInvitation} from './lib/invitations';
 import {readAccount,signOutAccount,saveRoomPool,type Account} from './lib/accounts';
 import {startDraft,chooseBan} from './domain/progression';
@@ -64,6 +68,7 @@ export type Picker =
   | {kind:'ban';team:Team;slot:number}
   | {kind:'bans';team:Team};
 export default function App() {
+  const [libraryOpen,setLibraryOpen]=useState(false),[libraryRequested,setLibraryRequested]=useState(false),[scoutPicker,setScoutPicker]=useState<{team:Team;role:Role|null}|null>(null);
   const [account,setAccount]=useState<Account|null>(null),[accountOpen,setAccountOpen]=useState(false);
   const [draftMode,setDraftMode]=useState<DraftMode>('ranked');
   const [room, setRoomState] = useState<Room | null>(null),
@@ -162,6 +167,7 @@ export default function App() {
   },[room?.id,uid,invite]);
   useEffect(() => {
     setPicker(null);
+    setScoutPicker(null);
   }, [room?.state.phase,room?.state.openDraft,room?.state.draftStep,room?.state.players.map(p=>`${p.id}:${p.role}`).join('|')]);
   useEffect(() => {
     if (!room) return;
@@ -294,7 +300,15 @@ export default function App() {
   async function refreshAccount(next:Account){setAccount(next);setUid(next.id);if(next.profile?.display_name)setNickname(next.profile.display_name);}
   async function takeRole(role:Role|null){if(!room||busy)return;await run(async()=>{try{setRoom(await claimRole(room,role));}catch(e){setRoom(await readRoom(room.id));throw e;}});}
   async function handOver(target:string){if(!room||busy)return;const name=room.state.players.find(p=>p.id===target)?.name;if(!name||!confirm(`Make ${name} the host? You will lose host controls.`))return;await run(async()=>{try{setRoom(await transferHost(room,target));}catch(e){setRoom(await readRoom(room.id));throw e;}});}
-  async function savePersonal(role:Role){if(!room||!account||busy)return;const me=room.state.players.find(p=>p.id===uid&&p.role===role);if(!me||!confirm(`Save these ${roleName(role)} candidates as your personal ${roleName(role)} pool?`))return;await run(async()=>{const profile=await saveRoomPool(role,me.pool,me.name);setAccount({...account,profile});setSync('Personal pool saved');});}
+  async function savePersonal(role:Role){if(!room||!account||busy)return;const me=room.state.players.find(p=>p.id===uid&&p.role===role);if(!me||!confirm(`Save these ${roleName(role)} candidates as your personal ${roleName(role)} pool?`))return;await run(async()=>{const profile=await saveRoomPool(role,rolePool(room.state,'ally',role),me.name);setAccount({...account,profile});setSync('Personal pool saved');});}
+  function openLibrary(){if(!supabase||account)setLibraryOpen(true);else{setLibraryRequested(true);setAccountOpen(true);}}
+  useEffect(()=>{if(!libraryRequested||accountOpen)return;if(account&&account.profile?.onboarding_complete!==false)setLibraryOpen(true);setLibraryRequested(false);},[libraryRequested,accountOpen,account?.id,account?.profile?.onboarding_complete]);
+  async function loadScouting(target:{team:Team;role:Role|null},entry:ScoutPlayer|ScoutTeam|null){
+    if(!room||busy)return;
+    const roles=target.role?[target.role]:['Top','Jungle','Mid','ADC','Support'] as Role[];
+    if(roles.some(r=>room.state.lineups?.[target.team]?.[r]||rolePool(room.state,target.team,r).length)&&!confirm(`${entry?'Replace':'Remove'} ${target.role?roleName(target.role):target.team==='ally'?'Ally team':'Enemy team'} profiles and room candidates? Participants keep their roles.`))return;
+    await run(async()=>{try{setRoom(await importScouting(room,target.team,target.role,entry));setScoutPicker(null);}catch(e){setRoom(await readRoom(room.id));throw e;}});
+  }
   async function historyAction(action:'undo'|'redo'|'open'|'guided'|'lobby'){
     if(action==='guided'&&!confirm('Restart guided draft from the beginning? Picks, bans and undo history will be cleared. Roles and candidates will stay.'))return;
     if(action==='lobby'&&!confirm('Return everyone to the lobby? Picks, bans and undo history will be cleared. Roles and allied candidates will stay.'))return;
@@ -398,6 +412,7 @@ export default function App() {
       {!room ? (
         <main className="welcome">
           <h1>Draftroom</h1>
+          <button className="library-home-button" disabled={busy} onClick={openLibrary}>Players & teams</button>
           <div className="account-home">{account?<><span>Signed in as <b>{account.profile?.display_name||account.email}</b></span><button title="Manage your display name, champion pools and account settings" disabled={busy} onClick={()=>setAccountOpen(true)}>My profile</button>{needsPoolSetup&&<span className="account-setup-hint">Open My profile to set up your champion pools.</span>}{(!account.loginName||!account.hasPassword)&&<span className="account-setup-hint">Open My profile to set your login name and password. Your champion lists stay.</span>}<button title="Sign out before joining a room" disabled={busy} onClick={()=>void run(async()=>{await signOutAccount();setAccount(null);setUid(await identity());setNickname('');})}>Sign out</button></>:<button title="Optional account to keep your name and champion pools across visits" disabled={busy} onClick={()=>setAccountOpen(true)}>Sign in</button>}</div>
           <section className="card entry">
             <h2>{inviteRoom ? "Join room" : "Create room"}</h2>
@@ -500,6 +515,7 @@ export default function App() {
               change={change} claimRole={role=>void takeRole(role)} onSavePool={account?role=>void savePersonal(role):undefined}
               editPool={(team,role) => setPicker({kind:"candidates",team,role})}
               updatePool={(team,role,pool)=>void updateCandidates(team,role,pool)}
+              canImport={!!account||!supabase} importProfiles={(team,role)=>setScoutPicker({team,role})} removeProfile={(team,role)=>void loadScouting({team,role},null)} usePersonal={account?role=>void updateCandidates('ally',role,account.profile?.role_pools[role]??[]):undefined}
             />
           ) : (
             <DraftPage
@@ -544,6 +560,8 @@ export default function App() {
         <PickSwapPrompt key={request.id} request={request} state={state} uid={uid} busy={busy} onRespond={accept=>void championSwapReply(request.id,accept)}/>
       ))}
       {!room&&accountOpen&&<AccountPanel account={account} onChange={next=>void refreshAccount(next)} onClose={()=>setAccountOpen(false)}/> }
+      {room&&scoutPicker&&<ScoutImportPicker {...scoutPicker} state={room.state} busy={busy} onChoose={entry=>void loadScouting(scoutPicker,entry)} onClose={()=>setScoutPicker(null)} onManage={()=>{setScoutPicker(null);setLibraryOpen(true);}}/>}
+      {libraryOpen&&<ScoutingLibrary onClose={()=>setLibraryOpen(false)}/>}
       {error && (
         <div className="error" role="alert">
           {error}
