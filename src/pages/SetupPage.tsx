@@ -1,3 +1,4 @@
+import RankBadge from '../components/RankBadge';
 import { ROLES, type State, type RoleSwapRequest, type Team, type Role } from "../domain/types";
 import { roleName } from "../domain/roles";
 import { Portrait, names } from "../components/Champions";
@@ -32,8 +33,8 @@ export default function SetupPage({
   const me = state.players.find((p) => p.id === uid);
   return (
     <section aria-label="Room preparation" className="setup-page">
-      {state.draftMode&&<p className="eyebrow">{state.draftMode==='ranked'?'Ranked draft':'Tournament draft'}</p>}
-      {((state.draftMode==='ranked'?['ally']:['ally','enemy']) as Team[]).map(team=><section className={`setup-team ${team}`} key={team}>
+      {state.draftMode&&<p className="eyebrow">{state.openDraft?'Open draft':state.draftMode==='ranked'?'Ranked draft':'Tournament draft'}</p>}
+      {((state.draftMode==='ranked'&&!state.openDraft?['ally']:['ally','enemy']) as Team[]).map(team=><section className={`setup-team ${team}`} key={team}>
       <div className="setup-team-title"><h2>{team==='ally'?'Ally team':'Enemy team'}</h2><button className="small-button scout-import-button" aria-label={`Import ${team} team`} title={!host?'Only the host can import profiles':!canImport?'Sign in before creating a room to import your library':'Load five players and their pools'} disabled={busy||!host||!canImport} onClick={()=>importProfiles(team,null)}>Import team</button>{state.lineupTeams?.[team]&&<span className="imported-team-name">{state.lineupTeams[team]!.name}</span>}</div>
       <div className="side-roster-row">
       <SideSelector label={team==='ally'?'Ally team side':'Enemy team side'} side={team==='ally'?state.side:state.side==='blue'?'red':'blue'} disabled={busy||!host||readOnly} onChange={side=>void change(s=>({...s,side:team==='ally'?side:side==='blue'?'red':'blue'}))}/>
@@ -54,7 +55,7 @@ export default function SetupPage({
                 <b>{roleName(role)}</b>
                 <button className="small-button scout-import-button" aria-label={`Import ${roleName(role)} ${team} player`} title={!host?'Only the host can import profiles':!canImport?'Sign in before creating a room to import your library':'Load a player and this role’s pool'} disabled={busy||!host||!canImport} onClick={()=>importProfiles(team,role)}>Import player</button>
               </div>
-              {state.lineups?.[team]?.[role]&&<div className="imported-player"><b>{state.lineups[team]![role]!.name}</b><span>{state.lineups[team]![role]!.rank??'Rank not set'}</span>{host&&<button className="remove-scout" aria-label={`Remove ${roleName(role)} ${team} profile`} title="Remove this profile; keep the participant in place" disabled={busy} onClick={()=>removeProfile(team,role)}>×</button>}</div>}
+              {state.lineups?.[team]?.[role]&&<div className="imported-player"><b>{state.lineups[team]![role]!.name}</b><RankBadge rank={state.lineups[team]![role]!.rank}/>{host&&<button className="remove-scout" aria-label={`Remove ${roleName(role)} ${team} profile`} title="Remove this profile; keep the participant in place" disabled={busy} onClick={()=>removeProfile(team,role)}>×</button>}</div>}
               {p && (
                 <div className="seat-name">
                   <i className={online.includes(p.id) ? "dot" : "dot off"} />

@@ -14,6 +14,7 @@ export interface ImportProposal {picks:ProposedPick[];bans:ProposedBan[];notes:s
 const teams:Team[]=['ally','enemy'];
 export function assertScreenshotTarget(state:State){
  if(state.phase!=='live')throw Error('Start the draft before importing a screenshot');
+ if(!state.openDraft)throw Error('Screenshot import is only available in Open draft');
 }
 
 // Existing picks are fixed constraints. Search at most 5! assignments per team;
@@ -68,7 +69,7 @@ export function proposalAdditions(proposal:ImportProposal):ScreenshotAdditions{
 }
 export function mergeScreenshot(state:State,additions:ScreenshotAdditions):State{
  assertScreenshotTarget(state);
- const next=copyDraftState(state);next.openDraft=true;next.draftStep=0;next.draftHistory=[];
+ const next=copyDraftState(state);
  let added=0;
  for(const team of teams){
   if(!Array.isArray(additions.picks[team])||additions.picks[team].length>5||!Array.isArray(additions.bans[team])||additions.bans[team].length>5)throw Error('Invalid screenshot additions');
@@ -88,11 +89,7 @@ export function mergeScreenshot(state:State,additions:ScreenshotAdditions):State
 }
 export function importLocalScreenshot(room:Room,additions:ScreenshotAdditions):Room{
  const state=mergeScreenshot(room.state,additions);
- const baseline={...copyDraftState(room.state),openDraft:true,draftStep:0,draftHistory:[]};
- const base={...room,state:baseline,...(!room.state.openDraft?{draft_undo:[],draft_redo:[]}: {})};
- // Mode conversion is deliberately outside choice history. One Undo restores
- // the previous picks/bans while leaving Open draft active.
- const result=trackDraft(base,state);
- if(JSON.stringify(draftPosition(baseline))===JSON.stringify(draftPosition(state)))throw Error('No new picks or bans to import');
+ const result=trackDraft(room,state);
+ if(JSON.stringify(draftPosition(room.state))===JSON.stringify(draftPosition(state)))throw Error('No new picks or bans to import');
  return result;
 }

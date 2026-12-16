@@ -10,7 +10,9 @@ import type {ScoutPlayer,ScoutTeam} from './domain/types';
 import {savedInvitation,rememberInvitation,forgetInvitation} from './lib/invitations';
 import {readAccount,signOutAccount,saveRoomPool,type Account} from './lib/accounts';
 import {startDraft,chooseBan} from './domain/progression';
-import type {DraftMode} from './domain/types';
+import type {LobbyMode} from './domain/progression';
+import DraftModeSelect from './components/DraftModeSelect';
+import {setLobbyMode} from './lib/rooms';
 import Participants from "./components/Participants";
 import ScreenshotImport from './components/ScreenshotImport';
 import {importRoomScreenshot} from './lib/rooms';
@@ -71,7 +73,6 @@ const ScoutImportPicker=lazy(()=>import('./components/ScoutingLibrary').then(m=>
 export default function App() {
   const [libraryOpen,setLibraryOpen]=useState(false),[libraryRequested,setLibraryRequested]=useState(false),[scoutPicker,setScoutPicker]=useState<{team:Team;role:Role|null}|null>(null);
   const [account,setAccount]=useState<Account|null>(null),[accountOpen,setAccountOpen]=useState(false);
-  const [draftMode,setDraftMode]=useState<DraftMode>('ranked');
   const [room, setRoomState] = useState<Room | null>(null),
     [uid, setUid] = useState(""),
     [nickname, setNickname] = useState(""),
@@ -306,13 +307,10 @@ export default function App() {
   useEffect(()=>{if(!libraryRequested||accountOpen)return;if(account&&account.profile?.onboarding_complete!==false)setLibraryOpen(true);setLibraryRequested(false);},[libraryRequested,accountOpen,account?.id,account?.profile?.onboarding_complete]);
   async function loadScouting(target:{team:Team;role:Role|null},entry:ScoutPlayer|ScoutTeam|null){
     if(!room||busy)return;
-    const roles=target.role?[target.role]:['Top','Jungle','Mid','ADC','Support'] as Role[];
-    if(roles.some(r=>room.state.lineups?.[target.team]?.[r]||rolePool(room.state,target.team,r).length)&&!confirm(`${entry?'Replace':'Remove'} ${target.role?roleName(target.role):target.team==='ally'?'Ally team':'Enemy team'} profiles and room candidates? Participants keep their roles.`))return;
     await run(async()=>{try{setRoom(await importScouting(room,target.team,target.role,entry));setScoutPicker(null);}catch(e){setRoom(await readRoom(room.id));throw e;}});
   }
-  async function historyAction(action:'undo'|'redo'|'open'|'guided'|'lobby'){
-    if(action==='guided'&&!confirm('Restart guided draft from the beginning? Picks, bans and undo history will be cleared. Roles and candidates will stay.'))return;
-    if(action==='lobby'&&!confirm('Return everyone to the lobby? Picks, bans and undo history will be cleared. Roles and allied candidates will stay.'))return;
+  async function chooseMode(mode:LobbyMode){if(!room||busy)return;await run(async()=>{try{setRoom(await setLobbyMode(room,mode));}catch(e){setRoom(await readRoom(room.id));throw e;}});}
+  async function historyAction(action:'undo'|'redo'|'lobby'){
     if(!room||busy)return;
     await run(async()=>{try{setRoom(await controlDraft(room,action));setPicker(null);setSwaps([]);setPickSwaps([]);}catch(e){setRoom(await readRoom(room.id));throw e;}});
   }
@@ -413,9 +411,8 @@ export default function App() {
       {!room ? (
         <main className="welcome">
           <h1>Draftroom</h1>
-          <button className="library-home-button" disabled={busy} onClick={openLibrary}>Players & teams</button>
           <div className="account-home">{account?<><span>Signed in as <b>{account.profile?.display_name||account.email}</b></span><button title="Manage your display name, champion pools and account settings" disabled={busy} onClick={()=>setAccountOpen(true)}>My profile</button>{needsPoolSetup&&<span className="account-setup-hint">Open My profile to set up your champion pools.</span>}{(!account.loginName||!account.hasPassword)&&<span className="account-setup-hint">Open My profile to set your login name and password. Your champion lists stay.</span>}<button title="Sign out before joining a room" disabled={busy} onClick={()=>void run(async()=>{await signOutAccount();setAccount(null);setUid(await identity());setNickname('');})}>Sign out</button></>:<button title="Optional account to keep your name and champion pools across visits" disabled={busy} onClick={()=>setAccountOpen(true)}>Sign in</button>}</div>
-          <section className="card entry">
+          <div className="home-menu"><section className="card entry">
             <h2>{inviteRoom ? "Join room" : "Create room"}</h2>
             {!account&&<label>
               Display name
@@ -427,7 +424,6 @@ export default function App() {
               />
             </label>}
 
-            {!inviteRoom&&<div className="draft-mode-choice" role="group" aria-label="Draft mode">{(['ranked','tournament'] as DraftMode[]).map(mode=><button type="button" key={mode} aria-pressed={draftMode===mode} onClick={()=>setDraftMode(mode)}>{mode==='ranked'?'Ranked draft':'Tournament draft'}</button>)}</div>}
             <button
               className="primary"
               disabled={busy || !entryName.trim() || needsPoolSetup}
@@ -438,7 +434,7 @@ export default function App() {
                       await joinRoom(inviteRoom, invite, entryName.trim()),
                     );
                   } else {
-                    const result = await createRoom(entryName.trim(),draftMode);
+                    const result = await createRoom(entryName.trim());
                     setRoom(result.room);
                     setInvite(result.token);
                     if (result.token)
@@ -460,6 +456,7 @@ export default function App() {
             </button>
             {!supabase&&<p className="muted">Local demo · saved on this browser only.</p>}
           </section>
+          <button className="card home-navigation-card" disabled={busy} onClick={openLibrary}>Manage players & teams <span aria-hidden="true">→</span></button></div>
         </main>
       ) : (
         <main>
@@ -474,7 +471,7 @@ export default function App() {
               {supabase&&<InvitationButton key={room.id} room={room} uid={uid} token={invite} onToken={setInvite}/>}
               {host && state!.phase === "setup" && (
                 <button
-                  className="primary" title="Start the draft for everyone, following the selected pick and ban order"
+                  className="primary" title="Start the draft for everyone using the mode selected in the lobby"
                   disabled={busy}
                   onClick={() =>
                     void change((s) => {
@@ -485,12 +482,10 @@ export default function App() {
                   Start draft →
                 </button>
               )}
-              {host&&state!.phase==='live'&&!state!.openDraft&&<button disabled={busy} title="Pick and ban in any order." onClick={()=>void historyAction('open')}>Open draft</button>}
-              {host&&state!.phase==='live'&&state!.openDraft&&<button title="Restart the guided draft from zero after confirmation; keep roles and candidate lists" disabled={busy} onClick={()=>void historyAction('guided')}>Guided draft</button>}
               {host&&state!.phase==='live'&&<button title="Clear all picks and bans, keeping roles, candidate lists and the current mode" disabled={busy} onClick={()=>void run(async()=>{
                 try{setRoom(await clearDraft(room));setPicker(null);setSwaps([]);setPickSwaps([]);}catch(e){setRoom(await readRoom(room.id));throw e;}
               })}>Clear</button>}
-              {host&&state!.phase==='live'&&<button title="Return everyone to preparation after confirmation and clear the current draft" disabled={busy} onClick={()=>void historyAction('lobby')}>Return to lobby</button>}
+              {host&&state!.phase==='live'&&<button title="Return everyone to the lobby and clear picks, bans and draft history; keep roles, profiles and pools" disabled={busy} onClick={()=>void historyAction('lobby')}>Return to lobby</button>}
               <button title="Leave this room personally; the others can continue" disabled={busy} onClick={() => void exitRoom()}>
                 Quit room
               </button>
@@ -501,8 +496,9 @@ export default function App() {
             players={state!.players}
             hostId={room.host_id} uid={uid} busy={busy} onTransfer={id=>void handOver(id)} onObserve={()=>void takeRole(null)}
             online={online}
-          />{host&&state!.phase==='live'&&<ScreenshotImport key={room.id} state={state!} version={room.version} busy={busy} onImport={screenshotImport}/>}</div>
+          />{host&&state!.phase==='live'&&state!.openDraft&&<ScreenshotImport key={room.id} state={state!} version={room.version} busy={busy} onImport={screenshotImport}/>}</div>
           {readOnly&&<p className="observer-notice" role="status">You are observing. Take an available role to participate.</p>}
+          {state!.phase==='setup'&&<DraftModeSelect state={state!} disabled={busy||!host} onChange={mode=>void chooseMode(mode)}/>}
           {state!.phase === "setup" ? (
             <SetupPage
               state={state!}

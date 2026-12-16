@@ -42,13 +42,12 @@ const same=(a:unknown,b:unknown)=>JSON.stringify(stable(a))===JSON.stringify(sta
 export function validateGuidedState(s:State){
  if(s.openDraft!==undefined&&typeof s.openDraft!=='boolean')throw Error('Invalid open draft mode');
  if(s.draftMode===undefined)return;
- if(s.openDraft&&(s.phase!=='live'||(s.draftStep??0)!==0||(s.draftHistory??[]).length))throw Error('Invalid open draft progression');
+ if(s.openDraft&&((s.draftStep??0)!==0||(s.draftHistory??[]).length))throw Error('Invalid open draft progression');
  if(!['ranked','tournament'].includes(s.draftMode))throw Error('Invalid draft mode');
  const index=s.draftStep??0,history=s.draftHistory??[];
  if(!Number.isInteger(index)||index<0||index>draftStages(s.draftMode).length||!Array.isArray(history)||history.length!==index)throw Error('Invalid draft progression');
  if(s.phase==='setup'){
   if(index||history.length||s.picks.ally.length||s.picks.enemy.length||[...s.bans.ally,...s.bans.enemy].some(Boolean))throw Error('Picks and bans start in the draft');
-  if(s.draftMode==='ranked'&&Object.values(s.rolePools?.enemy??{}).some(p=>p.length))throw Error('Enemy candidates are unavailable in the ranked lobby');
  }
 }
 function validateCurrent(s:State){
@@ -62,12 +61,10 @@ function validateCurrent(s:State){
  }
 }
 export function validateGuidedTransition(before:State,next:State,host:boolean){
- if(before.draftMode!==next.draftMode)throw Error('Draft mode is fixed when creating the room');
+ if((before.draftMode!==next.draftMode||!!before.openDraft!==!!next.openDraft)&&(before.phase!=='setup'||next.phase!=='setup'||!host))throw Error('Change draft mode in the lobby');
  validateGuidedState(next);if(!next.draftMode)return;
  if(before.phase==='setup'){if(next.phase==='live'&&((next.draftStep??0)!==0||(next.draftHistory??[]).length||!same(checkpoint(before),checkpoint(next))))throw Error('Start at the first draft step');return;}
  if(next.side!==before.side)throw Error('Side is locked during the draft');
- if(before.openDraft&&!next.openDraft)throw Error('Use the host restart control to return to guided draft');
- if(!before.openDraft&&next.openDraft){if(!host||!same(checkpoint(next),checkpoint(before)))throw Error('Only the host can open the draft without changing picks');return;}
  if(next.openDraft)return;
  const old=before.draftStep??0,n=next.draftStep??0,history=before.draftHistory??[];
  if(n===old){if(!same(next.draftHistory??[],history))throw Error('Confirmed draft history is locked');}
@@ -80,4 +77,12 @@ export function validateGuidedTransition(before:State,next:State,host:boolean){
  else if(n===old-1&&old>0){if(!host||!same(next.draftHistory,history.slice(0,-1))||!same(checkpoint(next),history.at(-1)))throw Error('Invalid previous draft step');}
  else throw Error('Advance one draft step at a time');
  validateCurrent(next);
+}
+
+export type LobbyMode='ranked'|'tournament'|'open';
+export const lobbyMode=(s:State):LobbyMode=>s.openDraft?'open':s.draftMode??'ranked';
+export function selectLobbyMode(s:State,mode:LobbyMode):State{
+ if(s.phase!=='setup')throw Error('Change draft mode in the lobby');
+ if(!['ranked','tournament','open'].includes(mode))throw Error('Invalid draft mode');
+ return {...copyDraftState(s),draftMode:mode==='open'?'tournament':mode,openDraft:mode==='open',draftStep:0,draftHistory:[]};
 }

@@ -116,7 +116,6 @@ test("full-width draft integrates pool candidates, score overlays and disabled p
     .click();
   await addPool(page, ["Renekton", "Darius", "Camille"]);
   await page.getByRole("button", { name: "Start draft" }).click();
-  await page.getByRole("button",{name:"Open draft",exact:true}).click();
   const top = page.getByRole("region", { name: "Top ally picks" });
   await expect(
     top.getByRole("button", { name: "Pick Renekton Top ally", exact: true }),

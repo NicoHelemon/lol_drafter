@@ -2,7 +2,7 @@ import {copyDraftState} from '../domain/stateCopy';
 import {trackDraft,controlLocalDraft,type DraftControl} from '../domain/draftHistory';
 import {assertScreenshotTarget,importLocalScreenshot,type ScreenshotAdditions} from '../domain/screenshot';
 import { RoomExpiredError } from "./errors";
-import {validateGuidedTransition} from '../domain/progression';
+import {validateGuidedTransition,selectLobbyMode,type LobbyMode} from '../domain/progression';
 import {exchangeLiveRoles,makeRoleSwap,matchesRoleSwap} from '../domain/roleSwaps';
 import { makePickSwap, moveDraftPick, pickOwners, approvePickSwap, matchesPickSwap } from "../domain/pickSwaps";
 import { addDraftCandidate } from "../domain/draft";
@@ -22,7 +22,7 @@ const statistics = new StatisticsCache(async (snapshot, keys) => {
 },{readReference:async(snapshot,picks)=>{
   if(!supabase)throw Error('Shared reference requires Supabase');
   const {data,error}=await supabase.rpc('draft_reference_pairs',{snapshot_id:snapshot,context_picks:picks});
-  if(error)throw error;return data;
+  if(error)throw error;if(!data)throw new RoomExpiredError();return data;
 },readCatalogue:async(snapshot)=>{
   if(!supabase)throw Error('Shared role catalogue requires Supabase');
   const {data,error}=await supabase.from('statistics_role_catalogues').select('catalogue').eq('snapshot_id',snapshot).maybeSingle();
@@ -443,4 +443,11 @@ export async function transferHost(room:Room,target:string):Promise<Room>{
  if(room.host_id!==await identity())throw Error('Only the host can transfer hosting');
  if(!supabase){const current=await readRoom(room.id);if(current.version!==room.version)throw Error('Conflict: room updated');if(!current.state.players.some(p=>p.id===target))throw Error('Choose a room member');const next={...current,host_id:target,version:current.version+1};localStorage.setItem('draftroom-demo',JSON.stringify(next));return next;}
  const {data,error}=await supabase.rpc('transfer_host',{room_id:room.id,target_id:target,expected_version:room.version});if(error)throw error;return data as Room;
+}
+
+export async function setLobbyMode(room:Room,mode:LobbyMode):Promise<Room>{
+ if(room.host_id!==await identity())throw Error('Only the host can choose the draft mode');
+ if(!supabase)return saveRoom(room,selectLobbyMode(room.state,mode));
+ const {data,error}=await supabase.rpc('set_lobby_mode',{room_id:room.id,expected_version:room.version,mode});
+ if(error)throw error;if(!data)throw new RoomExpiredError();return data;
 }

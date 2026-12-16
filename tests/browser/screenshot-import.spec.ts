@@ -20,7 +20,7 @@ async function fakeRecognizer(page:Page,delay=20,empty=false){await page.addInit
  } as unknown as typeof Worker;
  },{reading:empty?{...reading,slots:[],bans:[]}:reading,delay});}
 async function seed(page:Page,host=true,conflictingBan=false){
- await page.goto('/');const state=initialState('local-player','Image check','ranked');state.phase='live';state.players[0].role='Mid';state.players[0].pool=['58','112'];state.picks.ally=[{championId:'58',role:'Mid'}];state.bans.ally[0]=conflictingBan?'3':'157';
+ await page.goto('/');const state=initialState('local-player','Image check','ranked');state.phase='live';state.openDraft=true;state.players[0].role='Mid';state.players[0].pool=['58','112'];state.picks.ally=[{championId:'58',role:'Mid'}];state.bans.ally[0]=conflictingBan?'3':'157';
  const room={id:'image-check',slug:'image-check',name:'Image check room',host_id:host?'local-player':'other-host',version:0,state};
  await page.evaluate(room=>{localStorage.setItem('draftroom-demo',JSON.stringify(room));localStorage.setItem('draftroom-current',room.slug);},room);await page.goto('/rooms/image-check/draft');
  await expect(page.getByRole('heading',{name:'Draft board',exact:true})).toBeVisible();
@@ -53,7 +53,7 @@ test('images with no confirmed detections report an error without changing the d
  await fakeRecognizer(page,20,true);await seed(page);const before=await stored(page);await paste(page);await expect(page.getByRole('alert')).toContainText('No confirmed picks or bans');expect((await stored(page))).toEqual(before);
 });
 test('a pick made during recognition is checked against the result before any changes are imported',async({page})=>{
- await fakeRecognizer(page,-1);await seed(page);await page.getByRole('button',{name:'Open draft',exact:true}).click();await paste(page);
+ await fakeRecognizer(page,-1);await seed(page);await paste(page);
  await page.waitForFunction(()=>typeof (window as unknown as {finishScreenshot:unknown}).finishScreenshot==='function');
  await page.getByRole('region',{name:'Top enemy picks',exact:true}).getByRole('button',{name:'Pick Ahri Top enemy',exact:true}).click();
  await page.evaluate(()=>(window as unknown as {finishScreenshot:()=>void}).finishScreenshot());

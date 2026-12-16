@@ -1,47 +1,39 @@
 import {test,expect,type Page} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
-import {ROLES,type Role} from '../../src/domain/types';
-import {newScoutPlayer,newScoutTeam} from '../../src/lib/scouting';
-async function open(page:Page){await page.goto('/');await page.getByRole('button',{name:'Players & teams',exact:true}).click();await expect(page.getByRole('dialog',{name:'Players and teams'})).toBeVisible();}
-test('creates player ranks and role pools, creates a complete team, and imports searchable snapshots into both sides',async({page})=>{
- test.setTimeout(90000);
- await page.setViewportSize({width:1600,height:1100});await open(page);
- await page.getByRole('button',{name:'New player',exact:true}).click();await page.getByLabel('Player name',{exact:true}).fill('Mathis');
- await page.getByLabel('Rank',{exact:true}).selectOption('Diamond III');
- await page.getByRole('textbox',{name:'Search champions'}).fill('Darius');await page.getByRole('button',{name:'Darius',exact:true}).click();
- await page.getByRole('button',{name:'Save player',exact:true}).click();
- await expect(page.locator('.library-results')).toContainText('Mathis');await expect(page.locator('.library-results')).toContainText('Diamond III');
- mkdirSync('test-results/scouting',{recursive:true});await page.screenshot({path:'test-results/scouting/library.png',fullPage:true});
- await page.getByRole('button',{name:'Close library',exact:true}).click();
- // Seed the four other independent profiles to keep the test focused on the team/import flow.
- await page.evaluate(()=>{const l=JSON.parse(localStorage.getItem('draftroom-scout-library')!);for(const [i,role] of ['Jungle','Mid','ADC','Support'].entries())l.players.push({id:crypto.randomUUID(),name:'Scout '+role,main_role:role,rank:null,role_pools:{Top:[],Jungle:['64'],Mid:['103'],ADC:['202'],Support:['89']},version:1});localStorage.setItem('draftroom-scout-library',JSON.stringify(l));});
- await page.getByRole('button',{name:'Players & teams',exact:true}).click();await page.getByRole('tab',{name:/Teams/}).click();await page.getByRole('button',{name:'New team',exact:true}).click();
- await page.getByLabel('Team name',{exact:true}).fill('Polylan');
- await expect(page.getByRole('button',{name:'Save team',exact:true})).toBeDisabled();
- for(const r of ROLES){const name=r==='Top'?'Mathis':'Scout '+r;await page.getByLabel(`${r==='ADC'?'Bottom':r} team player`,{exact:true}).selectOption({label:r==='Top'?'Mathis · Top · Diamond III':`${name} · ${r==='ADC'?'Bottom':r}`});}
- await page.getByRole('button',{name:'Save team',exact:true}).click();await expect(page.locator('.library-results')).toContainText('Polylan');await page.getByRole('button',{name:'Close library',exact:true}).click();
- await page.getByPlaceholder('Your name').fill('Coach');await page.getByRole('button',{name:'Tournament draft',exact:true}).click();await page.getByRole('button',{name:/Open local demo/}).click();
- await page.getByRole('button',{name:'Import ally team',exact:true}).click();await expect(page.locator('.import-results')).toContainText('Polylan');
- await page.getByRole('textbox',{name:'Search teams',exact:true}).fill('Mathis');await page.getByRole('button',{name:/Polylan/}).click();
- await expect(page.getByRole('group',{name:'Top role',exact:true})).toContainText('Mathis');await expect(page.getByRole('group',{name:'Top role',exact:true})).toContainText('Diamond III');
- await page.getByRole('button',{name:'Import Top enemy player',exact:true}).click();await page.getByRole('textbox',{name:'Search players',exact:true}).fill('math');await page.getByRole('button',{name:/Mathis/}).click();
- await expect(page.getByRole('group',{name:'Top enemy role',exact:true})).toContainText('Mathis');
- await page.getByRole('group',{name:'Top role',exact:true}).getByRole('button',{name:'Join',exact:true}).click();await expect(page.getByRole('group',{name:'Top role',exact:true}).locator('.pool-tile')).toHaveCount(1);
- await page.getByRole('region',{name:'Observers',exact:true}).getByRole('button',{name:'Join observers',exact:true}).click();await expect(page.getByRole('group',{name:'Top role',exact:true}).locator('.pool-tile')).toHaveCount(1);
- expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!).state.players.length)).toBe(1);
- mkdirSync('test-results/scouting',{recursive:true});await page.screenshot({path:'test-results/scouting/lobby.png',fullPage:true});
- await page.getByRole('button',{name:/Start draft/}).click();await expect(page.getByRole('region',{name:'Top ally picks',exact:true})).toContainText('Mathis');await expect(page.locator('.tile-selected')).toHaveCount(0);
- await page.getByRole('button',{name:'Open draft',exact:true}).click();await page.getByRole('button',{name:'Add Top candidates',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Renekton');await page.getByRole('button',{name:'Renekton',exact:true}).click();await page.getByRole('button',{name:'Close',exact:true}).click();
- expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-scout-library')!).players.find((p:{name:string})=>p.name==='Mathis').role_pools.Top)).toEqual(['122']);
- await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+import {ROLES} from '../../src/domain/types';
+import {selectMode} from './lobby-mode';
+const folder='test-results/library-redesign';
+async function library(page:Page,tab:'Players'|'Teams'='Players'){await page.getByRole('button',{name:'Manage players & teams',exact:true}).click();await page.getByRole('button',{name:tab,exact:true}).click();}
+async function screenshot(page:Page,name:string){mkdirSync(folder,{recursive:true});await page.screenshot({path:folder+'/'+name+'.png',fullPage:true});}
+async function seed(page:Page){await page.goto('/');await page.evaluate(()=>{const roles=['Top','Jungle','Mid','ADC','Support'];localStorage.setItem('draftroom-scout-library',JSON.stringify({players:roles.map((r,i)=>({id:`00000000-0000-4000-8000-00000000000${i+1}`,name:'John '+r,main_role:r,rank:i===0?'Diamond III':i===1?'Diamond I':i===2?'Gold IV':null,role_pools:{Top:['122'],Jungle:['64'],Mid:['103'],ADC:['202'],Support:['89']},version:1})),teams:[]}));});}
+test('grids sort alphabetically, filter by tier and main role, and open a full-width editor',async({page})=>{
+ await seed(page);await library(page);await expect(page.locator('.library-grid .player-card')).toHaveCount(5);await expect(page.locator('.player-card').first()).toContainText('John ADC');
+ await page.getByLabel('Filter rank',{exact:true}).selectOption('Diamond');await expect(page.locator('.player-card')).toHaveCount(2);await page.getByLabel('Sort players',{exact:true}).selectOption('rank');await expect(page.locator('.player-card').first()).toContainText('John Jungle');
+ await page.getByLabel('Filter main role',{exact:true}).selectOption('Top');await expect(page.locator('.player-card')).toHaveCount(1);await page.getByLabel('Filter rank',{exact:true}).selectOption('all');await page.getByLabel('Filter main role',{exact:true}).selectOption('all');await page.getByLabel('Sort players',{exact:true}).selectOption('role');await expect(page.locator('.player-card').first()).toContainText('John Top');
+ await screenshot(page,'players');await page.getByRole('button',{name:'Edit player John Top',exact:true}).click();await expect(page.locator('.library-grid')).toHaveCount(0);await expect(page.getByLabel('Player name',{exact:true})).toHaveValue('John Top');await expect(page.locator('.library-editor .rank-badge img')).toHaveAttribute('src','/ranks/diamond.png');
+ await page.getByRole('button',{name:'Back to players',exact:false}).click();await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await screenshot(page,'players-mobile');
 });
-test('supports creating profiles inline from team positions and a separate sparse pool for each role',async({page})=>{
- await open(page);await page.getByRole('tab',{name:/Teams/}).click();await page.getByRole('button',{name:'New team',exact:true}).click();await page.getByLabel('Team name',{exact:true}).fill('New roster');
- await page.getByRole('button',{name:'New player',exact:true}).nth(2).click();await expect(page.getByLabel('Main role',{exact:true})).toHaveValue('Mid');await page.getByLabel('Player name',{exact:true}).fill('Flex');
- await page.getByRole('textbox',{name:'Search champions'}).fill('Ahri');await page.getByRole('button',{name:'Ahri',exact:true}).click();
- await page.getByRole('tab',{name:'Top 0',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Garen');await page.getByRole('button',{name:'Garen',exact:true}).click();
- await page.getByRole('button',{name:'Save player',exact:true}).click();await expect(page.getByLabel('Team name',{exact:true})).toHaveValue('New roster');
- await expect(page.getByLabel('Mid team player',{exact:true})).not.toHaveValue('');
+test('team autocomplete suggests dynamically and imports replace immediately without dialogs or changing stored profiles',async({page})=>{
+ test.setTimeout(120000);await seed(page);await library(page,'Teams');await page.getByRole('button',{name:'New team',exact:true}).click();await expect(page.locator('.library-grid')).toHaveCount(0);await page.getByLabel('Team name',{exact:true}).fill('Polylan');
+ for(const r of ROLES){const label=r==='ADC'?'Bottom':r;const input=page.getByRole('combobox',{name:`${label} team player`,exact:true});await input.fill('Joh');await expect(page.getByRole('listbox',{name:`${label} player suggestions`})).toBeVisible();await page.getByRole('option',{name:'John '+r,exact:true}).click();await expect(input).toHaveValue('John '+r);}
+ await screenshot(page,'team-editor');await page.getByRole('button',{name:'Save team',exact:true}).click();await expect(page.getByRole('button',{name:'Edit team Polylan',exact:true})).toBeVisible();await page.getByRole('button',{name:'Close library',exact:true}).click();
+ await page.getByPlaceholder('Your name').fill('Coach');await expect(page.getByRole('button',{name:'Tournament draft',exact:true})).toHaveCount(0);await page.getByRole('button',{name:/Open local demo/}).click();await selectMode(page,'open');
+ let dialogs=0;page.on('dialog',async d=>{dialogs++;await d.dismiss();});
+ await page.getByRole('button',{name:'Import ally team',exact:true}).click();await page.getByRole('textbox',{name:'Search teams',exact:true}).fill('John');await page.getByRole('button',{name:/Polylan/}).click();
+ const top=page.getByRole('group',{name:'Top role',exact:true});await expect(top).toContainText('John Top');await expect(top.locator('.pool-tile')).toHaveCount(1);
+ await page.getByRole('button',{name:'Import Top ally player',exact:true}).click();await page.getByRole('button',{name:/John Top/}).click();await expect(page.getByRole('dialog',{name:'Import player'})).toHaveCount(0);
+ await page.getByRole('button',{name:'Remove Top ally profile',exact:true}).click();await expect(top).not.toContainText('John Top');await page.getByRole('button',{name:'Import Top ally player',exact:true}).click();await page.getByRole('button',{name:/John Top/}).click();
+ await top.getByRole('button',{name:'Join',exact:true}).click();await page.getByRole('button',{name:'Join observers',exact:true}).click();await expect(top.locator('.pool-tile')).toHaveCount(1);
+ await screenshot(page,'open-lobby');await page.getByRole('button',{name:'Start draft',exact:false}).click();await expect(page.getByRole('region',{name:'Screenshot import',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Open draft',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Add Top candidates',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Renekton');await page.getByRole('button',{name:'Renekton',exact:true}).click();await page.getByRole('button',{name:'Close',exact:true}).click();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-scout-library')!).players[0].role_pools.Top)).toEqual(['122']);
+ await page.getByRole('button',{name:'Return to lobby',exact:true}).click();await expect(top).toContainText('John Top');await expect(top.locator('.pool-tile')).toHaveCount(2);expect(dialogs).toBe(0);
+ await selectMode(page,'ranked');await expect(page.getByRole('button',{name:'Import enemy team',exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Start draft',exact:false}).click();await expect(page.getByRole('region',{name:'Screenshot import',exact:true})).toHaveCount(0);
+});
+test('creates profiles inline from a team, retaining the unsaved roster and separate pools',async({page})=>{
+ await page.goto('/');await library(page,'Teams');await page.getByRole('button',{name:'New team',exact:true}).click();await page.getByLabel('Team name',{exact:true}).fill('New roster');await page.getByRole('button',{name:'New player',exact:true}).nth(2).click();await expect(page.getByLabel('Main role',{exact:true})).toHaveValue('Mid');await page.getByLabel('Player name',{exact:true}).fill('Flex');
+ await page.getByRole('textbox',{name:'Search champions'}).fill('Ahri');await page.getByRole('button',{name:'Ahri',exact:true}).click();await page.getByRole('tab',{name:'Top 0',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Garen');await page.getByRole('button',{name:'Garen',exact:true}).click();await page.getByRole('button',{name:'Save player',exact:true}).click();
+ await expect(page.getByLabel('Team name',{exact:true})).toHaveValue('New roster');await expect(page.getByRole('combobox',{name:'Mid team player',exact:true})).toHaveValue('Flex');
  const player=await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-scout-library')!).players[0]);expect(player.role_pools.Mid).toEqual(['103']);expect(player.role_pools.Top).toEqual(['86']);
- await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await screenshot(page,'team-mobile');
 });

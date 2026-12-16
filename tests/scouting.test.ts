@@ -41,7 +41,7 @@ it('snapshots pools, preserves them on controller arrival/departure, and keeps e
  await as(ids[0],'select public.save_scout_player($1,$2,$3,$4,$5::jsonb,$6)',[p.id,'Updated source','Top',p.rank,JSON.stringify({...p.role_pools,Top:['31']}),p.version]);
  expect(rolePool(r.state,'ally','Top')).toEqual(['58','86']);expect(r.state.lineups?.ally?.Top?.name).toBe('Scout');
  r=(await as<{r:Room}>(ids[0],'select public.claim_role($1,null,$2) r',[r.id,r.version])).r;expect(rolePool(r.state,'ally','Top')).toEqual(['58','86']);
- r=(await as<{r:Room}>(ids[0],'select public.claim_role($1,$2,$3) r',[r.id,'Top',r.version])).r;r=await save(r,startDraft(r.state));r=(await as<{r:Room}>(ids[0],'select public.control_draft($1,$2,$3) r',[r.id,r.version,'open'])).r;
+ r=(await as<{r:Room}>(ids[0],'select public.claim_role($1,$2,$3) r',[r.id,'Top',r.version])).r;r=await save(r,{...r.state,openDraft:true});r=await save(r,startDraft(r.state));
  const expected=addRoleCandidate(r.state,'ally','Top','266',ids[0],true);r=(await as<{r:Room}>(ids[0],'select public.add_role_candidate($1,$2,$3,$4,$5) r',[r.id,'ally','Top','266',r.version])).r;
  expect(r.state).toEqual(expected);expect(rolePool(r.state,'ally','Top')).toEqual(['58','86','266']);expect(r.state.players[0].pool).toEqual(['86']);
 });

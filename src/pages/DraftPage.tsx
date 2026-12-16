@@ -1,3 +1,4 @@
+import RankBadge from '../components/RankBadge';
 import {rolePool,toggleRoleCandidate} from '../domain/rolePools';
 import {draftCandidates} from '../domain/automaticCandidates';
 import {teamAdvantage} from '../domain/teamScore';
@@ -137,7 +138,7 @@ export default function DraftPage({ state, uid, host, busy,readOnly=false,claimR
                 })}>×</button>
               </div>}
             </div>
-            {imported&&<div className="draft-profile"><b>{imported.name}</b><small>{imported.rank??'Rank not set'}{player?` · Controlled by ${player.name}`:''}</small></div>}
+            {imported&&<div className="draft-profile"><b>{imported.name}</b><RankBadge rank={imported.rank}/>{player&&<small>Controlled by {player.name}</small>}</div>}
             <div className="draft-options">
               {options.map(option => <DraftChampion key={option.id} id={option.id} role={role} team={team} state={state} result={option} pairIndex={pairIndex}
                 fit={exceptionalFit(option,reference,option.blocked)} selected={option.selected} blocked={option.blocked} busy={busy || pending} pickDisabled={!editable||!!state.draftMode&&!state.openDraft&&option.selected} bestFit={bestFits.includes(option.id)} automatic={!!state.draftMode&&!option.selected&&!explicit.includes(option.id)} toggle={true}
