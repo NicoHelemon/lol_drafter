@@ -5,7 +5,6 @@ import AccountPanel from './components/AccountPanel';
 import GuideLink from './components/GuideLink';
 import InvitationButton from './components/InvitationButton';
 import RoomData from './components/RoomData';
-import {ScoutingLibrary,ScoutImportPicker} from './components/ScoutingLibrary';
 import {importScouting} from './lib/scouting';
 import type {ScoutPlayer,ScoutTeam} from './domain/types';
 import {savedInvitation,rememberInvitation,forgetInvitation} from './lib/invitations';
@@ -24,7 +23,7 @@ import { errorMessage, RoomExpiredError } from "./lib/errors";
 import SetupPage from "./pages/SetupPage";
 import DraftPage from "./pages/DraftPage";
 import { Search, names, Portrait } from "./components/Champions";
-import { useEffect, useState, useRef, type SetStateAction } from "react";
+import { lazy, Suspense, useEffect, useState, useRef, type SetStateAction } from "react";
 import {
   type Room,
   type Role,
@@ -67,6 +66,8 @@ export type Picker =
   | {kind:'candidates';team:Team;role:Role}
   | {kind:'ban';team:Team;slot:number}
   | {kind:'bans';team:Team};
+const ScoutingLibrary=lazy(()=>import('./components/ScoutingLibrary').then(m=>({default:m.ScoutingLibrary})));
+const ScoutImportPicker=lazy(()=>import('./components/ScoutingLibrary').then(m=>({default:m.ScoutImportPicker})));
 export default function App() {
   const [libraryOpen,setLibraryOpen]=useState(false),[libraryRequested,setLibraryRequested]=useState(false),[scoutPicker,setScoutPicker]=useState<{team:Team;role:Role|null}|null>(null);
   const [account,setAccount]=useState<Account|null>(null),[accountOpen,setAccountOpen]=useState(false);
@@ -560,8 +561,10 @@ export default function App() {
         <PickSwapPrompt key={request.id} request={request} state={state} uid={uid} busy={busy} onRespond={accept=>void championSwapReply(request.id,accept)}/>
       ))}
       {!room&&accountOpen&&<AccountPanel account={account} onChange={next=>void refreshAccount(next)} onClose={()=>setAccountOpen(false)}/> }
+      {(libraryOpen||room&&scoutPicker)&&<Suspense fallback={<div className="modal-backdrop"><section className="modal" role="status">Loading players & teams…</section></div>}>
       {room&&scoutPicker&&<ScoutImportPicker {...scoutPicker} state={room.state} busy={busy} onChoose={entry=>void loadScouting(scoutPicker,entry)} onClose={()=>setScoutPicker(null)} onManage={()=>{setScoutPicker(null);setLibraryOpen(true);}}/>}
       {libraryOpen&&<ScoutingLibrary onClose={()=>setLibraryOpen(false)}/>}
+      </Suspense>}
       {error && (
         <div className="error" role="alert">
           {error}
