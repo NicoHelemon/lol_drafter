@@ -1,3 +1,4 @@
+import {selectMode} from './lobby-mode';
 import { test, expect, type Page } from "@playwright/test";
 async function openDemo(page: Page) {
   await page.goto("/");
@@ -115,6 +116,7 @@ test("full-width draft integrates pool candidates, score overlays and disabled p
     .getByRole("button", { name: "Join", exact: true })
     .click();
   await addPool(page, ["Renekton", "Darius", "Camille"]);
+  await selectMode(page,'open');
   await page.getByRole("button", { name: "Start draft" }).click();
   const top = page.getByRole("region", { name: "Top ally picks" });
   await expect(
