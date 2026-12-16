@@ -52,7 +52,8 @@ test("named rooms, host badge, direct joining and the current 173-champion catal
   const top = page.getByRole("group", { name: "Top role" });
   await top.getByRole("button", { name: "Join", exact: true }).click();
   await expect(top.locator(".pool-tile")).toHaveCount(0);
-  await expect(top).toHaveCSS("border-top-width", "3px");
+  await expect(top).toHaveCSS("border-top-width", "1px");
+  await expect(top).toHaveCSS("box-shadow", "rgb(232, 196, 126) 0px 0px 0px 2px inset");
   const participants = page.getByRole("region", { name: "Room participants" });
   await expect(participants).toContainText("1/10");
   await expect(participants).not.toContainText("Top");

@@ -111,7 +111,7 @@ test('dragging the full role panel onto an allied card requests consent and carr
  await seed(page);
  const handle=page.getByRole('button',{name:'Move your Mid role',exact:true}),box=(await handle.boundingBox())!;
  const target=cell(page,'Top'),targetBox=(await target.boundingBox())!;
- await expect(handle).toContainText('Nico');await expect(handle).toContainText('Mid');
+ await expect(cell(page,'Mid').locator('.identity-name')).toHaveText('Nico');await expect(handle).toContainText('Mid');
  expect(box.height).toBeGreaterThanOrEqual((await cell(page,'Mid').boundingBox())!.height);
  await handle.dragTo(target,{sourcePosition:{x:6,y:box.height-8},targetPosition:{x:targetBox.width-8,y:targetBox.height-8}});
  await expect(page.getByRole('dialog',{name:'Role swap pending'})).toBeVisible();
