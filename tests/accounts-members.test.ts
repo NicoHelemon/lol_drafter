@@ -14,6 +14,8 @@ const control=async(r:Room,action:string,uid=ids[0])=>(await as<{r:Room}>(uid,'s
 const join=async(r:Room,uid:string)=>(await as<{r:Room}>(uid,'select public.join_room($1,$2,$3) r',[r.slug,'a'.repeat(72),'Guest'])).r;
 async function room(){const s=initialState(ids[0],'Host','tournament');s.dataset.pairs=[];return(await as<{r:Room}>(ids[0],'select public.create_room($1::jsonb,$2) r',[JSON.stringify(s),'a'.repeat(72)])).r;}
 const profile=async(uid:string,pools=emptyPools(),version=0)=>(await as<{p:AccountProfile}>(uid,'select public.save_my_profile($1,$2::jsonb,$3) p',['Nico',JSON.stringify(pools),version])).p;
+
+async function startOpen(r:Room){r=(await as<{r:Room}>(ids[0],'select public.set_lobby_mode($1,$2,$3) r',[r.id,r.version,'open'])).r;return save(r,startDraft(r.state));}
 beforeAll(async()=>{db=new PGlite();await db.exec("create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,is_anonymous boolean default true,email_confirmed_at timestamptz,email text,encrypted_password text,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;");for(let i=0;i<ids.length;i++)await db.query('insert into auth.users(id,is_anonymous,email_confirmed_at) values($1,$2,$3)',[ids[i],i>1,i<2?'2026-11-16T00:00:00Z':null]);for(const f of readdirSync('supabase/migrations').sort())await db.exec(readFileSync('supabase/migrations/'+f,'utf8'));},30000);
 afterAll(()=>db.close());beforeEach(()=>db.exec('begin'));afterEach(()=>db.exec('rollback'));
 it('recovers invitations for existing members without changing the room or invalidating older links',async()=>{
@@ -44,22 +46,22 @@ it('loads personal role pools over room preparation, with no silent profile writ
  const p=await profile(ids[0],{...stored,Top:r.state.players[0].pool},1);expect(p.role_pools.Top).toHaveLength(3);
 });
 it('changes role with the champion and imports the new role preferences, even an empty list',async()=>{
- await profile(ids[0],{...emptyPools(),Top:['58'],Mid:['103']});let r=await claim(await room(),'Top');r=await save(r,startDraft(r.state));r=await control(r,'open');let s=structuredClone(r.state);s.picks.ally=[{role:'Top',championId:'58'}];r=await save(r,s);
+ await profile(ids[0],{...emptyPools(),Top:['58'],Mid:['103']});let r=await claim(await room(),'Top');r=await startOpen(r);let s=structuredClone(r.state);s.picks.ally=[{role:'Top',championId:'58'}];r=await save(r,s);
  r=(await as<{r:Room}>(ids[0],'select public.move_live_role($1,$2,$3) r',[r.id,'Mid',r.version])).r;expect(r.state.players[0].pool).toEqual(['103']);expect(r.state.rolePools?.ally?.Top).toEqual([]);expect(r.state.picks.ally).toEqual([{role:'Mid',championId:'58'}]);
  r=(await as<{r:Room}>(ids[0],'select public.move_live_role($1,$2,$3) r',[r.id,'Support',r.version])).r;expect(r.state.players[0].pool).toEqual([]);expect(r.state.picks.ally[0].championId).toBe('58');
 });
 it('loads both role-specific profiles only after a consented live exchange',async()=>{
- await profile(ids[0],{...emptyPools(),Top:['58'],Mid:['7']});await profile(ids[1],{...emptyPools(),Top:['122'],Mid:['103']});let r=await room();r=await join(r,ids[1]);r=await claim(r,'Top');r=await claim(r,'Mid',ids[1]);r=await save(r,startDraft(r.state));r=await control(r,'open');let s=structuredClone(r.state);s.picks.ally=[{role:'Top',championId:'58'},{role:'Mid',championId:'103'}];r=await save(r,s);
+ await profile(ids[0],{...emptyPools(),Top:['58'],Mid:['7']});await profile(ids[1],{...emptyPools(),Top:['122'],Mid:['103']});let r=await room();r=await join(r,ids[1]);r=await claim(r,'Top');r=await claim(r,'Mid',ids[1]);r=await startOpen(r);let s=structuredClone(r.state);s.picks.ally=[{role:'Top',championId:'58'},{role:'Mid',championId:'103'}];r=await save(r,s);
  r=(await as<{r:Room}>(ids[0],'select public.move_live_role($1,$2,$3) r',[r.id,'Mid',r.version])).r;expect(r.state.players[0].role).toBe('Top');const q=(await db.query<{id:string}>('select id from public.role_swap_requests where room_id=$1',[r.id])).rows[0];
  r=(await as<{r:Room}>(ids[1],'select public.respond_role_swap($1,$2,true) r',[r.id,q.id])).r;expect(r.state.players[0].role).toBe('Mid');expect(r.state.players[0].pool).toEqual(['7']);expect(r.state.players[1].pool).toEqual(['122']);expect(r.state.picks.ally).toContainEqual({role:'Mid',championId:'58'});
 });
 it('admits ten participants without classes, derives observers from roles and allows a free role to be taken live',async()=>{
- let r=await room();r=await save(r,startDraft(r.state));r=await control(r,'open');for(const uid of ids.slice(1,10))r=await join(r,uid);expect(r.state.players).toHaveLength(10);expect(r.state.players.every(p=>p.role===null)).toBe(true);await fails(()=>join(r,ids[10]),'10 participants');
+ let r=await room();r=await startOpen(r);for(const uid of ids.slice(1,10))r=await join(r,uid);expect(r.state.players).toHaveLength(10);expect(r.state.players.every(p=>p.role===null)).toBe(true);await fails(()=>join(r,ids[10]),'10 participants');
  await fails(()=>save(r,r.state,ids[2]),'Take a role');r=await claim(r,'Mid',ids[2]);r=(await as<{r:Room}>(ids[2],'select public.set_role_candidates($1,$2,$3,$4,$5) r',[r.id,'enemy','Top',['58'],r.version])).r;
  let s=structuredClone(r.state);s.picks.ally=[{role:'Mid',championId:'103'}];r=await save(r,s);r=await claim(r,null,ids[2]);expect(r.state.picks.ally).toContainEqual({role:'Mid',championId:'103'});r=await claim(r,'Mid',ids[3]);expect(r.state.players.find(p=>p.id===ids[3])?.role).toBe('Mid');await fails(()=>claim(r,'Mid',ids[4]),'Role already taken');
 });
 it('transfers hosting to any member including an observer without changing draft data',async()=>{
- let r=await room();r=await join(r,ids[2]);r=await claim(r,'Top');r=await save(r,startDraft(r.state));r=await control(r,'open');let s=structuredClone(r.state);s.picks.ally=[{role:'Top',championId:'58'}];r=await save(r,s);const before=structuredClone(r.state);
+ let r=await room();r=await join(r,ids[2]);r=await claim(r,'Top');r=await startOpen(r);let s=structuredClone(r.state);s.picks.ally=[{role:'Top',championId:'58'}];r=await save(r,s);const before=structuredClone(r.state);
  await fails(()=>as(ids[2],'select public.transfer_host($1,$2,$3)',[r.id,ids[0],r.version]),'Only the host');await fails(()=>as(ids[0],'select public.transfer_host($1,$2,$3)',[r.id,ids[12],r.version]),'another room participant');
  r=(await as<{r:Room}>(ids[0],'select public.transfer_host($1,$2,$3) r',[r.id,ids[2],r.version])).r;expect(r.host_id).toBe(ids[2]);expect(r.state).toEqual(before);r=await control(r,'clear',ids[2]);await fails(()=>control(r,'clear',ids[0]),'Only the host');
 });
@@ -74,13 +76,13 @@ it('clears each vacated role in setup, reloads the target personal pool and neve
  const saved=(await as<{role_pools:unknown;version:number}>(ids[0],'select role_pools,version from public.user_profiles'));expect(saved.role_pools).toMatchObject({Mid:['103','84'],ADC:['222']});expect(saved.version).toBe(1);
 });
 it('clears explicit candidates after live movement and observing while selected champions follow the existing rules',async()=>{
- await profile(ids[0],{...emptyPools(),Mid:['103'],ADC:['222']});let r=await claim(await room(),'Mid');r=await save(r,startDraft(r.state));r=await control(r,'open');const state=structuredClone(r.state);state.picks.ally=[{role:'Mid',championId:'103'}];r=await save(r,state);r=await claim(r,'ADC');expect(r.state.rolePools?.ally?.Mid).toEqual([]);expect(r.state.players[0].pool).toEqual(['222']);expect(r.state.picks.ally).toEqual([{role:'ADC',championId:'103'}]);r=await claim(r,null);expect(r.state.rolePools?.ally?.ADC).toEqual([]);expect(r.state.picks.ally).toEqual([{role:'ADC',championId:'103'}]);
+ await profile(ids[0],{...emptyPools(),Mid:['103'],ADC:['222']});let r=await claim(await room(),'Mid');r=await startOpen(r);const state=structuredClone(r.state);state.picks.ally=[{role:'Mid',championId:'103'}];r=await save(r,state);r=await claim(r,'ADC');expect(r.state.rolePools?.ally?.Mid).toEqual([]);expect(r.state.players[0].pool).toEqual(['222']);expect(r.state.picks.ally).toEqual([{role:'ADC',championId:'103'}]);r=await claim(r,null);expect(r.state.rolePools?.ally?.ADC).toEqual([]);expect(r.state.picks.ally).toEqual([{role:'ADC',championId:'103'}]);
 });
 it('clears a departing member pool from the role when they quit the room, preserving their profile',async()=>{
  await profile(ids[0],{...emptyPools(),Mid:['103']});let r=await room();r=await join(r,ids[2]);r=await claim(r,'Mid');await as(ids[0],'select public.leave_room($1)',[r.id]);const remaining=(await db.query<Room>('select * from public.rooms where id=$1',[r.id])).rows[0];expect(remaining.state.rolePools?.ally?.Mid).toEqual([]);expect((await as<{version:number}>(ids[0],'select version from public.user_profiles')).version).toBe(1);
 });
 
-async function ownedDraft(){let r=await room();r=await join(r,ids[1]);r=await join(r,ids[2]);r=await claim(r,'Top',ids[1]);r=await claim(r,'Mid',ids[2]);r=await save(r,startDraft(r.state));return control(r,'open');}
+async function ownedDraft(){let r=await room();r=await join(r,ids[1]);r=await join(r,ids[2]);r=await claim(r,'Top',ids[1]);r=await claim(r,'Mid',ids[2]);return startOpen(r);}
 it('restricts direct selection, replacement and removal to the role owner or host',async()=>{
  let r=await ownedDraft(),s=structuredClone(r.state);s.picks.ally=[{role:'Top',championId:'58'}];await fails(()=>save(r,s,ids[2]),'Only the role owner or host');r=await save(r,s,ids[1]);
  s=structuredClone(r.state);s.picks.ally=[];await fails(()=>save(r,s,ids[2]),'Only the role owner or host');s.picks.ally=[{role:'Top',championId:'164'}];await fails(()=>save(r,s,ids[2]),'Only the role owner or host');
@@ -88,7 +90,7 @@ it('restricts direct selection, replacement and removal to the role owner or hos
  s=structuredClone(r.state);s.picks.ally=[{role:'Top',championId:'164'}];r=await save(r,s);expect(r.state.picks.ally[0].championId).toBe('164');
 });
 it('keeps other-player candidate editing collaborative in both setup and live without changing their selected champion',async()=>{
- let r=await room();r=await join(r,ids[1]);r=await join(r,ids[2]);r=await claim(r,'Top',ids[1]);r=await claim(r,'Mid',ids[2]);r=(await as<{r:Room}>(ids[2],'select public.set_role_candidates($1,$2,$3,$4,$5) r',[r.id,'ally','Top',['58','164'],r.version])).r;expect(r.state.players.find(p=>p.role==='Top')?.pool).toEqual(['58','164']);r=await save(r,startDraft(r.state));r=await control(r,'open');const s=structuredClone(r.state);s.picks.ally=[{role:'Top',championId:'58'}];r=await save(r,s,ids[1]);r=(await as<{r:Room}>(ids[2],'select public.set_role_candidates($1,$2,$3,$4,$5) r',[r.id,'ally','Top',['58','164','266'],r.version])).r;expect(r.state.picks.ally).toEqual([{role:'Top',championId:'58'}]);
+ let r=await room();r=await join(r,ids[1]);r=await join(r,ids[2]);r=await claim(r,'Top',ids[1]);r=await claim(r,'Mid',ids[2]);r=(await as<{r:Room}>(ids[2],'select public.set_role_candidates($1,$2,$3,$4,$5) r',[r.id,'ally','Top',['58','164'],r.version])).r;expect(r.state.players.find(p=>p.role==='Top')?.pool).toEqual(['58','164']);r=await startOpen(r);const s=structuredClone(r.state);s.picks.ally=[{role:'Top',championId:'58'}];r=await save(r,s,ids[1]);r=(await as<{r:Room}>(ids[2],'select public.set_role_candidates($1,$2,$3,$4,$5) r',[r.id,'ally','Top',['58','164','266'],r.version])).r;expect(r.state.picks.ally).toEqual([{role:'Top',championId:'58'}]);
 });
 it('rejects unconsented pick moves into or out of another occupied role and retains approved trades',async()=>{
  let r=await ownedDraft();const s=structuredClone(r.state);s.picks.ally=[{role:'Top',championId:'58'},{role:'Mid',championId:'103'},{role:'Jungle',championId:'64'}];r=await save(r,s);

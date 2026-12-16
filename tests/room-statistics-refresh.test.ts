@@ -22,6 +22,8 @@ async function save(r:Room,s:State){return (await as<{r:Room}>(ids[0],'select pu
 async function refresh(r:Room,uid=ids[0],version:number|null=r.version){return (await as<{r:Room}>(uid,'select public.refresh_room_statistics($1,$2) r',[r.id,version])).r;}
 async function control(r:Room,action:string){return (await as<{r:Room}>(ids[0],'select public.control_draft($1,$2,$3) r',[r.id,r.version,action])).r;}
 async function exists(table:string,id:string){return (await db.query<{n:number}>(`select count(*)::int n from public.${table} where id=$1`,[id])).rows[0].n;}
+
+async function startOpen(r:Room){r=(await as<{r:Room}>(ids[0],'select public.set_lobby_mode($1,$2,$3) r',[r.id,r.version,'open'])).r;return save(r,startDraft(r.state));}
 beforeAll(async()=>{
  db=new PGlite();await db.exec("create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,is_anonymous boolean default true,email_confirmed_at timestamptz,email text,encrypted_password text,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;");
  for(const id of ids)await db.query('insert into auth.users(id) values($1)',[id]);
@@ -43,7 +45,7 @@ it('starting a draft and returning to the lobby adopt the latest publication ato
 });
 it('live refresh is host-only, version checked, and preserves choices, roles and both history stacks',async()=>{
  await snapshot(a);await snapshot(b);await point(a);let r=await create();r=(await as<{r:Room}>(ids[1],'select public.join_room($1,$2,$3) r',[r.slug,'s'.repeat(72),'Observer'])).r;
- r=await save(r,startDraft(r.state));r=await control(r,'open');const s=structuredClone(r.state);s.picks.ally=[{role:'Top',championId:'58'}];s.picks.enemy=[{role:'Top',championId:'122'}];s.bans.ally[0]='103';r=await save(r,s);r=await control(r,'clear');
+ r=await startOpen(r);const s=structuredClone(r.state);s.picks.ally=[{role:'Top',championId:'58'}];s.picks.enemy=[{role:'Top',championId:'122'}];s.bans.ally[0]='103';r=await save(r,s);r=await control(r,'clear');
  const before=structuredClone(r);const timeline=(await db.query('select * from public.draft_timelines where room_id=$1',[r.id])).rows;await point(b);
  await expect(refresh(r,ids[1])).rejects.toThrow('Only the host');await expect(refresh(r,ids[2])).rejects.toThrow('Access denied');expect((await refresh(r,ids[1],null)).state.dataset.snapshotId).toBe(a);await expect(refresh(r,ids[0],r.version-1)).rejects.toThrow('Conflict');
  r=await refresh(r);expect(r.version).toBe(before.version+1);expect(r.state.dataset.snapshotId).toBe(b);expect({...r.state,dataset:before.state.dataset}).toEqual(before.state);expect((await db.query('select * from public.draft_timelines where room_id=$1',[r.id])).rows).toEqual(timeline);
@@ -54,7 +56,7 @@ it('publication and maintenance keep active drafts and their old snapshots edita
  await snapshot(a);await snapshot(b);await point(a);let r=await create();r=await save(r,startDraft(r.state));
  await point(b);await db.query("update public.statistics_snapshots set retired_at=now()-interval '2 hours' where id=$1",[a]);
  await db.query('select public.maintain_statistics(false)');expect(await exists('rooms',r.id)).toBe(1);expect(await exists('statistics_snapshots',a)).toBe(1);
- r=await control(r,'open');expect(r.state.dataset.snapshotId).toBe(a);
+ expect(r.state.dataset.snapshotId).toBe(a);
  await db.query("update public.rooms set created_at=now()-interval '25 hours' where id=$1",[r.id]);await db.query('select public.maintain_statistics(false)');expect(await exists('rooms',r.id)).toBe(0);expect(await exists('statistics_snapshots',a)).toBe(0);expect(await exists('statistics_snapshots',b)).toBe(1);
 });
 it('web clients cannot invoke internal dataset selection or the adoption trigger directly',async()=>{

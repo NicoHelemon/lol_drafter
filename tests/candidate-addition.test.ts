@@ -15,13 +15,15 @@ async function room(open=false,mode:DraftMode='ranked'){
  r=(await as<{r:Room}>(ids[1],'select public.join_room($1,$2,$3) r',[r.slug,'a'.repeat(72),'Mid'])).r;
  r=(await as<{r:Room}>(ids[0],'select public.claim_role($1,$2,$3) r',[r.id,'Top',r.version])).r;
  r=(await as<{r:Room}>(ids[1],'select public.claim_role($1,$2,$3) r',[r.id,'Mid',r.version])).r;
- if(open){r=await save(r,startDraft(r.state));r=await control(r,'open');}return r;
+ if(open){r=await startOpen(r);}return r;
 }
 async function add(r:Room,team:Team,role:Role,id:string,uid=ids[0]){
  const expected=addRoleCandidate(r.state,team,role,id,uid,r.host_id===uid);
  const next=(await as<{r:Room}>(uid,'select public.add_role_candidate($1,$2,$3,$4,$5) r',[r.id,team,role,id,r.version])).r;
  expect(next.state).toEqual(expected);return next;
 }
+
+async function startOpen(r:Room){r=(await as<{r:Room}>(ids[0],'select public.set_lobby_mode($1,$2,$3) r',[r.id,r.version,'open'])).r;return save(r,startDraft(r.state));}
 beforeAll(async()=>{
  db=new PGlite();await db.exec("create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,is_anonymous boolean default true,email_confirmed_at timestamptz,email text,encrypted_password text,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;");
  for(const id of ids)await db.query('insert into auth.users(id) values($1)',[id]);
@@ -40,7 +42,7 @@ it('adds and selects atomically, replaces with the last addition and preserves p
 });
 it('keeps lobby edits pool-only and respects the owner, other owners and host override in live draft',async()=>{
  let r=await add(await room(),'ally','Top','58');expect(r.state.picks.ally).toEqual([]);
- r=await save(r,startDraft(r.state));r=await control(r,'open');
+ r=await startOpen(r);
  r=await add(r,'ally','Top','164',ids[1]);expect(r.state.picks.ally).toEqual([]);
  r=await add(r,'ally','Mid','103',ids[1]);expect(r.state.picks.ally).toContainEqual({role:'Mid',championId:'103'});
  r=await add(r,'ally','Mid','84');expect(r.state.picks.ally).toContainEqual({role:'Mid',championId:'84'});
