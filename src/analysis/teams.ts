@@ -2,7 +2,7 @@ import {ROLES,type Role,type ScoutPlayer,type ScoutTeam} from '../domain/types';
 
 /** Identity and every secondary-role pool survive independently of the assigned seat. */
 export interface AnalysisPlayer {
- identity:{id:string;name:string;mainRole:Role;version:number};
+ identity:{id:string;name:string;mainRole:Role;rank?:string|null;version:number};
  importedPools:Record<Role,string[]>;
  pools:Record<Role,string[]>;
 }
@@ -16,7 +16,7 @@ export function importAnalysisPlayer(team:AnalysisTeam,role:Role,player:ScoutPla
  const previous=ROLES.find(r=>next.seats[r].player?.identity.id===player.id),existing=previous?next.seats[previous].player:undefined;
  if(previous&&previous!==role)next.seats[previous]={manualPool:[],poolEnabled:false};
  const pools=Object.fromEntries(ROLES.map(r=>[r,[...player.role_pools[r]]])) as Record<Role,string[]>;
- next.seats[role]={manualPool:[],poolEnabled:true,player:existing??{identity:{id:player.id,name:player.name,mainRole:player.main_role,version:player.version},importedPools:structuredClone(pools),pools}};
+ next.seats[role]={manualPool:[],poolEnabled:true,player:existing??{identity:{id:player.id,name:player.name,mainRole:player.main_role,rank:player.rank,version:player.version},importedPools:structuredClone(pools),pools}};
  return next;
 }
 export function importAnalysisTeam(source:ScoutTeam,players:ScoutPlayer[]):AnalysisTeam {

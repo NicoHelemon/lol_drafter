@@ -49,7 +49,7 @@ it('keeps enumeration chunking reproducible and bounds the Cartesian work includ
 const player=(id:string,name:string,main_role:Role):ScoutPlayer=>({id,name,main_role,rank:'Diamond IV',role_pools:{...emptyRolePools(),Top:['122'],Mid:['13']},version:2});
 it('retains complete player identities and all secondary-role pools in isolated local imports',()=>{
  const p=player('n','Nicolas','Top');const t=importAnalysisPlayer(emptyAnalysisTeam(),'Mid',p),s=t.seats.Mid;
- expect(s.player?.identity).toEqual({id:'n',name:'Nicolas',mainRole:'Top',version:2});expect(seatPool(s,'Mid')).toEqual(['13']);expect(s.player?.pools.Top).toEqual(['122']);
+ expect(s.player?.identity).toEqual({id:'n',name:'Nicolas',mainRole:'Top',rank:'Diamond IV',version:2});expect(seatPool(s,'Mid')).toEqual(['13']);expect(s.player?.pools.Top).toEqual(['122']);
  const edited=editAnalysisPool(t,'Mid',['13','84']);expect(edited.seats.Mid.player?.pools.Mid).toEqual(['13','84']);expect(t.seats.Mid.player?.pools.Mid).toEqual(['13']);expect(p.role_pools.Mid).toEqual(['13']);expect(edited.seats.Mid.player?.importedPools.Mid).toEqual(['13']);
  const moved=importAnalysisPlayer(edited,'Top',p);expect(moved.seats.Mid.player).toBeUndefined();expect(moved.seats.Top.player?.pools.Mid).toEqual(['13','84']);expect(moved.seats.Top.player?.identity.id).toBe('n');
 });

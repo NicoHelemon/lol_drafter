@@ -8,7 +8,7 @@ The standalone `/analysis` page supports saved-player/team imports, locally edit
 
 Importing Nicolas into Mid does not relabel his main role or discard his Top pool. Moving an already imported player to another seat keeps all locally edited secondary-role pools and removes the duplicate seat assignment. The two sides are independent. Edits copy arrays rather than aliasing the library or imported baseline.
 
-A fixed ally pick is distinct from its candidate pool. In 2A every current ally pick must be selected manually; “Lock pick” records a constraint for future generation. Choosing a new manual ally outside an enabled pool adds it locally. Imported pools never automatically select a champion. Removing an imported identity returns that seat to manual configuration.
+A fixed ally pick is distinct from its candidate pool. In 2A every current ally pick must be selected manually; “Lock pick” records a constraint for future generation. Choosing a new manual ally adds it to the local role pool. Imported pools never automatically select a champion. Removing an imported identity returns that seat to manual configuration.
 
 The Worker receives a **derived role population**, not the authoritative player configuration. Keep `AnalysisTeam` as the source when adding later role permutations: enumerate feasible player–role assignments from each player's full pools, deduplicate compositions by role-ordered champion IDs, and retain a feasible assignment witness per composition. This is not implemented in 2A. No rank, mastery, personal winrate or subjective preference enters any score/probability.
 
@@ -53,3 +53,9 @@ Tests cover mixed and uniform probabilities, fixed/exotic enemies, bans/shared c
 ## Deferred
 
 No automatic ally enumeration/ranking (2B), large-scale ranking optimization (2C), automatic player-role permutations, scouting-library sharing, ban suggestions, unknown-role flex modeling or game theory. The UI is a functional prototype using the current site styling.
+
+## Room visual conventions
+
+The editor uses Room team-title colors and import placement, `PlayerIdentity` (including rank as display-only import metadata), seat headers, candidate sizes, and the existing `champion-choice`, `tile-selected`, `picked-mark`, `tile-unavailable`, add and remove styles. Analysis-specific CSS is scoped to its own editor; Room components and global styles are unchanged. Statistical tiles such as `DraftChampion` are not used because they require a live room score and contributions that are not relevant to this configuration screen.
+
+Selected champions and candidate pools share one deduplicated grid. Clicking a candidate selects it; clicking the selected ally again clears its pick and lock but keeps the candidate. Removing a selected candidate also clears its pick. Adding an ally candidate selects it. Adding enemy pool candidates preserves the uniform population; clicking a candidate can deliberately make it the fixed enemy. Ally picks in other roles and bans remain visible but unavailable in imported pools. Each slot reserves the same identity rows for consistent grid alignment. General, uniform pool and fixed-champion modes, local-only edits and optional ally locks are retained.
