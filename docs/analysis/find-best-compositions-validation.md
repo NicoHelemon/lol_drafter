@@ -62,3 +62,7 @@ python scripts/statistics/summarize_composition_search.py OUTPUT_DIR
 Sorties : `chromium-search.json` (résultats et paramètres complets), `scout-wide-8-exact-reference.json`, `quality.json` et `benchmarks.csv`. Le premier JSON contient les cinq picks, les statistiques, la couverture et les contributions de chaque finaliste. Le script utilise le corpus et la calibration de son snapshot, sans retoucher la collecte ni Supabase.
 
 Les limites, la gestion des scénarios rares et les compromis sont décrits dans [la note d’implémentation](find-best-compositions.md).
+
+## Validation complémentaire de la diversité
+
+[Comparaison des recommandations Best overall, Balanced et High avec la même sélection gloutonne sur la référence exhaustive](find-best-compositions-diversity-validation.md) : neuf comparaisons, mêmes cinq compositions dans le même ordre pour les trois graines, sans relancer les simulations ni les calculs de score.
