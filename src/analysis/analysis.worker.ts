@@ -27,6 +27,13 @@ async function run(job:Extract<AnalysisWorkerRequest,{type:'run'}>,signal:AbortS
     const response=await fetch(url,{signal,headers:{apikey:job.connection.key,Authorization:'Bearer '+job.connection.token}});if(!response.ok)throw Error(`Analysis data download failed (${response.status}). Retry without changing the snapshot.`);
     const text=await response.text();check();loading.downloadBytes+=new TextEncoder().encode(text).length;
     const rows:RawShard[]=JSON.parse(text);if(!Array.isArray(rows))throw Error('Invalid analysis response');const found=new Map<string,RawShard>();for(const row of rows){if(!batch.includes(row.candidate_key)||found.has(row.candidate_key)||!Array.isArray(row.pairs))throw Error('Unexpected analysis fragment');found.set(row.candidate_key,row);}
+    if(found.size<batch.length){
+     // An absent exotic row is valid only while its published snapshot still exists.
+     // In particular, a retained page must not turn a purged snapshot into zero data.
+     const snapshotUrl=new URL(job.connection.url+'/rest/v1/statistics_snapshots');snapshotUrl.searchParams.set('select','id');snapshotUrl.searchParams.set('id','eq.'+sid);snapshotUrl.searchParams.set('ready','eq.true');
+     const snapshotResponse=await fetch(snapshotUrl,{signal,headers:{apikey:job.connection.key,Authorization:'Bearer '+job.connection.token}});if(!snapshotResponse.ok)throw Error('Could not verify the analysis snapshot. Retry.');const snapshots=await snapshotResponse.json();check();
+     if(!Array.isArray(snapshots)||snapshots.length!==1||snapshots[0]?.id!==sid)throw Error('This statistics snapshot is no longer available. Refresh the analysis data.');
+    }
     const packed=batch.map(key=>data.pack(key,found.get(key)?.pairs??[]));for(const row of packed)data.apply(row);loading.downloadedRows+=batch.length;
     await cache.write(sid,packed);check();send({type:'progress',id:job.id,phase:'loading',done:keys.filter(k=>data.has(k)).length,total:keys.length});
    }

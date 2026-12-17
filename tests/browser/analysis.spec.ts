@@ -1,7 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {analysisFixture,analysisSnapshot} from '../fixtures/analysis-state';
 async function backend(page:Page){
- const server={sid:analysisSnapshot,shards:0,pointerReads:0,delay:0,fail:false};const now=Math.floor(Date.now()/1000),user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',is_anonymous:true,app_metadata:{provider:'anonymous',providers:['anonymous']},user_metadata:{},created_at:new Date().toISOString()};const b=(x:unknown)=>Buffer.from(JSON.stringify(x)).toString('base64url');
+ const server={sid:analysisSnapshot,shards:0,pointerReads:0,delay:0,fail:false,drop:false,gone:false};const now=Math.floor(Date.now()/1000),user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',is_anonymous:true,app_metadata:{provider:'anonymous',providers:['anonymous']},user_metadata:{},created_at:new Date().toISOString()};const b=(x:unknown)=>Buffer.from(JSON.stringify(x)).toString('base64url');
  const session={access_token:`${b({alg:'HS256',typ:'JWT'})}.${b({sub:user.id,role:'authenticated',is_anonymous:true,exp:now+3600,iat:now})}.dGVzdA`,refresh_token:'test-refresh',expires_in:3600,expires_at:now+3600,token_type:'bearer',user};
  await page.context().route('http://127.0.0.1:54321/**',async route=>{
   const req=route.request(),url=new URL(req.url());if(req.method()==='OPTIONS')return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});
@@ -9,10 +9,10 @@ async function backend(page:Page){
   if(path==='/auth/v1/signup'||path==='/auth/v1/token')value=session;
   else if(path==='/auth/v1/user')value=user;
   else if(path.endsWith('/statistics_current')){server.pointerReads++;value={snapshot_id:server.sid};}
-  else if(path.endsWith('/statistics_snapshots')){const sid=url.searchParams.get('id')!.slice(3);value={metadata:analysisFixture(sid).metadata};}
+  else if(path.endsWith('/statistics_snapshots')){const sid=url.searchParams.get('id')!.slice(3);value=url.searchParams.get('select')==='id'?(server.gone?[]:[{id:sid}]):{metadata:analysisFixture(sid).metadata};}
   else if(path.endsWith('/statistics_calibrations'))value={model:analysisFixture().model};
   else if(path.endsWith('/statistics_role_catalogues'))value={catalogue:analysisFixture().catalogue};
-  else if(path.endsWith('/statistics_shards')){server.shards++;if(server.fail)return route.fulfill({status:503,headers:{'access-control-allow-origin':'*'},body:'unavailable'});if(server.delay)await new Promise(r=>setTimeout(r,server.delay));const keys=url.searchParams.get('candidate_key')!.slice(4,-1).split(',');value=keys.map(key=>({candidate_key:key,pairs:analysisFixture().raw(key)}));}
+  else if(path.endsWith('/statistics_shards')){server.shards++;if(server.fail)return route.fulfill({status:503,headers:{'access-control-allow-origin':'*'},body:'unavailable'});if(server.delay)await new Promise(r=>setTimeout(r,server.delay));const keys=url.searchParams.get('candidate_key')!.slice(4,-1).split(',');value=server.drop?[]:keys.map(key=>({candidate_key:key,pairs:analysisFixture().raw(key)}));}
   else throw Error('Unexpected request from standalone analysis: '+path);
   try{await route.fulfill({status:200,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:JSON.stringify(value)});}catch{/* An invalidated load may already have aborted its request. */}
  });return server;
@@ -47,4 +47,9 @@ test('a failed download is an error, and refreshing during loading cannot publis
  test.setTimeout(120000);const server=await backend(page);server.fail=true;await page.goto('/analysis');await example(page);await page.getByRole('button',{name:'Analyze composition',exact:true}).click();await expect(page.getByRole('alert')).toContainText('download failed (503)');await expect(page.getByRole('region',{name:'Composition analysis results'})).toHaveCount(0);
  server.fail=false;server.delay=500;const previous=server.shards;await page.getByRole('button',{name:'Analyze composition',exact:true}).click();await expect.poll(()=>server.shards).toBeGreaterThan(previous);server.sid='c'.repeat(64);await page.getByRole('button',{name:'Refresh data',exact:true}).click();await page.waitForTimeout(800);await expect(page.getByRole('region',{name:'Composition analysis results'})).toHaveCount(0);server.delay=0;await analyze(page);await diagnostics(page);await expect(page.locator('.analysis-diagnostics code')).toHaveText(server.sid);
  await page.getByRole('button',{name:'Analyze composition',exact:true}).click();await page.getByRole('status').filter({hasText:'Simulating'}).waitFor();await page.getByRole('button',{name:'Add analysis ban',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Darius');await page.getByRole('button',{name:'Darius',exact:true}).click();await page.waitForTimeout(400);await expect(page.getByRole('region',{name:'Composition analysis results'})).toHaveCount(0);
+});
+
+test('a purged snapshot is not cached or scored as an empty corpus',async({page})=>{
+ const server=await backend(page);await page.goto('/analysis');await example(page);server.drop=true;server.gone=true;await page.getByRole('button',{name:'Analyze composition',exact:true}).click();await expect(page.getByRole('alert')).toContainText('snapshot is no longer available');await expect(page.getByRole('region',{name:'Composition analysis results'})).toHaveCount(0);
+ server.drop=false;server.gone=false;await analyze(page);await expect(page.locator('.analysis-metrics>div').first().locator('b')).toHaveText('-0.20');
 });

@@ -18,7 +18,7 @@ Each result retains the accepted five champion IDs (indices into its champion ID
 
 The independent Web Worker handles downloads, JSON parsing, adjustment, matrix preparation, sampling and statistics. It reads the existing authenticated statistics tables using the browser's regular session, including anonymous sessions. No migration, management token or new database permission is needed.
 
-The worker requests the eligible enemy rows plus the five ally rows, in batches of 20 with two concurrent requests. It compacts and discards each raw batch. Direction values use Float64 arrays; availability masks are separate. Preparation requires both directional rows to have finished loading: an HTTP error or failed load cannot silently become an unknown interaction. A successful empty row is a known absence of source data.
+The worker requests the eligible enemy rows plus the five ally rows, in batches of 20 with two concurrent requests. It compacts and discards each raw batch. Direction values use Float64 arrays; availability masks are separate. Preparation requires both directional rows to have finished loading: an HTTP error or failed load cannot silently become an unknown interaction. A successful empty row is a known absence of source data only after verifying that the published snapshot still exists; snapshot purging cannot silently become an empty corpus.
 
 Rows are reused in memory and IndexedDB, keyed by immutable snapshot, champion–role, format version, champion ordering and calibration. Only public statistics are cached; auth tokens and profiles are excluded. The persistent cache retains two snapshots. If IndexedDB is unavailable, in-tab reuse still works. New ally picks fetch only rows not already cached; bans and seed changes need no interaction downloads.
 
@@ -43,3 +43,19 @@ Publish a versioned object to a dedicated object store/CDN (for example Supabase
 `tests/composition-analysis.test.ts` covers weighted flex sampling, whole-draw rejection, score parity with the production engine, contributions, direction coverage, known zero versus unknown, decimal histogram boundaries, legal-assignment preflight, sampling limits, malformed data and cache reuse without double adjustment.
 
 `tests/browser/analysis.spec.ts` runs the actual Worker with a controlled backend: selection, histogram, memory and IndexedDB reuse, lazy exotic allies, pins, errors and stale-result cancellation. Existing site tests remain part of CI. Browser screenshots check desktop/mobile layout. Live-snapshot measurements and release checks are recorded separately when performed.
+
+## First measurements on real data
+
+A local production build in headless Chromium, with an empty browser cache, analyzed Renekton / Lee Sin / Ahri / Jhin / Leona, no bans, seed 20261216, snapshot `fe2ed0f7055dc00090f2ae67fbc4f81cf3902d0539c419784752b324a0a049a5`.
+
+| Phase | First run | Same tab | After page reload |
+| --- | ---: | ---: | ---: |
+| Load/compact or restore | 6.960 s | 0.014 s | 0.284 s |
+| Prepare | 0.053 s | 0.127 s | 0.069 s |
+| Sample 100,000 accepted teams | 0.295 s | 0.526 s | 0.284 s |
+| Summarize | 0.046 s | 0.062 s | 0.044 s |
+| Worker total | 7.354 s | 0.728 s | 0.682 s |
+
+These are individual measurements on this Cloud machine, not performance guarantees. Both warm runs downloaded zero interaction shards. Same-seed scores reproduced exactly. Mean −0.085574; standard deviation 0.182022; Q10 −0.315713; median −0.088268; Q90 +0.147868; favorable share 31.395%. The three mean contributions were −0.078246, −0.017511 and +0.010183.
+
+On the real corpus, 1,000 generated matchups agreed with the production scoring engine to a maximum absolute difference of `1.11e-16`. The headless journey checked memory/disk reuse, the 45-pair coverage, contributions, desktop/mobile rendering and absence of room reads/mutations. Current browser time varies with network, storage and concurrent load.
