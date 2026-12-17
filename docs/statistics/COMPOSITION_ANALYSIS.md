@@ -46,7 +46,7 @@ Publish a versioned object to a dedicated object store/CDN (for example Supabase
 
 ## First measurements on real data
 
-A local production build in headless Chromium, with an empty browser cache, analyzed Renekton / Lee Sin / Ahri / Jhin / Leona, no bans, seed 20261216, snapshot `fe2ed0f7055dc00090f2ae67fbc4f81cf3902d0539c419784752b324a0a049a5`.
+A local production build in headless Chromium, with an empty browser cache, analyzed Renekton / Lee Sin / Ahri / Jhin / Leona, no bans, seed 20261216, snapshot `b293f5acadc2129e9b5696ec5690aa9f41ad8e9c01b431d853c36b8c9902b773`.
 
 | Phase | First run | Same tab | After page reload |
 | --- | ---: | ---: | ---: |
@@ -56,6 +56,6 @@ A local production build in headless Chromium, with an empty browser cache, anal
 | Summarize | 0.046 s | 0.062 s | 0.044 s |
 | Worker total | 7.354 s | 0.728 s | 0.682 s |
 
-These are individual measurements on this Cloud machine, not performance guarantees. Both warm runs downloaded zero interaction shards. Same-seed scores reproduced exactly. Mean −0.085574; standard deviation 0.182022; Q10 −0.315713; median −0.088268; Q90 +0.147868; favorable share 31.395%. The three mean contributions were −0.078246, −0.017511 and +0.010183.
+These are individual measurements on this Cloud machine, not performance guarantees. Both warm runs downloaded zero interaction shards. Same-seed scores reproduced exactly. Mean -0.086453; standard deviation 0.184670; Q10 -0.320415; median -0.089347; Q90 +0.150669; favorable share 31.414%. The three mean contributions were -0.081605, -0.013466 and +0.008619.
 
-On the real corpus, 1,000 generated matchups agreed with the production scoring engine to a maximum absolute difference of `1.11e-16`. The headless journey checked memory/disk reuse, the 45-pair coverage, contributions, desktop/mobile rendering and absence of room reads/mutations. Current browser time varies with network, storage and concurrent load.
+Separately, on the 16 December diagnostic corpus (`fe2ed0f…049a5`), 1,000 generated matchups agreed with the production scoring engine to a maximum absolute difference of `1.11e-16`. The headless journey checked memory/disk reuse, the 45-pair coverage, contributions, desktop/mobile rendering and absence of room reads/mutations. Current browser time varies with network, storage and concurrent load.
