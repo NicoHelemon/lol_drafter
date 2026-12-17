@@ -47,4 +47,26 @@ On real snapshot `b293f5acadc2129e9b5696ec5690aa9f41ad8e9c01b431d853c36b8c9902b7
 
 A comparison with a frozen checkout of 1A (`9e52a5b`) checked **747,360 relation/pair combinations** with identical values and direction counts. Eight 100,000-scenario runs (two seeds each for the reference, Renata jungle, Karma top and an unusual-role composition) had **zero score difference**, identical coverage, moments, quantiles and signs. Histogram grouping intentionally differs because the bin width changed.
 
-End-to-end cold/warm timings and browser-observed wire transfer measurements are recorded with the release verification, separately from these format/generation measurements. The common small context requests (snapshot pointer, metadata, calibration and role catalogue) remain unchanged.
+### Browser measurements on the live snapshot
+
+Measured in Chromium on the same Cloud machine, using frozen 1A Worker `9e52a5b` and 1B Worker `c3ca966`, the reference composition, seed `20261216`, and 100,000 accepted enemy teams. A fresh browser context was used for each version. Context metadata was supplied identically; the common snapshot, metadata, calibration and catalogue requests are excluded and unchanged.
+
+| Measurement | 1A | 1B |
+|---|---:|---:|
+| Cold interaction GET responses | 18 (350 rows in batches) | 2 (manifest + artifact, all 865 roles) |
+| Decoded data bytes | 71,359,445 | 6,801,640 |
+| Observed cold GET response wire bytes | 4,341,903 | 3,421,483 |
+| Cold interaction loading | 8,062.5 ms | 1,298.9 ms |
+| Cold preparation / sampling / statistics | 33.6 / 217.1 / 29.4 ms | 29.5 / 197.9 / 33.3 ms |
+| Cold total Worker time | 8,342.6 ms | 1,559.6 ms |
+| Next analysis, memory, total Worker | 284.5 ms | 242.4 ms |
+| New Worker, IndexedDB, loading / total | 169.1 / 452.1 ms | 293.5 / 551.2 ms |
+| Subsequent Renata jungle, additional GETs / total Worker | 1 / 549.3 ms | 0 / 220.4 ms |
+
+The decoded data reduction is **90.5%**; the observed GET wire reduction is **21.2%**, because the old JSON already used HTTP gzip. Cold loading is **83.9%** faster in this measurement. The disk-cache restart is about 0.10 seconds slower overall while validating/decompressing all 865 roles; memory reuse remains fast and neither cache path downloads interactions. These are point measurements, not averaged benchmarks; differences in sampling time do not imply a scoring algorithm change.
+
+Wire bytes come from DevTools `Network.loadingFinished.encodedDataLength` for GET responses, including HTTP headers as reported by Chromium. Upload/request bytes, possible CORS preflights and TLS framing are not measured. Browser caches were cold; the server CDN was not purged. Decoded file size is not a measurement of peak JS heap. The four browser runs had identical score/team SHA-256 hashes and identical statistics across versions.
+
+The backfill workflow successfully published the real artifact using existing GitHub secrets, without a database migration or pointer change. Daily generation reuses already-collected source rows, adds approximately 4.28 seconds of local generation plus upload, and stores 3,416,502 bytes plus a 391-byte manifest per snapshot. Thirty snapshots of this size would use about 102.5 MB; actual size and retention depend on the data/database maintenance.
+
+The deployed Netlify page was also verified with real data: compact network/memory/disk paths, no additional downloads for Renata jungle, the 0.025 histogram, desktop/mobile rendering and no room reads or mutations. Complete CI passed Python, unit, build and browser checks.
