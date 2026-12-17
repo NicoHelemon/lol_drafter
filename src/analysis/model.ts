@@ -8,6 +8,8 @@ export interface AnalysisContext {metadata:Dataset;catalogue:RoleCatalogue;model
 export interface AnalysisInput {picks:Pick[];bans:string[];seed:number}
 export interface Coverage {missing:number;one:number;two:number;knownFraction:number;total:number}
 export interface PackedRow {key:string;signature:string;with:Float64Array;vs:Float64Array;withKnown:Uint8Array;vsKnown:Uint8Array}
+export interface CompactInteractions {with:Float64Array;vs:Float64Array;withMask:Uint8Array;vsMask:Uint8Array}
+export interface AnalysisInteraction {value:number|null;directions:number}
 export interface RawShard {candidate_key:string;pairs:Pair[]}
 export class NoLegalTeamsError extends Error {}
 export class SamplingLimitError extends Error {}
@@ -15,17 +17,17 @@ export class SamplingLimitError extends Error {}
 /** Values here are ALREADY adjusted; availability is stored independently of numeric zero. */
 export class AnalysisCorpus {
  readonly ids:string[];readonly width:number;readonly signature:string;
- private indices:Map<string,number>;private values:Record<Pair['relation'],Float64Array>;private known:Record<Pair['relation'],Uint8Array>;private loaded=new Set<number>();
+ private indices:Map<string,number>;private values?:Record<Pair['relation'],Float64Array>;private known?:Record<Pair['relation'],Uint8Array>;private loaded=new Set<number>();private compact?:CompactInteractions;
+ get isCompact(){return !!this.compact;}
  constructor(ids:string[],readonly context:AnalysisContext){
   this.ids=[...ids].sort((a,b)=>Number(a)-Number(b));this.indices=new Map(this.ids.map((id,i)=>[id,i]));this.width=ids.length*5;
   this.signature=JSON.stringify([1,this.ids,context.model.k]);
-  this.values={with:new Float64Array(this.width*this.width),vs:new Float64Array(this.width*this.width)};
-  this.known={with:new Uint8Array(this.width*this.width),vs:new Uint8Array(this.width*this.width)};
+
  }
  championIndex(id:string){const i=this.indices.get(id);if(i===undefined)throw Error('Unknown champion');return i;}
  keyIndex(id:string,role:Role){const r=ROLES.indexOf(role);if(r<0)throw Error('Invalid role');return r*this.ids.length+this.championIndex(id);}
  decode(key:string){const [id,role]=key.split(':');return this.keyIndex(id,role as Role);}
- has(key:string){return this.loaded.has(this.decode(key));}
+ has(key:string){const i=this.decode(key);return !!this.compact||this.loaded.has(i);}
  keys(input:AnalysisInput){return [...new Set([...this.context.catalogue.entries.filter(e=>e.games>=ANALYSIS_MIN_GAMES).map(e=>`${e.championId}:${e.role}`),...input.picks.map(e=>`${e.championId}:${e.role}`)])];}
  pack(key:string,pairs:Pair[]):PackedRow {
   const rowIndex=this.decode(key),row:PackedRow={key,signature:this.signature,with:new Float64Array(this.width),vs:new Float64Array(this.width),withKnown:new Uint8Array(this.width),vsKnown:new Uint8Array(this.width)};
@@ -39,12 +41,21 @@ export class AnalysisCorpus {
  }
  apply(row:PackedRow){
   if(row.signature!==this.signature||!(row.with instanceof Float64Array)||!(row.vs instanceof Float64Array)||!(row.withKnown instanceof Uint8Array)||!(row.vsKnown instanceof Uint8Array)||[row.with,row.vs,row.withKnown,row.vsKnown].some(a=>a.length!==this.width))throw Error('Incompatible cached analysis data');
+  if(this.compact)throw Error('Cannot mix raw and compact analysis data');
+  this.values??={with:new Float64Array(this.width*this.width),vs:new Float64Array(this.width*this.width)};this.known??={with:new Uint8Array(this.width*this.width),vs:new Uint8Array(this.width*this.width)};
   const i=this.decode(row.key);for(const relation of ['with','vs'] as const){const flags=row[relation==='with'?'withKnown':'vsKnown'];for(let j=0;j<this.width;j++)if(!Number.isFinite(row[relation][j])||Math.abs(row[relation][j])>100||flags[j]>1)throw Error('Corrupt cached analysis data');this.values[relation].set(row[relation],i*this.width);this.known[relation].set(flags,i*this.width);}this.loaded.add(i);
  }
- interaction(a:number,b:number,relation:Pair['relation']){
+ loadCompact(data:CompactInteractions){
+  const n=this.width*(this.width-1)/2;
+  if(!(data.with instanceof Float64Array)||!(data.vs instanceof Float64Array)||!(data.withMask instanceof Uint8Array)||!(data.vsMask instanceof Uint8Array)||[data.with,data.vs,data.withMask,data.vsMask].some(a=>a.length!==n))throw Error('Invalid compact analysis dimensions');
+  for(const rel of ['with','vs'] as const){const mask=data[rel==='with'?'withMask':'vsMask'];for(let i=0;i<n;i++)if(!Number.isFinite(data[rel][i])||Math.abs(data[rel][i])>100||mask[i]>3||mask[i]===0&&data[rel][i]!==0)throw Error('Invalid compact interaction');}
+  this.compact=data;this.values=undefined;this.known=undefined;this.loaded.clear();
+ }
+ interaction(a:number,b:number,relation:Pair['relation']):AnalysisInteraction{
+  if(this.compact){if(a===b)return {value:null,directions:0};const lo=Math.min(a,b),hi=Math.max(a,b),i=lo*(2*this.width-lo-1)/2+hi-lo-1,mask=this.compact[relation==='with'?'withMask':'vsMask'][i];return {value:mask?(relation==='vs'&&a>b?-this.compact[relation][i]:this.compact[relation][i]):null,directions:(mask&1)+((mask>>>1)&1)};}
   if(!this.loaded.has(a)||!this.loaded.has(b))throw Error('Interaction data has not finished loading');
   const ab=a*this.width+b,ba=b*this.width+a;
-  return consolidateAdjustedDirections(this.known[relation][ab]?this.values[relation][ab]:null,this.known[relation][ba]?this.values[relation][ba]:null,relation);
+  return consolidateAdjustedDirections(this.known![relation][ab]?this.values![relation][ab]:null,this.known![relation][ba]?this.values![relation][ba]:null,relation);
  }
 }
 export interface PoolChoice {champion:number;key:number;weight:number}

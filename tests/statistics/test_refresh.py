@@ -69,7 +69,8 @@ class RefreshTests(unittest.TestCase):
                     patch.object(refresh,'health',return_value=result), \
                     patch.object(refresh,'maintain',return_value={}) as maintain:
                 self.assertEqual(refresh.publish_refresh(directory,None),result)
-                publish.assert_called_once_with(directory)
+                from analysis_artifact import publish_artifact
+                publish.assert_called_once_with(directory, artifact_publish=publish_artifact)
                 maintain.assert_called_once_with(dry_run=False)
             bad = dict(previous(),source=data['source'],context=data['context'],pairs=1_000)
             with patch.object(refresh,'publish') as publish, self.assertRaisesRegex(ValueError,'coverage drop'):

@@ -1,10 +1,11 @@
 import {champions} from '../data/provider';
 import {AnalysisCorpus,NoLegalTeamsError,SamplingLimitError,prepareAnalysis,validateAnalysisInput,type RawShard} from './model';
 import {Simulation} from './simulation';
+import {ARTIFACT_BUCKET,validateDescriptor,decodeArtifact,canonical} from './compact';
 import {AnalysisRowCache} from './cache';
 import type {AnalysisWorkerMessage,AnalysisWorkerRequest,LoadingDiagnostics} from './protocol';
 const scope=globalThis as unknown as {postMessage:(message:AnalysisWorkerMessage,transfer?:Transferable[])=>void;onmessage:((event:MessageEvent<AnalysisWorkerRequest>)=>void)|null};
-const ids=champions.map(c=>c.id),cache=new AnalysisRowCache();let corpus:AnalysisCorpus|undefined,controller:AbortController|undefined,active=0;
+const ids=champions.map(c=>c.id),cache=new AnalysisRowCache();let corpus:AnalysisCorpus|undefined,controller:AbortController|undefined,active=0;let compactAttempt:Record<string,number>={},contextFingerprint='';
 const tick=()=>new Promise<void>(resolve=>setTimeout(resolve,0));
 scope.onmessage=event=>{
  const message=event.data;
@@ -15,11 +16,26 @@ async function run(job:Extract<AnalysisWorkerRequest,{type:'run'}>,signal:AbortS
  const start=performance.now(),send=(m:AnalysisWorkerMessage,transfer?:Transferable[])=>{if(active===job.id&&!signal.aborted)scope.postMessage(m,transfer);},check=()=>{if(signal.aborted||active!==job.id)throw new DOMException('Analysis cancelled','AbortError');};
  try{
   validateAnalysisInput(job.input,new Set(ids));
-  if(!corpus||corpus.context.metadata.snapshotId!==job.context.metadata.snapshotId||corpus.context.model.k!==job.context.model.k)corpus=new AnalysisCorpus(ids,job.context);
+  const fingerprint=canonical(job.context);if(!corpus||fingerprint!==contextFingerprint){corpus=new AnalysisCorpus(ids,job.context);contextFingerprint=fingerprint;}
   const data=corpus,sid=job.context.metadata.snapshotId!;if(!/^[a-f0-9]{64}$/.test(sid))throw Error('Invalid statistics snapshot');
-  const keys=data.keys(job.input),loading:LoadingDiagnostics={memoryRows:keys.filter(k=>data.has(k)).length,diskRows:0,downloadedRows:0,downloadBytes:0,persistentCache:true};
+  const keys=data.keys(job.input),loading:LoadingDiagnostics={memoryRows:keys.filter(k=>data.has(k)).length,diskRows:0,downloadedRows:0,downloadBytes:0,persistentCache:true,source:data.isCompact?'compact-memory':'raw',artifactRequests:0,artifactBytes:0,artifactDecodedBytes:0};
   let remaining=keys.filter(k=>!data.has(k));send({type:'progress',id:job.id,phase:'loading',done:keys.length-remaining.length,total:keys.length});
-  for(const row of await cache.read(sid,remaining,data.signature)){check();try{data.apply(row);loading.diskRows++;}catch{/* A stale/corrupt cached row is downloaded again. */}}
+  if(remaining.length){
+   const disk=await cache.readArtifact(sid,data.signature);check();
+   if(disk){try{const decoded=await decodeArtifact(disk.compressed,disk.descriptor,data,signal);check();data.loadCompact(decoded);loading.source='compact-cache';loading.diskRows=data.width;loading.artifactDecodedBytes=disk.descriptor.decodedBytes;}catch(e){check();await cache.removeArtifact(sid);}}
+   if(!data.isCompact){for(const row of await cache.read(sid,remaining,data.signature)){check();try{data.apply(row);loading.diskRows++;}catch{/* Download a corrupt row again. */}}remaining=keys.filter(k=>!data.has(k));}
+   if(remaining.length&&!data.isCompact&&Date.now()-(compactAttempt[sid]??0)>60000){
+    compactAttempt={[sid]:Date.now()};const timeout=new AbortController(),onAbort=()=>timeout.abort(signal.reason);signal.addEventListener('abort',onAbort,{once:true});let timer=setTimeout(()=>timeout.abort(),5000);const combined=timeout.signal;
+    try{
+     const base=job.connection.url+'/storage/v1/object/public/'+ARTIFACT_BUCKET+'/'+sid+'/v1/';loading.artifactRequests++;
+     const manifestResponse=await fetch(base+'manifest.json',{signal:combined});if(!manifestResponse.ok)throw Error(manifestResponse.status===404?'No compact file for this snapshot':'Compact manifest unavailable');
+     const text=await manifestResponse.text();loading.artifactBytes+=new TextEncoder().encode(text).length;check();const descriptor=validateDescriptor(JSON.parse(text),data);clearTimeout(timer);timer=setTimeout(()=>timeout.abort(),60000);loading.artifactRequests++;
+     const response=await fetch(base+descriptor.file,{signal:combined});if(!response.ok)throw Error('Compact file unavailable');const compressed=await response.arrayBuffer();loading.artifactBytes+=compressed.byteLength;
+     const decoded=await decodeArtifact(compressed,descriptor,data,combined);check();data.loadCompact(decoded);loading.source='compact-network';loading.artifactDecodedBytes=descriptor.decodedBytes;await cache.writeArtifact({snapshot:sid,signature:data.signature,descriptor,compressed});check();
+    }catch(e){check();loading.artifactFallback=timeout.signal.aborted?'Compact request timed out':e instanceof Error?e.message:'Compact file unavailable';}finally{clearTimeout(timer);signal.removeEventListener('abort',onAbort);}
+   }
+   remaining=keys.filter(k=>!data.has(k));
+  }
   remaining=keys.filter(k=>!data.has(k));let position=0;
   async function readBatches(){
    while(position<remaining.length){check();const batch=remaining.slice(position,position+20);position+=20;

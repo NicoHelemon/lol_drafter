@@ -30,7 +30,7 @@ def query(sql):
         return json.load(response)
 
 
-def publish(directory, execute=query, max_batch_bytes=900_000, progress=None):
+def publish(directory, execute=query, max_batch_bytes=900_000, progress=None, artifact_publish=None):
     manifest, groups = verify(directory)  # No remote changes before full validation.
     metadata = manifest['metadata']
     if metadata['fictional']:
@@ -119,11 +119,21 @@ def publish(directory, execute=query, max_batch_bytes=900_000, progress=None):
       insert into public.statistics_current(singleton,snapshot_id) values(true,{sid})
         on conflict(singleton) do update set snapshot_id=excluded.snapshot_id;
       commit;""")
-    return {'snapshotId': metadata['snapshotId'], 'shards': len(groups), 'pairs': manifest['pairCount'], 'calibration':model}
+    result = {'snapshotId': metadata['snapshotId'], 'shards': len(groups), 'pairs': manifest['pairCount'], 'calibration':model}
+    if artifact_publish is not None:
+        try:
+            result['analysisArtifact'] = artifact_publish(directory, manifest, groups, model)
+        except Exception as error:
+            # A derived-file outage must not undo or fail a valid daily refresh.
+            reason = type(error).__name__ + (f' HTTP {error.code}' if isinstance(error, HTTPError) else '')
+            print('::warning::Analysis artifact unavailable; raw-data fallback remains active. ' + reason, flush=True)
+            result['analysisArtifact'] = dict(status='unavailable', reason=reason)
+    return result
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
     args = parser.parse_args()
-    print(json.dumps(publish(args.directory), indent=2))
+    from analysis_artifact import publish_artifact
+    print(json.dumps(publish(args.directory, artifact_publish=publish_artifact), indent=2))

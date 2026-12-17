@@ -54,9 +54,9 @@ it('keeps known zeros separate from absent directions and caches adjusted data w
  const cache=new AnalysisCorpus(ids,f.context);cache.apply(structuredClone(row));cache.apply(corpus.pack(keys[1],[]));expect(cache.interaction(cache.decode(keys[0]),cache.decode(keys[1]),'vs')).toEqual(a);
  corpus.apply(corpus.pack(keys[0],[{...pair,delta2:0}]));expect(corpus.interaction(corpus.decode(keys[0]),corpus.decode(keys[1]),'vs')).toMatchObject({value:0,directions:1});corpus.apply(corpus.pack(keys[0],[{...pair,games:undefined}]));expect(corpus.interaction(corpus.decode(keys[0]),corpus.decode(keys[1]),'vs')).toMatchObject({value:null,directions:0});corpus.apply(corpus.pack(keys[0],[]));expect(corpus.interaction(corpus.decode(keys[0]),corpus.decode(keys[1]),'vs')).toMatchObject({value:null,directions:0});
 });
-it('uses fixed [k/10,(k+1)/10) bins across zero and decimal boundaries without rounding scores',()=>{
- for(const x of [-1,-.9,-.7,-.3,-.1,0,.1,.3,.7,.9,1])expect(histogramIndex(x)).toBe(Math.round(x*10));
- expect(histogramIndex(.3-Number.EPSILON)).toBe(2);expect(histogramIndex(-.3-Number.EPSILON)).toBe(-4);expect(histogramIndex(-Number.MIN_VALUE)).toBe(-1);expect(histogramIndex(Number.MIN_VALUE)).toBe(0);
+it('uses fixed [k/40,(k+1)/40) bins across zero and decimal boundaries without rounding scores',()=>{
+ for(const x of [-1,-.9,-.7,-.3,-.1,-.075,-.05,-.025,0,.025,.05,.075,.1,.3,.7,.9,1])expect(histogramIndex(x)).toBe(Math.round(x*40));
+ expect(histogramIndex(.3-Number.EPSILON)).toBe(11);expect(histogramIndex(-.3-Number.EPSILON)).toBe(-13);expect(histogramIndex(-Number.MIN_VALUE)).toBe(-1);expect(histogramIndex(Number.MIN_VALUE)).toBe(0);
  const r=describeScores(Float64Array.from([-1,-1,-1,0,2]));expect(r.q10).toBe(-1);expect(r.median).toBe(-1);expect(r.q90).toBe(2);expect(r.mean).toBeCloseTo(-.2,12);expect(r.variance).toBeCloseTo(1.36,12);expect(r.favorable+r.neutral+r.unfavorable).toBe(1);
 });
 it('rejects malformed selections and corrupt cached rows',()=>{

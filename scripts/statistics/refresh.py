@@ -44,11 +44,22 @@ def validate_refresh(manifest, previous, now=None):
 def publish_refresh(directory, previous):
     manifest = verify(directory)[0]
     validate_refresh(manifest, previous)
-    result = publish(directory)
+    from analysis_artifact import publish_artifact
+    result = publish(directory, artifact_publish=publish_artifact)
     after = health()
     if not after or after['snapshotId'] != result['snapshotId'] or after['pairs'] != result['pairs'] or after['shards'] != result['shards']:
         raise RuntimeError('Post-publication health mismatch; inspect the pointer before retrying')
-    print(json.dumps({'publication':result, 'health':after, 'maintenanceAfter':maintain(dry_run=False)}))
+    maintenance_after = maintain(dry_run=False)
+    cleanup = None
+    if result.get('analysisArtifact', {}).get('status') == 'available':
+        try:
+            from artifact_storage import prune
+            cleanup = prune()
+        except Exception as error:
+            cleanup = dict(status='unavailable', reason=type(error).__name__)
+            print('::warning::Analysis artifact cleanup deferred.', flush=True)
+    print(json.dumps({'publication':result, 'health':after, 'maintenanceAfter':maintenance_after,
+                      'analysisArtifactCleanup':cleanup}))
     return result
 
 

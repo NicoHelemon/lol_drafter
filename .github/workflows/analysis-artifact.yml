@@ -1,0 +1,31 @@
+name: Backfill analysis artifact
+on:
+  workflow_dispatch:
+    inputs:
+      snapshot:
+        description: 'Published snapshot ID (blank = current); no collection or calibration changes'
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: statistics-refresh
+  cancel-in-progress: false
+jobs:
+  backfill:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m unittest discover -s tests/statistics -v
+      - name: Publish compact file for the requested immutable snapshot
+        run: |
+          python3 -u scripts/statistics/backfill_analysis.py --snapshot "$SNAPSHOT"
+        env:
+          SNAPSHOT: ${{ inputs.snapshot }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}

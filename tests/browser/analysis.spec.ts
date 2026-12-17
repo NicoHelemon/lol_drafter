@@ -1,10 +1,13 @@
 import {test,expect,type Page} from '@playwright/test';
+import {compactFixture} from '../fixtures/compact-artifact';
+import {AnalysisCorpus} from '../../src/analysis/model';
+import {champions} from '../../src/data/provider';
 import {analysisFixture,analysisSnapshot} from '../fixtures/analysis-state';
 async function backend(page:Page){
  // Trigger the UI change on the actual first sampling message, avoiding a race
  // against a transient progress label on fast machines.
  await page.addInitScript(()=>{const Base=Worker;window.Worker=class extends Base{constructor(...args:ConstructorParameters<typeof Base>){super(...args);this.addEventListener('message',event=>{const w=window as unknown as {samplingInterrupt?:string;interruptedAt?:number};if(w.samplingInterrupt&&event.data.type==='progress'&&event.data.phase==='simulating'){const label=w.samplingInterrupt;w.samplingInterrupt=undefined;w.interruptedAt=event.data.done;document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();}});}};});
- const server={sid:analysisSnapshot,shards:0,pointerReads:0,delay:0,fail:false,drop:false,gone:false};const now=Math.floor(Date.now()/1000),user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',is_anonymous:true,app_metadata:{provider:'anonymous',providers:['anonymous']},user_metadata:{},created_at:new Date().toISOString()};const b=(x:unknown)=>Buffer.from(JSON.stringify(x)).toString('base64url');
+ const server={sid:analysisSnapshot,shards:0,pointerReads:0,delay:0,fail:false,drop:false,gone:false,compact:'none',artifactRequests:0,compactDelay:0};const now=Math.floor(Date.now()/1000),user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',is_anonymous:true,app_metadata:{provider:'anonymous',providers:['anonymous']},user_metadata:{},created_at:new Date().toISOString()};const b=(x:unknown)=>Buffer.from(JSON.stringify(x)).toString('base64url');
  const session={access_token:`${b({alg:'HS256',typ:'JWT'})}.${b({sub:user.id,role:'authenticated',is_anonymous:true,exp:now+3600,iat:now})}.dGVzdA`,refresh_token:'test-refresh',expires_in:3600,expires_at:now+3600,token_type:'bearer',user};
  await page.context().route('http://127.0.0.1:54321/**',async route=>{
   const req=route.request(),url=new URL(req.url());if(req.method()==='OPTIONS')return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});
@@ -16,6 +19,12 @@ async function backend(page:Page){
   else if(path.endsWith('/statistics_calibrations'))value={model:analysisFixture().model};
   else if(path.endsWith('/statistics_role_catalogues'))value={catalogue:analysisFixture().catalogue};
   else if(path.endsWith('/statistics_shards')){server.shards++;if(server.fail)return route.fulfill({status:503,headers:{'access-control-allow-origin':'*'},body:'unavailable'});if(server.delay)await new Promise(r=>setTimeout(r,server.delay));const keys=url.searchParams.get('candidate_key')!.slice(4,-1).split(',');value=server.drop?[]:keys.map(key=>({candidate_key:key,pairs:analysisFixture().raw(key)}));}
+  else if(path.startsWith('/storage/v1/')){
+   server.artifactRequests++;if(server.compactDelay)await new Promise(r=>setTimeout(r,server.compactDelay));
+   const headers={'access-control-allow-origin':'*'};if(server.compact==='none')return route.fulfill({status:404,headers,body:'not found'});
+   const sid=path.split('/')[6],a=compactFixture(sid);if(path.endsWith('/manifest.json'))return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify(server.compact==='wrong'?{...a.descriptor,snapshotId:'f'.repeat(64)}:a.descriptor)});
+   if(server.compact==='missing')return route.fulfill({status:503,headers,body:'unavailable'});const bytes=Buffer.from(a.compressed);if(server.compact==='corrupt')bytes[bytes.length-5]^=1;try{return await route.fulfill({status:200,headers,contentType:'application/octet-stream',body:bytes});}catch{return;}
+  }
   else throw Error('Unexpected request from standalone analysis: '+path);
   try{await route.fulfill({status:200,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:JSON.stringify(value)});}catch{/* An invalidated load may already have aborted its request. */}
  });return server;
@@ -55,4 +64,23 @@ test('a failed download is an error, and refreshing during loading cannot publis
 test('a purged snapshot is not cached or scored as an empty corpus',async({page})=>{
  const server=await backend(page);await page.goto('/analysis');await example(page);server.drop=true;server.gone=true;await page.getByRole('button',{name:'Analyze composition',exact:true}).click();await expect(page.getByRole('alert')).toContainText('snapshot is no longer available');await expect(page.getByRole('region',{name:'Composition analysis results'})).toHaveCount(0);
  server.drop=false;server.gone=false;await analyze(page);await expect(page.locator('.analysis-metrics>div').first().locator('b')).toHaveText('-0.20');
+});
+
+test('compact path loads all roles once, supports exotic picks, and reuses memory and persistent cache',async({page})=>{
+ test.setTimeout(120000);const server=await backend(page);server.compact='good';await page.goto('/analysis');await example(page);await analyze(page);expect(server.shards).toBe(0);expect(server.artifactRequests).toBe(2);await diagnostics(page);await expect(page.locator('.analysis-diagnostics')).toContainText('compact-network');await expect(page.locator('.analysis-metrics>div').first().locator('b')).toHaveText('-0.20');
+ await page.getByRole('button',{name:'Choose Jungle ally',exact:true}).click();await page.getByRole('button',{name:'Filter Jungle',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Renata');await page.getByRole('button',{name:'Renata Glasc',exact:true}).click();await analyze(page);await diagnostics(page);await expect(page.locator('.analysis-diagnostics')).toContainText('compact-memory');expect(server.artifactRequests).toBe(2);expect(server.shards).toBe(0);
+ await page.reload();await example(page);await analyze(page);await diagnostics(page);await expect(page.locator('.analysis-diagnostics')).toContainText('compact-cache');expect(server.artifactRequests).toBe(2);expect(server.shards).toBe(0);await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/compact-mobile.png',fullPage:true});
+ // Corruption of a persistent artifact triggers a fresh validated download.
+ await page.evaluate(()=>new Promise<void>((resolve,reject)=>{const req=indexedDB.open('draftroom-analysis-v1',1);req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction('rows','readwrite'),store=tx.objectStore('rows'),get=store.getAll();get.onsuccess=()=>{for(const row of get.result){if(row.compressed){new Uint8Array(row.compressed)[20]^=1;store.put(row);}}};tx.oncomplete=()=>{db.close();resolve();};};}));await page.reload();await example(page);await analyze(page);expect(server.artifactRequests).toBe(4);expect(server.shards).toBe(0);
+});
+for(const mode of ['corrupt','wrong','missing'])test('compact '+mode+' falls back to raw rows without changing the result',async({page})=>{
+ const server=await backend(page);server.compact=mode;await page.goto('/analysis');await example(page);await analyze(page);expect(server.shards).toBeGreaterThan(0);await expect(page.locator('.analysis-metrics>div').first().locator('b')).toHaveText('-0.20');await diagnostics(page);await expect(page.locator('.analysis-diagnostics')).toContainText('Data path: raw');await expect(page.locator('.analysis-diagnostics')).toContainText('Fallback:');
+});
+test('canceling a compact download cannot restore an obsolete result',async({page})=>{
+ const server=await backend(page);server.compact='good';server.compactDelay=700;await page.goto('/analysis');await example(page);await page.getByRole('button',{name:'Analyze composition',exact:true}).click();await expect.poll(()=>server.artifactRequests).toBeGreaterThan(0);await page.getByRole('button',{name:'Clear Mid ally',exact:true}).click();await page.waitForTimeout(1000);await expect(page.getByRole('region',{name:'Composition analysis results'})).toHaveCount(0);expect(server.shards).toBe(0);
+});
+test('existing v1 row caches are preserved and used without an unnecessary compact download',async({page})=>{
+ const server=await backend(page);await page.goto('/analysis');await example(page);const f=analysisFixture(),c=new AnalysisCorpus(champions.map(c=>c.id),f);const rows=c.keys({picks:[],bans:[],seed:0}).concat(f.allies).filter((k,i,a)=>a.indexOf(k)===i).map(key=>{const p=c.pack(key,f.raw(key));return {...p,with:[...p.with],vs:[...p.vs],withKnown:[...p.withKnown],vsKnown:[...p.vsKnown]};});
+ await page.evaluate(({rows,snapshot})=>new Promise<void>((resolve,reject)=>{const req=indexedDB.open('draftroom-analysis-v1',1);req.onupgradeneeded=()=>{const db=req.result;db.createObjectStore('rows',{keyPath:'id'}).createIndex('snapshot','snapshot');db.createObjectStore('snapshots',{keyPath:'id'});};req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction(['rows','snapshots'],'readwrite');for(const row of rows)tx.objectStore('rows').put({...row,id:snapshot+'/'+row.key,snapshot,with:Float64Array.from(row.with),vs:Float64Array.from(row.vs),withKnown:Uint8Array.from(row.withKnown),vsKnown:Uint8Array.from(row.vsKnown)});tx.objectStore('snapshots').put({id:snapshot,touched:Date.now()});tx.oncomplete=()=>{db.close();resolve();};};}),{rows,snapshot:analysisSnapshot});
+ await analyze(page);expect(server.artifactRequests).toBe(0);expect(server.shards).toBe(0);await diagnostics(page);await expect(page.locator('.analysis-diagnostics')).toContainText('from browser cache');
 });

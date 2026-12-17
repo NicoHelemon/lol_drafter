@@ -1,10 +1,12 @@
 import {ANALYSIS_SAMPLES,SamplingLimitError,type Coverage,type PreparedAnalysis} from './model';
+export const HISTOGRAM_DENOMINATOR=40;
+export const HISTOGRAM_WIDTH=1/HISTOGRAM_DENOMINATOR;
 export interface HistogramBin {index:number;count:number;zero:number;mass:number}
 export function histogramIndex(value:number){
  if(!Number.isFinite(value))throw Error('Non-finite analysis score');
- let index=Math.floor(value*10);
+ let index=Math.floor(value*HISTOGRAM_DENOMINATOR);
  // Compare to the actual decimal boundaries, without rounding scores or using an epsilon.
- while(value<index/10)index--;while(value>=(index+1)/10)index++;
+ while(value<index/HISTOGRAM_DENOMINATOR)index--;while(value>=(index+1)/HISTOGRAM_DENOMINATOR)index++;
  return index;
 }
 export function describeScores(scores:Float64Array){
