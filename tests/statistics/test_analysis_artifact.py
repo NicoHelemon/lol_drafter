@@ -98,10 +98,10 @@ class BackfillTests(unittest.TestCase):
             def execute(q):
                 queries.append(q)
                 if 'select snapshot_id' in q:return [{'snapshot_id':m['metadata']['snapshotId']}]
-                if 'select metadata' in q:return [{'metadata':m['metadata']}]
+                if 'select metadata' in q:return [{'metadata_json':encoded(m['metadata']).decode()}]
                 if 'select model' in q:return [{'model':MODEL}]
                 if 'select catalogue' in q:return [{'catalogue':data['roleCatalogue']}]
-                if 'select candidate_key,pairs' in q:return [dict(candidate_key=k,pairs=v) for k,v in groups.items()]
+                if 'select candidate_key,pairs' in q:return [dict(candidate_key=k,pairs_json=encoded(v).decode()) for k,v in groups.items()]
                 if 'select candidate_key' in q:return [dict(candidate_key=k) for k in sorted(groups)]
                 self.fail(q)
             def upload(directory,manifest,loaded,model):
