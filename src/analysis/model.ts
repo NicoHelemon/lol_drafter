@@ -31,7 +31,7 @@ export class AnalysisCorpus {
   const rowIndex=this.decode(key),row:PackedRow={key,signature:this.signature,with:new Float64Array(this.width),vs:new Float64Array(this.width),withKnown:new Uint8Array(this.width),vsKnown:new Uint8Array(this.width)};
   const seen={with:new Set<number>(),vs:new Set<number>()};
   for(const p of pairs){
-   if(!p||!['with','vs'].includes(p.relation)||`${p.candidateChampionId}:${p.candidateRole}`!==key||p.candidateChampionId===p.otherChampionId||p.relation==='with'&&p.candidateRole===p.otherRole||!Number.isInteger(p.games)||p.games!<0||p.delta2!==null&&(typeof p.delta2!=='number'||!Number.isFinite(p.delta2)||Math.abs(p.delta2)>100))throw Error('Invalid analysis interaction data');
+   if(!p||!['with','vs'].includes(p.relation)||`${p.candidateChampionId}:${p.candidateRole}`!==key||p.candidateChampionId===p.otherChampionId||p.relation==='with'&&p.candidateRole===p.otherRole||p.games!==undefined&&(!Number.isInteger(p.games)||p.games<0)||p.delta2!==null&&(typeof p.delta2!=='number'||!Number.isFinite(p.delta2)||Math.abs(p.delta2)>100))throw Error('Invalid analysis interaction data');
    const other=this.keyIndex(p.otherChampionId,p.otherRole);if(seen[p.relation].has(other))throw Error('Duplicate analysis interaction');seen[p.relation].add(other);
    const value=adjustedDelta(p,this.context.model);if(value!==null){row[p.relation][other]=value;row[p.relation==='with'?'withKnown':'vsKnown'][other]=1;}
   }
