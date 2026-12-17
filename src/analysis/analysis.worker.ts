@@ -1,6 +1,7 @@
 import {champions} from '../data/provider';
 import {AnalysisCorpus,NoLegalTeamsError,SamplingLimitError,prepareAnalysis,validateAnalysisInput,type RawShard} from './model';
 import {Simulation} from './simulation';
+import {ExactAnalysis,combinationBound,EXACT_MAX_COMBINATIONS} from './exact';
 import {ARTIFACT_BUCKET,validateDescriptor,decodeArtifact,canonical} from './compact';
 import {AnalysisRowCache} from './cache';
 import type {AnalysisWorkerMessage,AnalysisWorkerRequest,LoadingDiagnostics} from './protocol';
@@ -56,8 +57,8 @@ async function run(job:Extract<AnalysisWorkerRequest,{type:'run'}>,signal:AbortS
   }
   await Promise.all([readBatches(),readBatches()]);check();loading.persistentCache=cache.available;
   const loaded=performance.now();send({type:'progress',id:job.id,phase:'preparing',done:0,total:1});await tick();check();const prepared=prepareAnalysis(data,job.input),ready=performance.now();
-  const simulation=new Simulation(prepared,job.input.seed);while(!simulation.done){check();simulation.step();send({type:'progress',id:job.id,phase:'simulating',done:simulation.accepted,total:simulation.N});await tick();}
+  const simulation=combinationBound(prepared)<=EXACT_MAX_COMBINATIONS?new ExactAnalysis(prepared,job.input.seed):new Simulation(prepared,job.input.seed);while(!simulation.done){check();simulation.step();send({type:'progress',id:job.id,phase:'simulating',done:simulation.accepted,total:simulation instanceof ExactAnalysis?simulation.limit:simulation.N});await tick();}
   check();const sampled=performance.now(),result=simulation.finish(),finished=performance.now();check();
-  send({type:'result',id:job.id,result,loading,timings:{loadingMs:loaded-start,preparationMs:ready-loaded,simulationMs:sampled-ready,statisticsMs:finished-sampled,totalMs:finished-start}},[result.teams.buffer,result.scores.buffer]);
+  send({type:'result',id:job.id,result,loading,timings:{loadingMs:loaded-start,preparationMs:ready-loaded,simulationMs:sampled-ready,statisticsMs:finished-sampled,totalMs:finished-start}},[result.teams.buffer,result.scores.buffer,...(result.weights?[result.weights.buffer]:[])]);
  }catch(error){if(signal.aborted||active!==job.id)return;controller?.abort();const message=error instanceof Error?error.message:'Analysis could not be completed. Retry.';scope.postMessage({type:'error',id:job.id,message,kind:error instanceof NoLegalTeamsError?'population':error instanceof SamplingLimitError?'sampling':'data'});}
 }

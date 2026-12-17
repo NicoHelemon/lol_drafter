@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {compactFixture} from '../fixtures/compact-artifact';
+import {ROLES,type ScoutPlayer,type ScoutTeam} from '../../src/domain/types';
 import {AnalysisCorpus} from '../../src/analysis/model';
 import {champions} from '../../src/data/provider';
 import {analysisFixture,analysisSnapshot} from '../fixtures/analysis-state';
@@ -7,13 +8,15 @@ async function backend(page:Page){
  // Trigger the UI change on the actual first sampling message, avoiding a race
  // against a transient progress label on fast machines.
  await page.addInitScript(()=>{const Base=Worker;window.Worker=class extends Base{constructor(...args:ConstructorParameters<typeof Base>){super(...args);this.addEventListener('message',event=>{const w=window as unknown as {samplingInterrupt?:string;interruptedAt?:number};if(w.samplingInterrupt&&event.data.type==='progress'&&event.data.phase==='simulating'){const label=w.samplingInterrupt;w.samplingInterrupt=undefined;w.interruptedAt=event.data.done;document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();}});}};});
- const server={sid:analysisSnapshot,shards:0,pointerReads:0,delay:0,fail:false,drop:false,gone:false,compact:'none',artifactRequests:0,compactDelay:0};const now=Math.floor(Date.now()/1000),user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',is_anonymous:true,app_metadata:{provider:'anonymous',providers:['anonymous']},user_metadata:{},created_at:new Date().toISOString()};const b=(x:unknown)=>Buffer.from(JSON.stringify(x)).toString('base64url');
+ const server={sid:analysisSnapshot,shards:0,pointerReads:0,delay:0,fail:false,drop:false,gone:false,compact:'none',artifactRequests:0,compactDelay:0,players:[] as ScoutPlayer[],teams:[] as ScoutTeam[]};const now=Math.floor(Date.now()/1000),user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',is_anonymous:true,app_metadata:{provider:'anonymous',providers:['anonymous']},user_metadata:{},created_at:new Date().toISOString()};const b=(x:unknown)=>Buffer.from(JSON.stringify(x)).toString('base64url');
  const session={access_token:`${b({alg:'HS256',typ:'JWT'})}.${b({sub:user.id,role:'authenticated',is_anonymous:true,exp:now+3600,iat:now})}.dGVzdA`,refresh_token:'test-refresh',expires_in:3600,expires_at:now+3600,token_type:'bearer',user};
  await page.context().route('http://127.0.0.1:54321/**',async route=>{
   const req=route.request(),url=new URL(req.url());if(req.method()==='OPTIONS')return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});
   const path=url.pathname;let value:unknown;
   if(path==='/auth/v1/signup'||path==='/auth/v1/token')value=session;
   else if(path==='/auth/v1/user')value=user;
+  else if(path.endsWith('/scout_players'))value=server.players;
+  else if(path.endsWith('/scout_teams'))value=server.teams;
   else if(path.endsWith('/statistics_current')){server.pointerReads++;value={snapshot_id:server.sid};}
   else if(path.endsWith('/statistics_snapshots')){const sid=url.searchParams.get('id')!.slice(3);value=url.searchParams.get('select')==='id'?(server.gone?[]:[{id:sid}]):{metadata:analysisFixture(sid).metadata};}
   else if(path.endsWith('/statistics_calibrations'))value={model:analysisFixture().model};
@@ -35,7 +38,7 @@ async function diagnostics(page:Page){const d=page.locator('.analysis-diagnostic
 
 test('standalone analysis samples the weighted legal distribution, draws a histogram and reuses memory/disk data',async({page})=>{
  test.setTimeout(120000);const server=await backend(page);await page.addInitScript(()=>localStorage.setItem('draftroom-current','existing-room-kept'));await page.goto('/analysis');await example(page);await analyze(page);
- const results=page.getByRole('region',{name:'Composition analysis results',exact:true});await expect(results).toContainText('100,000 scenarios');await expect(results).toContainText('not a win probability');await expect(results.getByRole('img',{name:/Distribution of draft advantage/})).toBeVisible();expect(await results.locator('[data-bin]').count()).toBeGreaterThan(1);
+ const results=page.getByRole('region',{name:'Composition analysis results',exact:true});await expect(results).toContainText('Exact distribution · 3 legal compositions');await expect(results).toContainText('not a win probability');await expect(results.getByRole('img',{name:/Distribution of draft advantage/})).toBeVisible();expect(await results.locator('[data-bin]').count()).toBeGreaterThan(1);
  const mean=Number(await results.locator('.analysis-metrics>div').first().locator('b').innerText());expect(mean).toBeCloseTo(-.2,1);await expect(results).toContainText('97.8%');const cold=server.shards;expect(cold).toBeGreaterThan(0);await diagnostics(page);await expect(results).toContainText('1.000');
  await page.screenshot({path:'test-results/analysis-desktop.png',fullPage:true});await page.getByText('Simulation settings',{exact:true}).click();await page.getByLabel('Simulation seed',{exact:true}).fill('143');await expect(results).toHaveCount(0);await analyze(page);expect(server.shards).toBe(cold);await diagnostics(page);await expect(page.locator('.analysis-diagnostics')).toContainText('0 downloaded');
  await page.reload();await example(page);await analyze(page);expect(server.shards).toBe(cold);await diagnostics(page);await expect(page.locator('.analysis-diagnostics')).toContainText('from browser cache');
@@ -83,4 +86,20 @@ test('existing v1 row caches are preserved and used without an unnecessary compa
  const server=await backend(page);await page.goto('/analysis');await example(page);const f=analysisFixture(),c=new AnalysisCorpus(champions.map(c=>c.id),f);const rows=c.keys({picks:[],bans:[],seed:0}).concat(f.allies).filter((k,i,a)=>a.indexOf(k)===i).map(key=>{const p=c.pack(key,f.raw(key));return {...p,with:[...p.with],vs:[...p.vs],withKnown:[...p.withKnown],vsKnown:[...p.vsKnown]};});
  await page.evaluate(({rows,snapshot})=>new Promise<void>((resolve,reject)=>{const req=indexedDB.open('draftroom-analysis-v1',1);req.onupgradeneeded=()=>{const db=req.result;db.createObjectStore('rows',{keyPath:'id'}).createIndex('snapshot','snapshot');db.createObjectStore('snapshots',{keyPath:'id'});};req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction(['rows','snapshots'],'readwrite');for(const row of rows)tx.objectStore('rows').put({...row,id:snapshot+'/'+row.key,snapshot,with:Float64Array.from(row.with),vs:Float64Array.from(row.vs),withKnown:Uint8Array.from(row.withKnown),vsKnown:Uint8Array.from(row.vsKnown)});tx.objectStore('snapshots').put({id:snapshot,touched:Date.now()});tx.oncomplete=()=>{db.close();resolve();};};}),{rows,snapshot:analysisSnapshot});
  await analyze(page);expect(server.artifactRequests).toBe(0);expect(server.shards).toBe(0);await diagnostics(page);await expect(page.locator('.analysis-diagnostics')).toContainText('from browser cache');
+});
+
+test('imports complete teams locally, edits uniform enemy pools and reports exact results without saving profiles',async({page})=>{
+ const server=await backend(page);server.compact='good';
+ const pools=[['122','164'],['122','56'],['84'],['51'],['267']];
+ server.players=ROLES.map((r,i)=>({id:'scout-'+i,name:'Scout '+r,main_role:r,rank:null,version:1,role_pools:{Top:[],Jungle:[],Mid:[],ADC:[],Support:[],[r]:pools[i]}}));
+ server.players[0].role_pools.Mid=['13'];
+ server.teams=[{id:'team',name:'Scouted team',version:1,roster:Object.fromEntries(ROLES.map((r,i)=>[r,'scout-'+i])) as ScoutTeam['roster']}];
+ await page.goto('/analysis');await example(page);await page.getByRole('button',{name:'Import enemy team',exact:true}).click();await page.getByLabel('Search scouting library').fill('Scouted');await page.getByRole('button',{name:'Scouted team Five players'}).click();
+ await expect(page.getByRole('combobox',{name:'Top enemy population'})).toHaveValue('pool');await analyze(page);await expect(page.getByRole('region',{name:'Composition analysis results'})).toContainText('Exact distribution · 3 legal compositions');await expect(page.locator('.analysis-metrics>div').first().locator('b')).toHaveText('+0.33');await expect(page.getByText('Worst 10% average',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Remove Darius from enemy Top pool'}).click();await expect(page.getByRole('region',{name:'Composition analysis results'})).toHaveCount(0);await analyze(page);await expect(page.locator('.analysis-metrics>div').first().locator('b')).toHaveText('+1.00');expect(server.players[0].role_pools.Top).toEqual(['122','164']);
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/analysis-scouting-mobile.png',fullPage:true});
+});
+test('supports partial scouting, fixed exotic enemies, and explicit empty pools without silent fallback',async({page})=>{
+ const server=await backend(page);server.compact='good';await page.goto('/analysis');await example(page);await page.getByRole('combobox',{name:'Jungle enemy population'}).selectOption('fixed');await expect(page.getByRole('button',{name:'Analyze composition',exact:true})).toBeDisabled();await page.getByRole('button',{name:'Choose Jungle enemy',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Renata');await page.getByRole('button',{name:'Renata Glasc',exact:true}).click();await analyze(page);await expect(page.getByRole('region',{name:'Composition analysis results'})).toContainText('Exact distribution · 2 legal compositions');await diagnostics(page);await expect(page.locator('.analysis-diagnostics')).toContainText('Fixed champion');await expect(page.locator('.analysis-diagnostics')).toContainText('0 downloaded');
+ await page.getByRole('combobox',{name:'Top enemy population'}).selectOption('pool');await page.getByRole('button',{name:'Analyze composition',exact:true}).click();await expect(page.getByRole('alert')).toContainText('No legal enemy team');await expect(page.getByRole('region',{name:'Composition analysis results'})).toHaveCount(0);await page.getByRole('combobox',{name:'Top enemy population'}).selectOption('general');await analyze(page);
 });

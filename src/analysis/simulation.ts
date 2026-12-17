@@ -1,7 +1,7 @@
 import {ANALYSIS_SAMPLES,SamplingLimitError,type Coverage,type PreparedAnalysis} from './model';
 export const HISTOGRAM_DENOMINATOR=40;
 export const HISTOGRAM_WIDTH=1/HISTOGRAM_DENOMINATOR;
-export interface HistogramBin {index:number;count:number;zero:number;mass:number}
+export interface HistogramBin {index:number;count:number;zero:number;mass:number;zeroMass?:number}
 export function histogramIndex(value:number){
  if(!Number.isFinite(value))throw Error('Non-finite analysis score');
  let index=Math.floor(value*HISTOGRAM_DENOMINATOR);
@@ -14,10 +14,12 @@ export function describeScores(scores:Float64Array){
  let mean=0,m2=0,positive=0,zero=0;const bins=new Map<number,HistogramBin>();
  for(let i=0;i<scores.length;i++){const x=scores[i],d=x-mean;mean+=d/(i+1);m2+=d*(x-mean);if(x>0)positive++;else if(x===0)zero++;const k=histogramIndex(x),bin=bins.get(k)??{index:k,count:0,zero:0,mass:0};bin.count++;if(x===0)bin.zero++;bins.set(k,bin);}
  const sorted=scores.slice().sort(),q=(p:number)=>sorted[Math.max(0,Math.ceil(p*sorted.length)-1)],variance=Math.max(0,m2/scores.length);
- return {mean,variance,standardDeviation:Math.sqrt(variance),q10:q(.1),median:q(.5),q90:q(.9),favorable:positive/scores.length,neutral:zero/scores.length,unfavorable:(scores.length-positive-zero)/scores.length,histogram:[...bins.values()].sort((a,b)=>a.index-b.index).map(b=>({...b,mass:b.count/scores.length}))};
+ let tail=0,remaining=scores.length*.1;for(const score of sorted){const part=Math.min(1,remaining);tail+=part*score;remaining-=part;if(remaining<=0)break;}const worst10Average=tail/(scores.length*.1);
+ return {worst10Average,mean,variance,standardDeviation:Math.sqrt(variance),q10:q(.1),median:q(.5),q90:q(.9),favorable:positive/scores.length,neutral:zero/scores.length,unfavorable:(scores.length-positive-zero)/scores.length,histogram:[...bins.values()].sort((a,b)=>a.index-b.index).map(b=>({...b,mass:b.count/scores.length}))};
 }
 function coverage(counts:ArrayLike<number>,total:number):Coverage{return {missing:counts[0]/total,one:counts[1]/total,two:counts[2]/total,knownFraction:(counts[1]+counts[2])/(counts[0]+counts[1]+counts[2]),total:(counts[0]+counts[1]+counts[2])/total};}
 export interface SimulationResult extends ReturnType<typeof describeScores> {
+ method:'monte-carlo'|'exact';weights?:Float64Array;
  N:number;seed:number;attempts:number;rejects:number;acceptance:number;
  championIds:string[];teams:Uint16Array;scores:Float64Array;
  contributions:{allies:number;matchups:number;enemies:number;sum:number};
@@ -58,7 +60,7 @@ export class Simulation {
   if(!this.done)throw Error('The sample is incomplete');
   const stats=describeScores(this.scores),allies=this.prepared.ally*2/45,matchups=this.crossSum/this.N*2/45,enemies=this.enemySum/this.N*2/45;
   const overall=new Float64Array(3);for(let d=0;d<3;d++)overall[d]=this.counts.allies[d]+this.counts.matchups[d]+this.counts.enemies[d];
-  return {...stats,N:this.N,seed:this.seed,attempts:this.attempts,rejects:this.attempts-this.N,acceptance:this.N/this.attempts,championIds:this.prepared.ids,teams:this.teams,scores:this.scores,
+  return {...stats,method:'monte-carlo',N:this.N,seed:this.seed,attempts:this.attempts,rejects:this.attempts-this.N,acceptance:this.N/this.attempts,championIds:this.prepared.ids,teams:this.teams,scores:this.scores,
    contributions:{allies,matchups,enemies,sum:allies+matchups+enemies},coverage:{allies:coverage(this.counts.allies,this.N),matchups:coverage(this.counts.matchups,this.N),enemies:coverage(this.counts.enemies,this.N),overall:coverage(overall,this.N)},population:this.prepared.population};
  }
 }

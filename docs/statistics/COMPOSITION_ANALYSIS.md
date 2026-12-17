@@ -2,13 +2,13 @@
 
 The current compact loading path and 0.025-bin implementation are documented in [COMPACT_ANALYSIS.md](COMPACT_ANALYSIS.md). The 1A measurements below are historical baselines.
 
-Entry: **Analyze composition**, the third home card, or `/analysis`. Choose one ally per role, optionally add up to ten bans, then click **Analyze composition**. **Use example composition** fills a complete team. The page does not read, modify or join a room, and does not use player profiles. `?snapshot=<64-character id>` pins a retained snapshot; otherwise the page reads the current published snapshot on entry or explicit refresh.
+Entry: **Analyze composition**, the third home card, or `/analysis`. Choose one ally per role, optionally add up to ten bans, then click **Analyze composition**. **Use example composition** fills a complete team. The page does not read, modify or join a room, and uses saved player profiles only to import local candidate pools. See [stage 2A](SCOUTING_ANALYSIS.md) for mixed enemy populations and exact small-space evaluation. `?snapshot=<64-character id>` pins a retained snapshot; otherwise the page reads the current published snapshot on entry or explicit refresh.
 
 ## Statistical contract
 
-- Enemy eligibility: at least 5,000 games **on that role**, without a role-share or pickrate filter. Allies can be any champion–role, including exotic picks.
+- General-population enemy eligibility: at least 5,000 games **on that role**, without a role-share or pickrate filter. Allies can be any champion–role, including exotic picks.
 - Remove allies and bans from every enemy role. Draw the five roles independently, weighted by role games. Reject the entire draw if a champion repeats; retain repeated legal teams. A matching preflight distinguishes impossible role assignments from inefficient rejection sampling.
-- Keep 100,000 accepted scenarios with a deterministic unsigned 32-bit seed. The seed is reproducible for identical inputs and snapshot; ordering is numeric champion ID and fixed role order.
+- For large enemy spaces, keep 100,000 accepted scenarios with a deterministic unsigned 32-bit seed. The seed is reproducible for identical inputs and snapshot; ordering is numeric champion ID and fixed role order.
 - Reuse the production direction adjustment and consolidation. Apply shrinkage once to each original Delta 2, then consolidate; missing directions contribute zero. An unobserved interaction remains explicitly unknown, while a known zero retains its direction count.
 - For complete teams, the existing advantage is `D = (2/45) × (sum 10 ally synergies + sum 25 ally→enemy matchups − sum 10 enemy synergies)`. There is no new calibration or attenuation.
 - Use raw scores for moments, signs and histogram membership. Variance is the empirical population variance. Quantiles are the smallest observed value reaching the requested cumulative probability (`ceil(p × N) − 1`). Histogram bins are `[k/40, (k+1)/40)` (0.025 point); exact zeros have a separate overlay.
