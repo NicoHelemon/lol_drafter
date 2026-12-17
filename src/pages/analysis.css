@@ -32,3 +32,22 @@
 @media(max-width:1100px){.analysis-team-editor .seat-top{grid-template-columns:1fr;grid-template-rows:27px 23px;min-height:54px}.analysis-role-grid{gap:10px}.analysis-team-editor .analysis-role{padding:12px}}
 @media(max-width:950px){.analysis-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.analysis-role-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.analysis-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.analysis-role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analysis-team-editor .analysis-role{padding:10px}.analysis-team-editor .seat-top .scout-import-button{font-size:9px}.analysis-team-editor .setup-team-title{gap:9px}.analysis-team-editor .identity-details>small{font-size:9px;overflow:hidden;text-overflow:ellipsis}.analysis-candidates .draft-champion-tile,.analysis-candidates .add-champion{width:52px;height:52px}}
+
+.analysis-search-size{font-size:12px;color:var(--muted);line-height:1.6;margin-top:14px}
+.recommendation-controls{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-top:18px}
+.recommendation-controls label{display:flex;flex-direction:column;gap:6px;font-size:11px;color:var(--muted);max-width:100%}
+.recommendation-controls select{font-size:12px;width:100%;max-width:100%}
+.recommendation-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+.recommendation-table td,.recommendation-table th{border-bottom:1px solid var(--line);padding:12px 9px;text-align:right;font-variant-numeric:tabular-nums}
+.recommendation-table th{font-size:10px;color:var(--muted);white-space:normal;min-width:65px}
+.recommendation-table th:nth-child(2),.recommendation-table td:nth-child(2){text-align:left}
+.recommendation-picks{display:flex;gap:7px;align-items:flex-start}
+.recommendation-picks>span{width:46px;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.recommendation-picks .portrait{width:40px;height:40px}
+.recommendation-picks small{width:100%;text-align:center;overflow:hidden;text-overflow:ellipsis;font-size:9px}
+.recommendation-actions{display:flex;gap:7px;flex-direction:column}
+.composition-recommendations>.small-button{margin:16px 0}
+.composition-recommendations .analysis-diagnostics{margin-top:16px}
+.analysis-return-results{margin-top:24px}
+.analysis-detail-picks{margin-top:20px}
+@media(max-width:600px){.recommendation-controls{align-items:stretch;flex-direction:column}.recommendation-controls label{width:100%}.recommendation-table td{padding:10px 6px}}

@@ -1,0 +1,547 @@
+{
+  "snapshot": "b293f5acadc2129e9b5696ec5690aa9f41ad8e9c01b431d853c36b8c9902b773",
+  "chromium": "156.0.8078.79",
+  "benchmarks": [
+    {
+      "n": 3,
+      "kind": "general",
+      "seed": 20261217,
+      "ms": 3303.7999999970198,
+      "explored": 243,
+      "feasible": 243,
+      "exact": false,
+      "finalists": 67,
+      "stages": [
+        {
+          "phase": "generation",
+          "candidates": 243,
+          "scenarios": 0,
+          "ms": 15.299999997019768
+        },
+        {
+          "phase": "exploring",
+          "candidates": 243,
+          "scenarios": 5000,
+          "ms": 123.29999999701977
+        },
+        {
+          "phase": "refining",
+          "candidates": 243,
+          "scenarios": 5000,
+          "ms": 698.6000000014901
+        },
+        {
+          "phase": "finalizing",
+          "candidates": 67,
+          "scenarios": 100000,
+          "ms": 2450.89999999851
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "kind": "general",
+      "seed": 20261217,
+      "ms": 3849.9000000059605,
+      "explored": 3000,
+      "feasible": 3000,
+      "exact": false,
+      "finalists": 78,
+      "stages": [
+        {
+          "phase": "generation",
+          "candidates": 3000,
+          "scenarios": 0,
+          "ms": 36
+        },
+        {
+          "phase": "exploring",
+          "candidates": 3000,
+          "scenarios": 5000,
+          "ms": 650.8000000044703
+        },
+        {
+          "phase": "refining",
+          "candidates": 530,
+          "scenarios": 5000,
+          "ms": 660
+        },
+        {
+          "phase": "finalizing",
+          "candidates": 78,
+          "scenarios": 100000,
+          "ms": 2488.7999999970198
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "kind": "general",
+      "seed": 42,
+      "ms": 3619.89999999851,
+      "explored": 3000,
+      "feasible": 3000,
+      "exact": false,
+      "finalists": 77,
+      "stages": [
+        {
+          "phase": "generation",
+          "candidates": 3000,
+          "scenarios": 0,
+          "ms": 15.5
+        },
+        {
+          "phase": "exploring",
+          "candidates": 3000,
+          "scenarios": 5000,
+          "ms": 548.8999999985099
+        },
+        {
+          "phase": "refining",
+          "candidates": 530,
+          "scenarios": 5000,
+          "ms": 688.7000000029802
+        },
+        {
+          "phase": "finalizing",
+          "candidates": 77,
+          "scenarios": 100000,
+          "ms": 2334.5999999940395
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "kind": "general",
+      "seed": 71232,
+      "ms": 3815.89999999851,
+      "explored": 3000,
+      "feasible": 3000,
+      "exact": false,
+      "finalists": 79,
+      "stages": [
+        {
+          "phase": "generation",
+          "candidates": 3000,
+          "scenarios": 0,
+          "ms": 23
+        },
+        {
+          "phase": "exploring",
+          "candidates": 3000,
+          "scenarios": 5000,
+          "ms": 545.1999999955297
+        },
+        {
+          "phase": "refining",
+          "candidates": 531,
+          "scenarios": 5000,
+          "ms": 702.2000000029802
+        },
+        {
+          "phase": "finalizing",
+          "candidates": 79,
+          "scenarios": 100000,
+          "ms": 2528.5
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "kind": "general",
+      "seed": 20261217,
+      "ms": 4341.29999999702,
+      "explored": 31744,
+      "feasible": 31744,
+      "exact": false,
+      "finalists": 77,
+      "stages": [
+        {
+          "phase": "generation",
+          "candidates": 31744,
+          "scenarios": 0,
+          "ms": 162
+        },
+        {
+          "phase": "exploring",
+          "candidates": 31744,
+          "scenarios": 1000,
+          "ms": 1009.8000000044703
+        },
+        {
+          "phase": "refining",
+          "candidates": 528,
+          "scenarios": 5000,
+          "ms": 573.6000000014901
+        },
+        {
+          "phase": "finalizing",
+          "candidates": 77,
+          "scenarios": 100000,
+          "ms": 2555.2999999970198
+        }
+      ]
+    },
+    {
+      "n": 10,
+      "kind": "general",
+      "seed": 20261217,
+      "ms": 7297.79999999702,
+      "explored": 98000,
+      "feasible": 98000,
+      "exact": false,
+      "finalists": 80,
+      "stages": [
+        {
+          "phase": "generation",
+          "candidates": 98000,
+          "scenarios": 0,
+          "ms": 478.3999999985099
+        },
+        {
+          "phase": "exploring",
+          "candidates": 98000,
+          "scenarios": 1000,
+          "ms": 3154.60000000149
+        },
+        {
+          "phase": "refining",
+          "candidates": 524,
+          "scenarios": 5000,
+          "ms": 712.1999999955297
+        },
+        {
+          "phase": "finalizing",
+          "candidates": 80,
+          "scenarios": 100000,
+          "ms": 2819.8000000044703
+        }
+      ]
+    },
+    {
+      "n": 12,
+      "kind": "general",
+      "seed": 20261217,
+      "ms": 12532,
+      "explored": 245376,
+      "feasible": 245376,
+      "exact": false,
+      "finalists": 78,
+      "stages": [
+        {
+          "phase": "generation",
+          "candidates": 245376,
+          "scenarios": 0,
+          "ms": 1234.3999999985099
+        },
+        {
+          "phase": "exploring",
+          "candidates": 245376,
+          "scenarios": 1000,
+          "ms": 7172
+        },
+        {
+          "phase": "refining",
+          "candidates": 529,
+          "scenarios": 5000,
+          "ms": 728.0999999940395
+        },
+        {
+          "phase": "finalizing",
+          "candidates": 78,
+          "scenarios": 100000,
+          "ms": 3113.6999999955297
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "kind": "scout",
+      "seed": 20261217,
+      "ms": 171.5,
+      "explored": 3000,
+      "feasible": 3000,
+      "exact": true,
+      "finalists": 77,
+      "stages": [
+        {
+          "phase": "generation",
+          "candidates": 3000,
+          "scenarios": 0,
+          "ms": 26.69999999552965
+        },
+        {
+          "phase": "exploring",
+          "candidates": 3000,
+          "scenarios": 189,
+          "ms": 78.29999999701977
+        },
+        {
+          "phase": "finalizing",
+          "candidates": 77,
+          "scenarios": 189,
+          "ms": 38.29999999701977
+        }
+      ]
+    },
+    {
+      "n": 10,
+      "kind": "scout",
+      "seed": 20261217,
+      "ms": 1664.7999999970198,
+      "explored": 98000,
+      "feasible": 98000,
+      "exact": true,
+      "finalists": 80,
+      "stages": [
+        {
+          "phase": "generation",
+          "candidates": 98000,
+          "scenarios": 0,
+          "ms": 723
+        },
+        {
+          "phase": "exploring",
+          "candidates": 98000,
+          "scenarios": 189,
+          "ms": 822.8000000044703
+        },
+        {
+          "phase": "finalizing",
+          "candidates": 80,
+          "scenarios": 189,
+          "ms": 42.100000001490116
+        }
+      ]
+    },
+    {
+      "n": 12,
+      "kind": "scout",
+      "seed": 20261217,
+      "ms": 3897.7000000029802,
+      "explored": 245376,
+      "feasible": 245232,
+      "exact": true,
+      "finalists": 81,
+      "stages": [
+        {
+          "phase": "generation",
+          "candidates": 245376,
+          "scenarios": 0,
+          "ms": 1734.1000000014901
+        },
+        {
+          "phase": "exploring",
+          "candidates": 245232,
+          "scenarios": 189,
+          "ms": 1925
+        },
+        {
+          "phase": "finalizing",
+          "candidates": 81,
+          "scenarios": 189,
+          "ms": 11.200000002980232
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "kind": "scout-wide",
+      "seed": 20261217,
+      "ms": 1518.3000000044703,
+      "explored": 31744,
+      "feasible": 31744,
+      "exact": false,
+      "finalists": 80,
+      "stages": [
+        {
+          "phase": "generation",
+          "candidates": 31744,
+          "scenarios": 0,
+          "ms": 203.5
+        },
+        {
+          "phase": "exploring",
+          "candidates": 31744,
+          "scenarios": 1000,
+          "ms": 877.3999999985099
+        },
+        {
+          "phase": "refining",
+          "candidates": 526,
+          "scenarios": 3000,
+          "ms": 339.8999999985099
+        },
+        {
+          "phase": "finalizing",
+          "candidates": 80,
+          "scenarios": 3000,
+          "ms": 46.79999999701977
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "kind": "scout-wide",
+      "seed": 42,
+      "ms": 1474.4000000059605,
+      "explored": 31744,
+      "feasible": 31744,
+      "exact": false,
+      "finalists": 80,
+      "stages": [
+        {
+          "phase": "generation",
+          "candidates": 31744,
+          "scenarios": 0,
+          "ms": 256.3999999985099
+        },
+        {
+          "phase": "exploring",
+          "candidates": 31744,
+          "scenarios": 1000,
+          "ms": 882.8000000044703
+        },
+        {
+          "phase": "refining",
+          "candidates": 528,
+          "scenarios": 3000,
+          "ms": 232.10000000149012
+        },
+        {
+          "phase": "finalizing",
+          "candidates": 80,
+          "scenarios": 3000,
+          "ms": 48.70000000298023
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "kind": "scout-wide",
+      "seed": 71232,
+      "ms": 1384.9000000059605,
+      "explored": 31744,
+      "feasible": 31744,
+      "exact": false,
+      "finalists": 80,
+      "stages": [
+        {
+          "phase": "generation",
+          "candidates": 31744,
+          "scenarios": 0,
+          "ms": 191.5
+        },
+        {
+          "phase": "exploring",
+          "candidates": 31744,
+          "scenarios": 1000,
+          "ms": 850.8000000044703
+        },
+        {
+          "phase": "refining",
+          "candidates": 530,
+          "scenarios": 3000,
+          "ms": 252.69999999552965
+        },
+        {
+          "phase": "finalizing",
+          "candidates": 80,
+          "scenarios": 3000,
+          "ms": 55
+        }
+      ]
+    }
+  ],
+  "quality": [
+    {
+      "seed": 20261217,
+      "reference": "exhaustive weighted mean",
+      "allied_compositions": 31744,
+      "enemy_support": 3000,
+      "top5": 5,
+      "top10": 10,
+      "best_regret": 0,
+      "final_mean_roundoff": 5.88418203051333e-15,
+      "retention": {
+        "refining": {
+          "top5": 5,
+          "top10": 10
+        },
+        "finalizing": {
+          "top5": 5,
+          "top10": 10
+        }
+      }
+    },
+    {
+      "seed": 42,
+      "reference": "exhaustive weighted mean",
+      "allied_compositions": 31744,
+      "enemy_support": 3000,
+      "top5": 5,
+      "top10": 10,
+      "best_regret": 0,
+      "final_mean_roundoff": 5.88418203051333e-15,
+      "retention": {
+        "refining": {
+          "top5": 5,
+          "top10": 10
+        },
+        "finalizing": {
+          "top5": 5,
+          "top10": 10
+        }
+      }
+    },
+    {
+      "seed": 71232,
+      "reference": "exhaustive weighted mean",
+      "allied_compositions": 31744,
+      "enemy_support": 3000,
+      "top5": 5,
+      "top10": 10,
+      "best_regret": 0,
+      "final_mean_roundoff": 5.88418203051333e-15,
+      "retention": {
+        "refining": {
+          "top5": 5,
+          "top10": 10
+        },
+        "finalizing": {
+          "top5": 5,
+          "top10": 10
+        }
+      }
+    }
+  ],
+  "general5Stability": [
+    {
+      "seeds": [
+        20261217,
+        42
+      ],
+      "top5Overlap": 5,
+      "top10Overlap": 10,
+      "sameBest": true
+    },
+    {
+      "seeds": [
+        20261217,
+        71232
+      ],
+      "top5Overlap": 5,
+      "top10Overlap": 10,
+      "sameBest": true
+    },
+    {
+      "seeds": [
+        42,
+        71232
+      ],
+      "top5Overlap": 5,
+      "top10Overlap": 10,
+      "sameBest": true
+    }
+  ]
+}

@@ -117,3 +117,39 @@ test('uses Room seat conventions and a single selectable candidate grid with loc
  await top.getByRole('button',{name:'Remove Darius from ally Top pool',exact:true}).click();await expect(top.locator('[data-champion="122"]')).toHaveCount(0);await expect(jungle.getByRole('button',{name:'Pick Darius Jungle ally',exact:true})).toBeEnabled();
  await page.setViewportSize({width:1440,height:1050});await page.screenshot({path:'test-results/analysis-harmony-desktop.png',fullPage:true});await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/analysis-harmony-mobile.png',fullPage:true});
 });
+
+async function searchTeam(page:Page){
+ const server=await backend(page);server.compact='good';const pools=[['58','43'],['64','13'],['103','7'],['202','22'],['89','40']];
+ server.players=ROLES.map((r,i)=>({id:'ally-'+i,name:'Ally '+r,main_role:r,rank:null,version:1,role_pools:{Top:[],Jungle:[],Mid:[],ADC:[],Support:[],[r]:pools[i]}}));
+ server.players[0].role_pools.Mid=['13'];server.teams=[{id:'allies',name:'Search team',version:1,roster:Object.fromEntries(ROLES.map((r,i)=>[r,'ally-'+i])) as ScoutTeam['roster']}];
+ await page.goto('/analysis');await page.getByRole('button',{name:'Import ally team',exact:true}).click();await page.getByRole('button',{name:'Search team Five players'}).click();return server;
+}
+test('finds diverse compositions without selected picks, switches diversity, sorts, applies and consults results without rerunning the search',async({page})=>{
+ const server=await searchTeam(page),errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ await expect(page.getByRole('button',{name:'Analyze composition',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'Find best compositions',exact:true})).toBeEnabled();
+ await page.getByRole('button',{name:'Find best compositions',exact:true}).click();const region=page.getByRole('region',{name:'Best composition recommendations',exact:true});await expect(region).toBeVisible();await expect(region).toContainText('32 explored');await expect(region).toContainText('5 displayed');await expect(region).toContainText('exact mean');await expect(page.getByLabel('Recommendation diversity')).toHaveValue('balanced');
+ const table=region.locator('tbody'),ids=await table.locator('tr').evaluateAll(rows=>rows.map(row=>Array.from(row.querySelectorAll('.recommendation-picks small')).map(i=>i.textContent)));
+ for(const a of ids)for(const b of ids)if(a!==b)expect(a.filter(id=>b.includes(id)).length).toBeLessThanOrEqual(3);
+ await page.getByLabel('Recommendation diversity').selectOption('overall');await region.getByRole('button',{name:'Show more',exact:true}).click();await expect(table.locator('tr')).toHaveCount(25);await page.getByLabel('Sort composition recommendations').selectOption('q10');
+ // Only a selection changes: pools and constraints remain identical, so the ranking survives.
+ const top=page.getByRole('article',{name:'Top ally configuration'});await top.getByRole('button',{name:'Pick Karma Top ally',exact:true}).click();await expect(region).toBeVisible();await expect(table.locator('tr')).toHaveCount(25);
+ const before=await top.locator('.analysis-candidates [data-champion]').count();await table.getByRole('button',{name:'Apply',exact:true}).first().click();await expect(region).toBeVisible();expect(await top.locator('.analysis-candidates [data-champion]').count()).toBe(before);
+ await table.getByRole('button',{name:'Analyze',exact:true}).first().click();await expect(page.getByRole('region',{name:'Composition analysis results'})).toBeVisible();await page.getByRole('button',{name:'Back to recommendations'}).click();await expect(region).toBeVisible();await expect(table.locator('tr')).toHaveCount(25);await expect(page.getByLabel('Sort composition recommendations')).toHaveValue('q10');
+ const requests=server.artifactRequests;await table.getByRole('button',{name:'Analyze',exact:true}).first().click();await expect(page.getByRole('region',{name:'Composition analysis results'})).toBeVisible();expect(server.artifactRequests).toBe(requests);await page.getByRole('button',{name:'Back to recommendations'}).click();
+ await page.getByLabel('Recommendation diversity').selectOption('high');await expect(region).toContainText('4 displayed');await expect(region).toContainText('meet this diversity level');
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/composition-search-mobile.png',fullPage:true});
+ await page.setViewportSize({width:1500,height:1100});await page.screenshot({path:'test-results/composition-search-desktop.png',fullPage:true});
+ await top.getByLabel('Lock pick',{exact:true}).check();await expect(region).toHaveCount(0);expect(server.players[0].role_pools.Mid).toEqual(['13']);expect(errors).toEqual([]);
+});
+test('cancels search loading and invalidates effective pool changes without letting an obsolete search publish',async({page})=>{
+ const server=await searchTeam(page);server.compactDelay=600;const button=page.getByRole('button',{name:'Find best compositions',exact:true}),region=page.getByRole('region',{name:'Best composition recommendations',exact:true});
+ await button.click();await expect.poll(()=>server.artifactRequests).toBeGreaterThan(0);await page.getByRole('button',{name:'Cancel',exact:true}).click();await page.waitForTimeout(800);await expect(region).toHaveCount(0);await expect(button).toBeEnabled();
+ server.compactDelay=0;server.delay=400;await button.click();await page.getByRole('button',{name:'Remove Karma from ally Top pool',exact:true}).click();await expect(page.locator('.analysis-progress')).toHaveCount(0);await page.waitForTimeout(600);await expect(region).toHaveCount(0);
+ await button.click();await expect(region).toBeVisible();await expect(region).toContainText('16 explored');
+});
+test('can cancel computation phases inside the Worker and retry without stale recommendations',async({page})=>{
+ await page.addInitScript(()=>{const Base=Worker;window.Worker=class extends Base{constructor(...args:ConstructorParameters<typeof Base>){super(...args);this.addEventListener('message',event=>{const state=window as unknown as {cancelSearchPhase?:string;cancelledSearchPhase?:string};if(event.data.type==='progress'&&event.data.phase===state.cancelSearchPhase){state.cancelledSearchPhase=state.cancelSearchPhase;state.cancelSearchPhase=undefined;document.querySelectorAll('button').forEach(b=>{if(b.textContent==='Cancel')b.click();});}});}};});
+ await searchTeam(page);const find=page.getByRole('button',{name:'Find best compositions',exact:true}),region=page.getByRole('region',{name:'Best composition recommendations'});
+ for(const phase of ['generating','exploring','finalizing']){await page.evaluate(phase=>{(window as unknown as {cancelSearchPhase:string}).cancelSearchPhase=phase;},phase);await find.click();await expect.poll(()=>page.evaluate(()=>(window as unknown as {cancelledSearchPhase:string}).cancelledSearchPhase)).toBe(phase);await expect(find).toBeEnabled();await page.waitForTimeout(150);await expect(region).toHaveCount(0);}
+ await find.click();await expect(region).toBeVisible();
+});

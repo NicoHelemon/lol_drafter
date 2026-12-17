@@ -1,3 +1,5 @@
+import CompositionRecommendations from '../components/CompositionRecommendations';
+import {searchInput,searchKey,searchBound,validateSearchInput,type CompositionRecommendation} from '../analysis/search';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ROLES,type Role} from '../domain/types';
 import {championIds} from '../data/provider';
@@ -15,18 +17,24 @@ import '../scouting.css';
 import './analysis.css';
 
 type ResultMessage=Extract<AnalysisWorkerMessage,{type:'result'}>;
+type SearchMessage=Extract<AnalysisWorkerMessage,{type:'search-result'}>;
+type Answer=ResultMessage&{key:string;picks:AnalysisInput['picks']};
 const example=()=>Object.fromEntries(ROLES.map((r,i)=>[r,['58','64','103','202','89'][i]])) as Record<Role,string>;
 const percent=(v:number)=>`${(v*100).toFixed(1)}%`;
 export default function AnalysisPage(){
  const [context,setContext]=useState<AnalysisContext>(),[dataError,setDataError]=useState(''),[refresh,setRefresh]=useState(0),[dataLoading,setDataLoading]=useState(true);
  const [allies,setAllies]=useState<Partial<Record<Role,string>>>({}),[bans,setBans]=useState<string[]>([]),[seed,setSeed]=useState('20261216'),[picker,setPicker]=useState<Role|'ban'|null>(null);
  const [allyTeam,setAllyTeam]=useState(emptyAnalysisTeam),[enemyTeam,setEnemyTeam]=useState(emptyAnalysisTeam);
- const [working,setWorking]=useState(false),[progress,setProgress]=useState<Extract<AnalysisWorkerMessage,{type:'progress'}>>(),[error,setError]=useState(''),[answer,setAnswer]=useState<(ResultMessage&{key:string})>();
- const worker=useRef<Worker|null>(null),serial=useRef(0),request=useRef<{id:number;key:string}|undefined>(undefined),currentKey=useRef('');
+ const [working,setWorking]=useState(false),[progress,setProgress]=useState<Extract<AnalysisWorkerMessage,{type:'progress'}>>(),[error,setError]=useState(''),[answer,setAnswer]=useState<Answer>();
+ const [ranking,setRanking]=useState<(SearchMessage&{key:string})>(),[view,setView]=useState<'ranking'|'detail'>('detail');
+ const detailCache=useRef(new Map<string,Answer>());
+ const worker=useRef<Worker|null>(null),serial=useRef(0),request=useRef<{id:number;key:string;kind:'run'|'search';picks?:AnalysisInput['picks'];cacheKey?:string}|undefined>(undefined),currentKeys=useRef({run:'',search:''});
  const pinnedSnapshot=useMemo(()=>new URLSearchParams(location.search).get('snapshot')??undefined,[]);
  const picks=ROLES.flatMap(role=>allies[role]?[{role,championId:allies[role]!}]:[]);
  const enemy:AnalysisInput['enemy']=Object.fromEntries(ROLES.map(role=>{const seat=enemyTeam.seats[role];return [role,seat.fixed!==undefined?{kind:'fixed',championId:seat.fixed}:seat.poolEnabled?{kind:'pool',champions:seatPool(seat,role)}:{kind:'general'}];}));
- const input:AnalysisInput={picks,bans,seed:Number(seed),enemy},key=JSON.stringify([context?.metadata.snapshotId,ROLES.map(r=>allies[r]),[...bans].sort(),seed,allyTeam,enemyTeam]);currentKey.current=key;
+ const input:AnalysisInput={picks,bans,seed:Number(seed),enemy},key=JSON.stringify([context?.metadata.snapshotId,ROLES.map(r=>allies[r]),[...bans].sort(),seed,allyTeam,enemyTeam]);
+ const search=searchInput(allyTeam,bans,enemy,Number(seed)),searchSignature=searchKey(context?.metadata.snapshotId,search),bound=searchBound(search);currentKeys.current={run:key,search:searchSignature};
+ let searchValidation='';try{if(seed.trim()==='')throw Error('Choose a seed');validateSearchInput(search,championIds);}catch(e){searchValidation=errorMessage(e);}
  let validation='';try{if(seed.trim()==='')throw Error('Choose a seed');validateAnalysisInput(input,championIds);}catch(e){validation=errorMessage(e);}
  useEffect(()=>{document.title='Analyze composition · Draftroom';return()=>{worker.current?.terminate();};},[]);
  useEffect(()=>{
@@ -34,22 +42,32 @@ export default function AnalysisPage(){
   void readAnalysisContext(pinnedSnapshot,abort.signal).then(value=>{if(!abort.signal.aborted)setContext(value);}).catch(e=>{if(!abort.signal.aborted)setDataError(errorMessage(e));}).finally(()=>{if(!abort.signal.aborted)setDataLoading(false);});return()=>abort.abort();
  },[refresh,pinnedSnapshot]);
  useEffect(()=>{
-  if(request.current)worker.current?.postMessage({type:'cancel',id:request.current.id} satisfies AnalysisWorkerRequest);request.current=undefined;setWorking(false);setProgress(undefined);setAnswer(undefined);setError('');
+  if(request.current?.kind==='run')cancel();setAnswer(undefined);setError('');
  },[key]);
+ useEffect(()=>{if(request.current?.kind==='search')cancel();setRanking(undefined);detailCache.current.clear();},[searchSignature]);
  function cancel(){if(request.current)worker.current?.postMessage({type:'cancel',id:request.current.id} satisfies AnalysisWorkerRequest);request.current=undefined;setWorking(false);setProgress(undefined);}
- async function analyze(){
-  if(!context||validation||working)return;const id=++serial.current,jobKey=key;request.current={id,key:jobKey};setWorking(true);setError('');setAnswer(undefined);setProgress({type:'progress',id,phase:'loading',done:0,total:1});
+ async function execute(kind:'run'|'search',row?:CompositionRecommendation){
+  if(!context||working||(kind==='search'?searchValidation:!row&&validation))return;
+  const cacheKey=row?searchSignature+'|'+row.id:undefined,cached=cacheKey?detailCache.current.get(cacheKey):undefined;
+  if(cached){setAnswer({...cached,key});setView('detail');return;}
+  const id=++serial.current,jobKey=kind==='search'?searchSignature:key,runInput=row?{...input,picks:row.picks}:input;
+  request.current={id,key:jobKey,kind,picks:runInput.picks,cacheKey};setWorking(true);setError('');
+  if(kind==='search'){setRanking(undefined);setView('ranking');}else {setAnswer(undefined);setView('detail');}
+  setProgress({type:'progress',id,phase:'loading',done:0,total:1});
   try{
-   const connection=await analysisConnection();if(request.current?.id!==id||currentKey.current!==jobKey)return;
+   const connection=await analysisConnection();if(request.current?.id!==id||currentKeys.current[kind]!==jobKey)return;
    if(!worker.current){worker.current=new Worker(new URL('../analysis/analysis.worker.ts',import.meta.url),{type:'module'});
     worker.current.onmessage=(event:MessageEvent<AnalysisWorkerMessage>)=>{
-     const m=event.data,job=request.current;if(!job||m.id!==job.id||job.key!==currentKey.current)return;
-     if(m.type==='progress')setProgress(m);else if(m.type==='result'){setAnswer({...m,key:job.key});setWorking(false);setProgress(undefined);}else{setError(m.message);setWorking(false);setProgress(undefined);}
+     const m=event.data,job=request.current;if(!job||m.id!==job.id||job.key!==currentKeys.current[job.kind])return;
+     if(m.type==='progress'){setProgress(m);return;}
+     if(m.type==='result'){const answer={...m,key:job.key,picks:job.picks!};setAnswer(answer);if(job.cacheKey){detailCache.current.set(job.cacheKey,answer);if(detailCache.current.size>5)detailCache.current.delete(detailCache.current.keys().next().value!);}}
+     else if(m.type==='search-result')setRanking({...m,key:job.key});else setError(m.message);
+     request.current=undefined;setWorking(false);setProgress(undefined);
     };
-    worker.current.onerror=()=>{setError('The analysis worker stopped. Please retry.');setWorking(false);setProgress(undefined);worker.current?.terminate();worker.current=null;};
+    worker.current.onerror=()=>{setError('The analysis worker stopped. Please retry.');request.current=undefined;setWorking(false);setProgress(undefined);worker.current?.terminate();worker.current=null;};
    }
-   worker.current.postMessage({type:'run',id,context,input,connection} satisfies AnalysisWorkerRequest);
-  }catch(e){if(request.current?.id===id&&currentKey.current===jobKey){setError(errorMessage(e));setWorking(false);setProgress(undefined);}}
+   worker.current.postMessage(kind==='search'?{type:'search',id,context,input:search,connection} satisfies AnalysisWorkerRequest:{type:'run',id,context,input:runInput,connection} satisfies AnalysisWorkerRequest);
+  }catch(e){if(request.current?.id===id&&currentKeys.current[kind]===jobKey){request.current=undefined;setError(errorMessage(e));setWorking(false);setProgress(undefined);}}
  }
  function chooseAlly(role:Role,id?:string){
   if(id===undefined){setPicker(role);return;}
@@ -62,7 +80,7 @@ export default function AnalysisPage(){
   <header className="analysis-header"><a className="brand" href="/">◈ <span>DRAFT<span className="gold">ROOM</span></span></a><GuideLink/></header>
   <main className="analysis-main">
    <div className="title-row"><div><div className="eyebrow">Analysis</div><h1>Analyze composition</h1></div><a className="analysis-back" href="/">← Home</a></div>
-   <p className="analysis-intro">Choose five allies and configure enemy pools, or keep the general population. This analysis is independent of rooms.</p>
+   <p className="analysis-intro">Analyze a selected team, or find compositions from your allied pools. Configure enemy pools or use the general population.</p>
    <div className="analysis-data">{dataLoading?<span role="status">Loading the published dataset…</span>:context?<><span>{context.metadata.tier}{context.metadata.context?.region&&<> · {context.metadata.context.region}</>} · {context.catalogue.context.windowDays} days · Data collected {new Date(context.metadata.importedAt).toLocaleString('en-GB',{timeZone:'Europe/Zurich'})} · Zurich time</span><button className="small-button" onClick={()=>setRefresh(n=>n+1)}>{pinnedSnapshot?'Reload snapshot':'Refresh data'}</button></>:<span role="alert">{dataError} <button onClick={()=>setRefresh(n=>n+1)}>Retry</button></span>}</div>
    <section className="card analysis-composition" aria-label="Ally composition">
     <div className="section-heading"><h2>Team configuration</h2><button className="small-button" title="Load five example allies and clear bans" onClick={()=>{setAllies(example());setAllyTeam(ROLES.reduce((team,role)=>editAnalysisPool(team,role,[example()[role]]),emptyAnalysisTeam()));setBans([]);}}>Use example composition</button></div>
@@ -70,12 +88,16 @@ export default function AnalysisPage(){
     <AnalysisTeamEditor side="enemy" team={enemyTeam} onChange={setEnemyTeam} catalogue={context?.catalogue} blocked={blocked}/>
     <div className="analysis-bans"><b>Bans <small>{bans.length}/10 · optional</small></b><div>{bans.map(id=><div className="pool-tile" key={id}><Portrait id={id}/><button className="remove-champion" aria-label={`Unban ${names[id]}`} onClick={()=>setBans(s=>s.filter(c=>c!==id))}>×</button></div>)}{bans.length<10&&<button className="add-champion" aria-label="Add analysis ban" onClick={()=>setPicker('ban')}>+</button>}</div></div>
     <details className="analysis-settings"><summary>Simulation settings</summary><label>Seed<input aria-label="Simulation seed" type="number" min="0" max="4294967295" step="1" value={seed} onChange={e=>setSeed(e.target.value)}/></label><p>General-population enemy picks need at least {ANALYSIS_MIN_GAMES.toLocaleString('en-US')} games on their role. Their game counts determine sampling weights; there is no additional role-share or pickrate filter. Custom pools are uniform, with no popularity threshold. Fixed champions are singleton pools. Allies and bans are excluded from every enemy role. Duplicate champions are rejected. Small spaces are enumerated exactly; larger spaces use 100,000 accepted simulations.</p></details>
-    <div className="analysis-run"><button className="primary" disabled={!context||!!validation||working||dataLoading} onClick={()=>void analyze()}>Analyze composition</button>{working&&<button onClick={cancel}>Cancel</button>}{validation&&<small>{picks.length<5?'Select one champion for each role.':validation}</small>}</div>
-    {progress&&<div className="analysis-progress"><progress max={progress.total} value={progress.done}/><span role="status">{progress.phase==='loading'?'Loading analysis data…':progress.phase==='preparing'?'Preparing scores…':`Evaluating · ${progress.done.toLocaleString('en-US')}/${progress.total.toLocaleString('en-US')}`}</span></div>}
+    <div className="analysis-run"><button className="primary" disabled={!context||!!validation||working||dataLoading} onClick={()=>void execute('run')}>Analyze composition</button><button className="primary" disabled={!context||!!searchValidation||working||dataLoading} title={searchValidation||'Search all legal combinations from the allied pools'} onClick={()=>void execute('search')}>Find best compositions</button>{working&&<button onClick={cancel}>Cancel</button>}{validation&&<small>{picks.length<5?'Individual analysis needs one selected champion per role.':validation}</small>}</div>
+    <p className="analysis-search-size">{searchValidation?searchValidation:<>Up to {bound.toLocaleString('en-US')} allied combinations before champion uniqueness.{bound>20000&&' Large search: this may take tens of seconds. Lock picks or reduce pools to speed it up.'}</>}</p>
+    {progress&&<div className="analysis-progress"><progress max={progress.total} value={progress.done}/><span role="status">{progress.phase==='loading'?'Loading analysis data…':progress.phase==='preparing'?'Preparing scores…':!['simulating'].includes(progress.phase)?`${({generating:'Generating compositions',exploring:'Exploring candidates',refining:'Refining shortlist',finalizing:'Evaluating finalists'} as Record<string,string>)[progress.phase]} · ${progress.done.toLocaleString('en-US')}/${progress.total.toLocaleString('en-US')}`:`Evaluating · ${progress.done.toLocaleString('en-US')}/${progress.total.toLocaleString('en-US')}`}</span></div>}
     {error&&<p className="account-error" role="alert">{error}</p>}
    </section>
-   {result&&<section className="card analysis-results" aria-label="Composition analysis results">
+   {ranking?.key===searchSignature&&<div hidden={view!=='ranking'}><CompositionRecommendations key={ranking.id} result={ranking.result} working={working} onAnalyze={row=>void execute('run',row)} onApply={row=>{setAllies(Object.fromEntries(row.picks.map(p=>[p.role,p.championId])));}}/></div>}
+   {ranking?.key===searchSignature&&view==='detail'&&<button className="small-button analysis-return-results" onClick={()=>setView('ranking')}>← Back to recommendations</button>}
+   {result&&view==='detail'&&<section className="card analysis-results" aria-label="Composition analysis results">
     <div className="section-heading"><h2>Draft advantage distribution</h2><small>{result.result.method==='exact'?'Exact distribution':'Monte Carlo'} · {result.result.N.toLocaleString('en-US')} {result.result.method==='exact'?'legal compositions':'scenarios'}{result.result.method!=='exact'&&<> · seed {result.result.seed}</>}</small></div>
+    <div className="recommendation-picks analysis-detail-picks">{result.picks.map(p=><span key={p.role} title={`${p.role}: ${names[p.championId]}`}><Portrait id={p.championId}/><small>{names[p.championId]}</small></span>)}</div>
     <p className="analysis-interpretation">Positive values favor your allies. This is a draft index, not a win probability.</p>
     <div className="analysis-metrics">{[['Mean advantage',scoreLabel(result.result.mean)],['Standard deviation',result.result.standardDeviation.toFixed(2)],['Q10',scoreLabel(result.result.q10)],['Worst 10% average',scoreLabel(result.result.worst10Average)],['Median',scoreLabel(result.result.median)],['Q90',scoreLabel(result.result.q90)],['Favorable drafts',percent(result.result.favorable)]].map(([label,value])=><div key={label}><span>{label}</span><b>{value}</b></div>)}</div>
     <p className="analysis-balance">Favorable {percent(result.result.favorable)} · Exactly zero {percent(result.result.neutral)} · Unfavorable {percent(result.result.unfavorable)}</p>
