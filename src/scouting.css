@@ -29,3 +29,5 @@
 .draft-cell{display:flex;flex-direction:column;gap:12px;justify-content:flex-start}.draft-cell>.player-identity{margin:0}.draft-options{align-items:flex-start;align-content:flex-start}.draft-cell.current-pick{transform:none;border-width:1px!important;box-shadow:0 0 7px var(--turn-color),0 0 24px var(--turn-glow),inset 0 0 18px var(--turn-glow)}
 @media(max-width:1350px){.seat .seat-top{grid-template-columns:1fr;grid-template-rows:26px 22px;gap:4px;min-height:52px}}
 @media(max-width:760px){.identity-name>b{font-size:11px}.identity-name{gap:4px}.identity-main{gap:4px}.identity-actions{gap:3px}.identity-actions button{font-size:9px;padding:2px 4px}.identity-details{padding-left:11px;gap:4px}.player-identity .rank-badge{font-size:9px;gap:3px}.identity-pick{font-size:9px}.draft-cell{gap:8px}}
+
+.home-menu a.home-navigation-card{text-decoration:none;color:inherit}.home-menu a.home-navigation-card:hover{border-color:var(--gold)}

@@ -1,0 +1,87 @@
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {ROLES,type Role} from '../domain/types';
+import {championIds} from '../data/provider';
+import {names,Portrait,Search} from '../components/Champions';
+import {RoleIcon} from '../components/RoleIcon';
+import GuideLink from '../components/GuideLink';
+import AnalysisHistogram from '../components/AnalysisHistogram';
+import {scoreLabel} from '../domain/candidates';
+import {errorMessage} from '../lib/errors';
+import {analysisConnection,readAnalysisContext} from '../analysis/data';
+import {ANALYSIS_MIN_GAMES,ANALYSIS_SAMPLES,validateAnalysisInput,type AnalysisContext,type AnalysisInput} from '../analysis/model';
+import type {AnalysisWorkerMessage,AnalysisWorkerRequest} from '../analysis/protocol';
+import '../scouting.css';
+import './analysis.css';
+
+type ResultMessage=Extract<AnalysisWorkerMessage,{type:'result'}>;
+const example=()=>Object.fromEntries(ROLES.map((r,i)=>[r,['58','64','103','202','89'][i]])) as Record<Role,string>;
+const percent=(v:number)=>`${(v*100).toFixed(1)}%`;
+export default function AnalysisPage(){
+ const [context,setContext]=useState<AnalysisContext>(),[dataError,setDataError]=useState(''),[refresh,setRefresh]=useState(0),[dataLoading,setDataLoading]=useState(true);
+ const [allies,setAllies]=useState<Partial<Record<Role,string>>>({}),[bans,setBans]=useState<string[]>([]),[seed,setSeed]=useState('20261216'),[picker,setPicker]=useState<Role|'ban'|null>(null);
+ const [working,setWorking]=useState(false),[progress,setProgress]=useState<Extract<AnalysisWorkerMessage,{type:'progress'}>>(),[error,setError]=useState(''),[answer,setAnswer]=useState<(ResultMessage&{key:string})>();
+ const worker=useRef<Worker|null>(null),serial=useRef(0),request=useRef<{id:number;key:string}|undefined>(undefined),currentKey=useRef('');
+ const pinnedSnapshot=useMemo(()=>new URLSearchParams(location.search).get('snapshot')??undefined,[]);
+ const picks=ROLES.flatMap(role=>allies[role]?[{role,championId:allies[role]!}]:[]);
+ const input:AnalysisInput={picks,bans,seed:Number(seed)},key=JSON.stringify([context?.metadata.snapshotId,ROLES.map(r=>allies[r]),[...bans].sort(),seed]);currentKey.current=key;
+ let validation='';try{if(seed.trim()==='')throw Error('Choose a seed');validateAnalysisInput(input,championIds);}catch(e){validation=errorMessage(e);}
+ useEffect(()=>{document.title='Analyze composition · Draftroom';return()=>{worker.current?.terminate();};},[]);
+ useEffect(()=>{
+  const abort=new AbortController();setDataLoading(true);setContext(undefined);setDataError('');
+  void readAnalysisContext(pinnedSnapshot,abort.signal).then(value=>{if(!abort.signal.aborted)setContext(value);}).catch(e=>{if(!abort.signal.aborted)setDataError(errorMessage(e));}).finally(()=>{if(!abort.signal.aborted)setDataLoading(false);});return()=>abort.abort();
+ },[refresh,pinnedSnapshot]);
+ useEffect(()=>{
+  if(request.current)worker.current?.postMessage({type:'cancel',id:request.current.id} satisfies AnalysisWorkerRequest);request.current=undefined;setWorking(false);setProgress(undefined);setAnswer(undefined);setError('');
+ },[key]);
+ function cancel(){if(request.current)worker.current?.postMessage({type:'cancel',id:request.current.id} satisfies AnalysisWorkerRequest);request.current=undefined;setWorking(false);setProgress(undefined);}
+ async function analyze(){
+  if(!context||validation||working)return;const id=++serial.current,jobKey=key;request.current={id,key:jobKey};setWorking(true);setError('');setAnswer(undefined);setProgress({type:'progress',id,phase:'loading',done:0,total:1});
+  try{
+   const connection=await analysisConnection();if(request.current?.id!==id||currentKey.current!==jobKey)return;
+   if(!worker.current){worker.current=new Worker(new URL('../analysis/analysis.worker.ts',import.meta.url),{type:'module'});
+    worker.current.onmessage=(event:MessageEvent<AnalysisWorkerMessage>)=>{
+     const m=event.data,job=request.current;if(!job||m.id!==job.id||job.key!==currentKey.current)return;
+     if(m.type==='progress')setProgress(m);else if(m.type==='result'){setAnswer({...m,key:job.key});setWorking(false);setProgress(undefined);}else{setError(m.message);setWorking(false);setProgress(undefined);}
+    };
+    worker.current.onerror=()=>{setError('The analysis worker stopped. Please retry.');setWorking(false);setProgress(undefined);worker.current?.terminate();worker.current=null;};
+   }
+   worker.current.postMessage({type:'run',id,context,input,connection} satisfies AnalysisWorkerRequest);
+  }catch(e){if(request.current?.id===id&&currentKey.current===jobKey){setError(errorMessage(e));setWorking(false);setProgress(undefined);}}
+ }
+ const result=answer?.key===key?answer:undefined;
+ const blocked=new Set([...Object.values(allies).filter((v):v is string=>!!v),...bans]);
+ return <div className="analysis-page">
+  <header className="analysis-header"><a className="brand" href="/">◈ <span>DRAFT<span className="gold">ROOM</span></span></a><GuideLink/></header>
+  <main className="analysis-main">
+   <div className="title-row"><div><div className="eyebrow">Analysis</div><h1>Analyze composition</h1></div><a className="analysis-back" href="/">← Home</a></div>
+   <p className="analysis-intro">Choose five allies. Enemies are generated from role popularity; picks from an existing room are not used.</p>
+   <div className="analysis-data">{dataLoading?<span role="status">Loading the published dataset…</span>:context?<><span>{context.metadata.tier} · {context.catalogue.context.windowDays} days · Data collected {new Date(context.metadata.importedAt).toLocaleString('en-GB',{timeZone:'Europe/Zurich'})} · Zurich time</span><button className="small-button" onClick={()=>setRefresh(n=>n+1)}>{pinnedSnapshot?'Reload snapshot':'Refresh data'}</button></>:<span role="alert">{dataError} <button onClick={()=>setRefresh(n=>n+1)}>Retry</button></span>}</div>
+   <section className="card analysis-composition" aria-label="Ally composition">
+    <div className="section-heading"><h2>Ally composition</h2><button className="small-button" title="Load five example allies and clear bans" onClick={()=>{setAllies(example());setBans([]);}}>Use example composition</button></div>
+    <div className="analysis-role-grid">{ROLES.map(role=><div className="analysis-role" key={role}><span><RoleIcon role={role}/><b>{role==='ADC'?'Bottom':role}</b></span><button className="analysis-pick" aria-label={`Choose ${role==='ADC'?'Bottom':role} ally`} onClick={()=>setPicker(role)}>{allies[role]?<><Portrait id={allies[role]!}/><span>{names[allies[role]!]}</span></>:<span>+</span>}</button>{allies[role]&&<button className="small-button" aria-label={`Clear ${role} ally`} onClick={()=>setAllies(s=>({...s,[role]:undefined}))}>Remove</button>}</div>)}</div>
+    <div className="analysis-bans"><b>Bans <small>{bans.length}/10 · optional</small></b><div>{bans.map(id=><div className="pool-tile" key={id}><Portrait id={id}/><button className="remove-champion" aria-label={`Unban ${names[id]}`} onClick={()=>setBans(s=>s.filter(c=>c!==id))}>×</button></div>)}{bans.length<10&&<button className="add-champion" aria-label="Add analysis ban" onClick={()=>setPicker('ban')}>+</button>}</div></div>
+    <details className="analysis-settings"><summary>Simulation settings</summary><label>Seed<input aria-label="Simulation seed" type="number" min="0" max="4294967295" step="1" value={seed} onChange={e=>setSeed(e.target.value)}/></label><p>100,000 accepted teams. Enemy picks need at least {ANALYSIS_MIN_GAMES.toLocaleString('en-US')} games on their role. Their game counts determine sampling weights; there is no additional role-share or pickrate filter. Duplicate champions are rejected.</p></details>
+    <div className="analysis-run"><button className="primary" disabled={!context||!!validation||working||dataLoading} onClick={()=>void analyze()}>Analyze composition</button>{working&&<button onClick={cancel}>Cancel</button>}{validation&&<small>{picks.length<5?'Select one champion for each role.':validation}</small>}</div>
+    {progress&&<div className="analysis-progress"><progress max={progress.total} value={progress.done}/><span role="status">{progress.phase==='loading'?`Loading interactions · ${progress.done}/${progress.total} fragments`:progress.phase==='preparing'?'Preparing scores…':`Simulating · ${progress.done.toLocaleString('en-US')}/${ANALYSIS_SAMPLES.toLocaleString('en-US')} accepted teams`}</span></div>}
+    {error&&<p className="account-error" role="alert">{error}</p>}
+   </section>
+   {result&&<section className="card analysis-results" aria-label="Composition analysis results">
+    <div className="section-heading"><h2>Draft advantage distribution</h2><small>{result.result.N.toLocaleString('en-US')} scenarios · seed {result.result.seed}</small></div>
+    <p className="analysis-interpretation">Positive values favor your allies. This is a draft index, not a win probability.</p>
+    <div className="analysis-metrics">{[['Mean advantage',scoreLabel(result.result.mean)],['Standard deviation',result.result.standardDeviation.toFixed(2)],['Q10',scoreLabel(result.result.q10)],['Median',scoreLabel(result.result.median)],['Q90',scoreLabel(result.result.q90)],['Favorable drafts',percent(result.result.favorable)]].map(([label,value])=><div key={label}><span>{label}</span><b>{value}</b></div>)}</div>
+    <p className="analysis-balance">Favorable {percent(result.result.favorable)} · Exactly zero {percent(result.result.neutral)} · Unfavorable {percent(result.result.unfavorable)}</p>
+    <AnalysisHistogram result={result.result}/>
+    <p className="analysis-coverage" role="status">Interaction coverage: <b>{percent(result.result.coverage.overall.knownFraction)}</b> have at least one available direction · {result.result.coverage.overall.total.toFixed(0)} unique pairs per scenario.</p>
+    <details className="analysis-diagnostics"><summary>Diagnostics</summary>
+     <h3>Contributions to the mean</h3><div className="analysis-table-wrap"><table><thead><tr><th>Contribution</th><th>Draft-index points</th></tr></thead><tbody><tr><td>10 ally synergies · constant</td><td>{scoreLabel(result.result.contributions.allies)}</td></tr><tr><td>25 matchups · mean</td><td>{scoreLabel(result.result.contributions.matchups)}</td></tr><tr><td>10 enemy synergies · signed mean</td><td>{scoreLabel(result.result.contributions.enemies)}</td></tr><tr><td>Sum</td><td>{scoreLabel(result.result.contributions.sum)}</td></tr></tbody></table></div>
+     <h3>Coverage · average pair counts per scenario</h3><div className="analysis-table-wrap"><table><thead><tr><th>Interactions</th><th>0 directions</th><th>1 direction</th><th>2 directions</th><th>Known</th></tr></thead><tbody>{(['allies','matchups','enemies','overall'] as const).map(k=><tr key={k}><td>{k}</td><td>{result.result.coverage[k].missing.toFixed(3)}</td><td>{result.result.coverage[k].one.toFixed(3)}</td><td>{result.result.coverage[k].two.toFixed(3)}</td><td>{percent(result.result.coverage[k].knownFraction)}</td></tr>)}</tbody></table></div><p>Unknown interactions contribute zero to the index. They remain distinct from observed neutral interactions.</p>
+     <h3>Population · before and after exclusions</h3><div className="analysis-table-wrap"><table><thead><tr><th>Role</th><th>Observed picks</th><th>≥ 5,000 games</th><th>Available</th><th>Games retained by threshold</th></tr></thead><tbody>{result.result.population.map(p=><tr key={p.role}><td>{p.role==='ADC'?'Bottom':p.role}</td><td>{p.observed}</td><td>{p.eligible}</td><td>{p.available}</td><td>{percent(p.retainedFraction)}</td></tr>)}</tbody></table></div>
+     <h3>Performance and provenance</h3><dl className="analysis-performance">{Object.entries(result.timings).map(([name,value])=><div key={name}><dt>{name}</dt><dd>{(value/1000).toFixed(3)} s</dd></div>)}</dl>
+     <p>{result.loading.memoryRows} fragments reused in this tab · {result.loading.diskRows} from browser cache · {result.loading.downloadedRows} downloaded · {(result.loading.downloadBytes/1e6).toFixed(2)} MB decoded JSON. {result.loading.persistentCache?'Browser cache enabled.':'Persistent cache unavailable; this tab still reuses loaded data.'}</p><p>{result.result.rejects.toLocaleString('en-US')} rejected draws · acceptance {percent(result.result.acceptance)}. Snapshot <code>{context?.metadata.snapshotId}</code></p>
+     <p>Variance {result.result.variance.toPrecision(8)} · shrinkage k {context?.model.k??'zero-signal calibration'} · one shared snapshot for role counts, calibration and interactions. Scores are kept before display rounding.</p>
+    </details>
+   </section>}
+  </main>
+  {picker&&<div className="modal-backdrop" onClick={()=>setPicker(null)}><section className="modal pool-picker analysis-picker" role="dialog" aria-modal="true" aria-label={picker==='ban'?'Choose analysis ban':'Choose ally champion'} onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setPicker(null);}}}><div className="section-heading"><h2>{picker==='ban'?'Ban a champion':`Choose ${picker==='ADC'?'Bottom':picker}`}</h2><button aria-label="Close champion selector" onClick={()=>setPicker(null)}>×</button></div><Search key={picker} initialRole={picker==='ban'?null:picker} catalogue={context?.catalogue} blocked={blocked} onChoose={id=>{if(picker==='ban')setBans(s=>[...s,id]);else setAllies(s=>({...s,[picker]:id}));setPicker(null);}}/></section></div>}
+ </div>;
+}

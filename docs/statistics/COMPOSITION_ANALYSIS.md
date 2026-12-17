@@ -1,0 +1,45 @@
+# Composition analysis — prototype 1A
+
+Entry: **Analyze composition**, the third home card, or `/analysis`. Choose one ally per role, optionally add up to ten bans, then click **Analyze composition**. **Use example composition** fills a complete team. The page does not read, modify or join a room, and does not use player profiles. `?snapshot=<64-character id>` pins a retained snapshot; otherwise the page reads the current published snapshot on entry or explicit refresh.
+
+## Statistical contract
+
+- Enemy eligibility: at least 5,000 games **on that role**, without a role-share or pickrate filter. Allies can be any champion–role, including exotic picks.
+- Remove allies and bans from every enemy role. Draw the five roles independently, weighted by role games. Reject the entire draw if a champion repeats; retain repeated legal teams. A matching preflight distinguishes impossible role assignments from inefficient rejection sampling.
+- Keep 100,000 accepted scenarios with a deterministic unsigned 32-bit seed. The seed is reproducible for identical inputs and snapshot; ordering is numeric champion ID and fixed role order.
+- Reuse the production direction adjustment and consolidation. Apply shrinkage once to each original Delta 2, then consolidate; missing directions contribute zero. An unobserved interaction remains explicitly unknown, while a known zero retains its direction count.
+- For complete teams, the existing advantage is `D = (2/45) × (sum 10 ally synergies + sum 25 ally→enemy matchups − sum 10 enemy synergies)`. There is no new calibration or attenuation.
+- Use raw scores for moments, signs and histogram membership. Variance is the empirical population variance. Quantiles are the smallest observed value reaching the requested cumulative probability (`ceil(p × N) − 1`). Histogram bins are `[k/10, (k+1)/10)`; exact zeros have a separate overlay.
+- Coverage counts 45 unique interactions per scenario, split into 10/25/10, with zero, one or two usable directions. The displayed coverage is the fraction with at least one direction; diagnostics retain all counts.
+
+Each result retains the accepted five champion IDs (indices into its champion ID table) and unrounded score per scenario, plus mean contributions, coverage and timings. They stay in memory, not persistent storage. Changing allies, bans, seed or snapshot hides results immediately and cancels/ignores obsolete jobs, including jobs still loading data.
+
+## Loading and cache implemented in 1A
+
+The independent Web Worker handles downloads, JSON parsing, adjustment, matrix preparation, sampling and statistics. It reads the existing authenticated statistics tables using the browser's regular session, including anonymous sessions. No migration, management token or new database permission is needed.
+
+The worker requests the eligible enemy rows plus the five ally rows, in batches of 20 with two concurrent requests. It compacts and discards each raw batch. Direction values use Float64 arrays; availability masks are separate. Preparation requires both directional rows to have finished loading: an HTTP error or failed load cannot silently become an unknown interaction. A successful empty row is a known absence of source data.
+
+Rows are reused in memory and IndexedDB, keyed by immutable snapshot, champion–role, format version, champion ordering and calibration. Only public statistics are cached; auth tokens and profiles are excluded. The persistent cache retains two snapshots. If IndexedDB is unavailable, in-tab reuse still works. New ally picks fetch only rows not already cached; bans and seed changes need no interaction downloads.
+
+**Remaining cost:** a cold cache still transfers the original large JSON corpus (about 72 MB decoded for the diagnostic snapshot's eligible cohort). The worker protects responsiveness, but cannot remove network transfer or database serialization. The cache is not an optimization of the first visit or a newly published snapshot. Timing diagnostics distinguish loading, preparation, sampling and summary calculation; decoded JSON bytes are not compressed wire bytes.
+
+## Next loading optimization: static artifact versus compact SQL read
+
+| Approach | Transfer and storage | Server calculation | Maintenance |
+| --- | --- | --- | --- |
+| 1A existing shards + local compact cache | Large first transfer; subsequent composition edits reuse compact rows. Dense corpus is about 13.5 MB for 173 × 5 champion–roles, plus working arrays and transient raw batches. | Existing shard reads and JSON serialization on each cold visit. | No backend change; compatible with current snapshot lifecycle. |
+| Daily compact snapshot artifact | One compressed, immutable CDN object per retained snapshot; HTTP/browser caching. Complete coverage can overfetch relative to a single composition, but removes repeated JSON field names and unused source fields. | Adjust/consolidate once during daily publication; object delivery afterward. | Add generation, validation, upload, versioned manifest and cleanup to the publisher. Coordinate publication and retention with snapshots. |
+| Compact SQL/RPC read | Tailored numeric arrays for the enemy cohort and arbitrary allies; reusable by snapshot. No extra artifact storage. | Project/consolidate rows on each uncached query, with database CPU and response serialization. | Add and secure a SQL function, validate both directions and missingness, benchmark query cost. Requires a Supabase migration. |
+
+**Recommendation for 1B:** favor the daily artifact for this broad, stable analysis workload. The existing publisher already collects and verifies all raw rows locally before promoting `statistics_current`, making it a natural generation point. A compact SQL read remains useful for small targeted queries or if artifact publication proves too costly operationally. Neither endpoint is implemented in 1A.
+
+The artifact must preserve **all** champion–role combinations and their available interactions, not just the ≥5,000-game cohort: exotic allies and future scouting need them. Store consolidated Float64 values and 0/1/2-direction availability separately, with explicit matchup orientation, champion/role ordering, snapshot ID, calibration identity, format version and content hash. Do not shrink consolidated values again. Measure complete-artifact size before choosing sparse versus dense layout; the earlier ~4.4 MB JSON projection covered the eligible cohort and is **not** a size estimate for the complete artifact.
+
+Publish a versioned object to a dedicated object store/CDN (for example Supabase Storage), verify it, then expose its manifest and promote the snapshot. Couple object retention to the existing snapshot lifecycle so pinned snapshots remain usable. A daily Netlify rebuild just to ship a data file would unnecessarily couple statistics refresh to site deployment. Storage setup/policies and publisher credentials would require a separate backend intervention; changing the client data provider would leave the sampler and score contract intact.
+
+## Validation
+
+`tests/composition-analysis.test.ts` covers weighted flex sampling, whole-draw rejection, score parity with the production engine, contributions, direction coverage, known zero versus unknown, decimal histogram boundaries, legal-assignment preflight, sampling limits, malformed data and cache reuse without double adjustment.
+
+`tests/browser/analysis.spec.ts` runs the actual Worker with a controlled backend: selection, histogram, memory and IndexedDB reuse, lazy exotic allies, pins, errors and stale-result cancellation. Existing site tests remain part of CI. Browser screenshots check desktop/mobile layout. Live-snapshot measurements and release checks are recorded separately when performed.

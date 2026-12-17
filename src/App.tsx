@@ -434,6 +434,7 @@ export default function App() {
                 })
             }>{inviteRoom?'Join room':'Create room'} <span aria-hidden="true">→</span></button>
             <button className="card home-navigation-card" disabled={busy} onClick={openLibrary}>Manage players & teams <span aria-hidden="true">→</span></button>
+            <a className="card home-navigation-card" href="/analysis">Analyze composition <span aria-hidden="true">→</span></a>
           </div>
           {!supabase&&<p className="muted">Local demo · saved on this browser only.</p>}
 
