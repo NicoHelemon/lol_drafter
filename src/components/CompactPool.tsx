@@ -26,7 +26,13 @@ export default function CompactPool({options,explicit,bestFits,label,render,onCl
  options:Option[];explicit:string[];bestFits:string[];label:string;
  render:(option:Option,close?:()=>void)=>ReactNode;onClose:()=>void;
 }){
- const items=arrangePool(options,explicit,bestFits);
+ return <PoolStrip items={arrangePool(options,explicit,bestFits)} {...{label,render,onClose}}/>;
+}
+
+export function PoolStrip<T extends {id:string;blocked?:boolean}>({items,label,render,onClose}:{
+ items:{option:T;source?:string}[];label:string;
+ render:(option:T,close?:()=>void)=>ReactNode;onClose?:()=>void;
+}){
  const row=useRef<HTMLDivElement>(null),button=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
  const [limit,setLimit]=useState(0),[mode,setMode]=useState<'closed'|'hover'|'pinned'>('closed');
  const open=mode!=='closed';
@@ -34,7 +40,7 @@ export default function CompactPool({options,explicit,bestFits,label,render,onCl
  const cancel=()=>clearTimeout(timer.current);
  useEffect(()=>cancel,[]);
  const hidden=items.length-limit;
- function close(){cancel();setMode('closed');onClose();}
+ function close(){cancel();setMode('closed');onClose?.();}
  function enter(e:React.PointerEvent){
   cancel();
   if(mode!=='closed'||e.pointerType!=='mouse'||e.buttons)return;
@@ -74,10 +80,10 @@ export default function CompactPool({options,explicit,bestFits,label,render,onCl
     onClick={()=>mode==='pinned'?close():pin()}>{hidden>0?'+'+hidden:'×'}</button>}
   {open&&<div ref={panel} data-mode={mode} onPointerEnter={cancel} onPointerLeave={leave} onFocusCapture={pin}
     className="board-flyout pool-grid" role="region" aria-label={label+' pool'}>
-    <strong>{label} alternatives</strong>
+    <strong>{label} {items[0]?.source?'alternatives':'pool'}</strong>
     {items.map(({option,source})=><div key={option.id} title={names[option.id]}>
      {render(option,()=>{close();button.current?.focus({preventScroll:true});})}
-     <b>{names[option.id]}</b><small>{source}{option.blocked?' (used)':''}</small>
+     <b>{names[option.id]}</b>{source&&<small>{source}{option.blocked?' (used)':''}</small>}
     </div>)}
   </div>}
  </div>;

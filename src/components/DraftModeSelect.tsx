@@ -1,19 +1,58 @@
-import {useEffect,useRef,useState} from 'react';
-import {lobbyMode,type LobbyMode} from '../domain/progression';
-import type {State} from '../domain/types';
-export const MODES:{id:LobbyMode;label:string;description:string}[]=[
- {id:'open',label:'Open draft',description:'Pick and ban freely for both teams, in any order.'},
- {id:'ranked',label:'Ranked draft',description:'Enter bans together, then follow ranked pick order.'},
- {id:'tournament',label:'Tournament draft',description:'Follow tournament ban and pick order.'},
-];
-export default function DraftModeSelect({state,disabled,onChange}:{state:State;disabled:boolean;onChange:(mode:LobbyMode)=>void}){
- const [open,setOpen]=useState(false),root=useRef<HTMLDivElement>(null),toggle=useRef<HTMLButtonElement>(null),items=useRef<(HTMLButtonElement|null)[]>([]);
- const selected=MODES.find(m=>m.id===lobbyMode(state))!;
- useEffect(()=>{if(disabled)setOpen(false);},[disabled]);
- useEffect(()=>{if(!open)return;items.current[MODES.indexOf(selected)]?.focus();const close=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setOpen(false);};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close);},[open,selected]);
- return <div className="lobby-mode" ref={root}>
-  <button ref={toggle} aria-label="Draft mode" aria-haspopup="listbox" aria-expanded={open} aria-describedby="chosen-mode-description" disabled={disabled} title={selected.description} onClick={()=>setOpen(!open)} onKeyDown={e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();setOpen(true);}}}>{selected.label}<span aria-hidden="true">⌄</span></button>
-  <small className="sr-only" id="chosen-mode-description">{selected.description}</small>
-  {open&&<div className="mode-options" role="listbox" aria-label="Draft mode options">{MODES.map((m,i)=><button ref={el=>{items.current[i]=el;}} key={m.id} role="option" aria-label={m.label} aria-selected={selected.id===m.id} title={m.description} onClick={()=>{setOpen(false);toggle.current?.focus();if(m.id!==selected.id)onChange(m.id);}} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();setOpen(false);toggle.current?.focus();}else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const n=e.key==='Home'?0:e.key==='End'?MODES.length-1:(i+(e.key==='ArrowDown'?1:MODES.length-1))%MODES.length;items.current[n]?.focus();}else if(e.key==='Tab')setOpen(false);}}><b>{m.label}</b></button>)}</div>}
- </div>;
+import { lobbyMode, type LobbyMode } from '../domain/progression';
+import type { State } from '../domain/types';
+
+const modes = [
+  { id: 'open', label: 'Open', description: 'Pick and ban freely for both teams, in any order.' },
+  { id: 'ranked', label: 'Ranked', description: 'Enter bans together, then follow ranked pick order.' },
+  { id: 'tournament', label: 'Tournament', description: 'Follow tournament ban and pick order.' },
+] as const;
+
+export default function DraftModeSelect({
+  state,
+  disabled,
+  onChange,
+}: {
+  state: State;
+  disabled: boolean;
+  onChange: (mode: LobbyMode) => void;
+}) {
+  const selected = modes.find((m) => m.id === (state.draftMode ? lobbyMode(state) : 'open'))!;
+  return (
+    <div className="mode-switch">
+      <h2>Lobby</h2>
+      <div role="radiogroup" aria-label="Draft mode" aria-describedby="chosen-mode-description">
+        {modes.map((m, i) => (
+          <button
+            key={m.id}
+            role="radio"
+            aria-checked={m === selected}
+            tabIndex={m === selected ? 0 : -1}
+            aria-disabled={disabled}
+            title={m.description}
+            onClick={() => {
+              if (!disabled && (m !== selected || !state.draftMode)) onChange(m.id);
+            }}
+            onKeyDown={(e) => {
+              const keys: Record<string, number> = {
+                Home: 0,
+                End: 2,
+                ArrowRight: i + 1,
+                ArrowDown: i + 1,
+                ArrowUp: i - 1,
+                ArrowLeft: i - 1,
+              };
+              if (disabled || !(e.key in keys)) return;
+              e.preventDefault();
+              const next = (keys[e.key] + modes.length) % modes.length;
+              e.currentTarget.parentElement?.querySelectorAll('button')[next].focus();
+              if (next !== i) onChange(modes[next].id);
+            }}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <small id="chosen-mode-description">{selected.description}</small>
+    </div>
+  );
 }

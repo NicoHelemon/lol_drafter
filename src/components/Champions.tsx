@@ -75,7 +75,12 @@ export function Search({
               className={
                 selected.includes(c.id) ? "champion selected" : "champion"
               }
-              onClick={() => {onChoose(c.id);if(resetQueryAfterChoice)setQ("");}}
+              onClick={e => {
+                const search=e.currentTarget.closest('.draft-catalogue')?.querySelector<HTMLInputElement>('input');
+                onChoose(c.id);
+                if(resetQueryAfterChoice)setQ("");
+                if(search&&e.detail===0)search.focus({preventScroll:true});
+              }}
             >
               <Portrait id={c.id} />
               <span>{c.name}</span>

@@ -67,7 +67,7 @@ test('the lobby adopts new data automatically and returning from a draft adopts 
  const server=fixture('setup');await connect(page,server);server.current=b;await page.evaluate(()=>window.dispatchEvent(new Event('online')));
  await expect(page.getByRole('region',{name:'Room data'})).toContainText('19 Nov 2026');expect(server.updates).toBe(1);
  server.room.state.phase='live';server.room.state.openDraft=true;await page.reload();await expect(page.getByRole('heading',{name:'Draft board'})).toBeVisible();
- server.current=a;page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Return to lobby',exact:true}).click();
+ server.current=a;page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Back to lobby',exact:true}).click();
  await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();await expect(page.getByRole('region',{name:'Room data'})).toContainText('18 Nov 2026');
 });
 
@@ -110,4 +110,64 @@ test('optional swap shards fail separately, retry and never publish stale result
  await expect(view.getByRole('button')).toHaveCount(1);
  await view.getByRole('button',{name:'Close'}).click();
  expect(attempts).toBe(2);
+});
+
+test('two lobby sessions keep search local and share role consent, side, pools and start',async({browser})=>{
+ const server=fixture('setup');
+ const room=server.room;
+ room.state.players[1].role='Mid';
+ const h=await browser.newPage(),g=await browser.newPage();
+ const sync=async(page:Page)=>page.evaluate(()=>window.dispatchEvent(new Event('online')));
+ try{
+  await connect(h,server);await connect(g,server,guest);
+  let pending:object[]=[];
+  for(const page of [h,g]){
+   await page.route('**/role_swap_requests?*',route=>route.fulfill({json:pending}));
+   await page.route('**/rpc/request_role_swap',route=>{
+    expect(route.request().postDataJSON().target_id).toBe(guest);
+    pending=[{id:'swap',room_id:room.id,requester_id:host,target_id:guest,phase:'setup',from_role:'Top',to_role:'Mid',created_at:new Date().toISOString(),expires_at:new Date(Date.now()+5000).toISOString()}];
+    room.version++;
+    return route.fulfill({json:room});
+   });
+   await page.route('**/rpc/respond_role_swap',route=>{
+    if(route.request().postDataJSON().accept){room.state.players[0].role='Mid';room.state.players[1].role='Top'}
+    pending=[];room.version++;
+    return route.fulfill({json:room});
+   });
+   await page.route('**/rpc/save_room',route=>{
+    room.state=route.request().postDataJSON().next_state;room.version++;
+    return route.fulfill({json:room});
+   });
+  }
+  await expect(g.getByRole('radio',{name:'Open'})).toBeDisabled();
+  await expect(g.getByRole('button',{name:'Red side'})).toBeDisabled();
+  await expect(g.getByRole('button',{name:/Start draft/})).toHaveCount(0);
+  await expect(h.locator('.load-profile')).toHaveCount(0);
+  await g.getByRole('button',{name:'Add champion to Mid pool'}).click();
+  const query=g.getByRole('textbox',{name:'Search champions'});
+  await query.fill('Ahri');
+  await h.getByRole('button',{name:'Red side'}).click();
+  await expect(h.locator('.lobby-team.ally')).toHaveAttribute('data-side','red');
+  room.state.players[1].pool=['103'];room.state.players.push({id:'observer',role:null,name:'Coach',pool:[]});
+  room.state.draftMode='tournament';room.version++;
+  await sync(g);
+  await expect(g.getByRole('radio',{name:'Tournament'})).toBeChecked();
+  await expect(g.locator('.lobby-team.ally')).toHaveAttribute('data-side','red');
+  await expect(query).toHaveValue('Ahri');
+  await expect(g.getByRole('dialog').locator('.pool-tile')).toHaveCount(1);
+  await g.keyboard.press('Escape');
+  await sync(h);await expect(h.getByRole('button',{name:'3 participants'})).toBeVisible();
+  for(const answer of ['Decline','Accept']){
+   if(answer==='Decline')await h.getByRole('button',{name:'Swap role with Guest'}).click();
+   else await h.locator('.drag-grip').dragTo(h.getByRole('group',{name:'Mid role',exact:true}));
+   await expect(h.getByRole('dialog',{name:'Role swap pending'})).toBeVisible();
+   await sync(g);await g.getByRole('button',{name:answer,exact:true}).click();
+   await expect(g.getByRole('dialog')).toHaveCount(0);
+   await sync(h);await expect(h.getByRole('dialog')).toHaveCount(0);
+   await expect(h.getByRole('group',{name:answer==='Accept'?'Mid role':'Top role',exact:true})).toContainText('Host');
+  }
+  await h.getByRole('button',{name:/Start draft/}).click();
+  await expect(h.locator('.draft-page')).toBeVisible();
+  await sync(g);await expect(g.locator('.draft-page')).toBeVisible();
+ }finally{await h.close();await g.close()}
 });
