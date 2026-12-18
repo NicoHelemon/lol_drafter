@@ -23,6 +23,7 @@ it.each([0,1,2,3,4,5])('exhausts occupied roles only and matches Room scores for
     const picks=s.picks.ally.map(p=>row.moves.find(m=>m.current.role===p.role)?.proposed??p);
     const projected=teamAdvantage({...s,picks:{...s.picks,ally:picks}});
     expect(row.after).toBe(projected.value);
+    expect(row.provisional).toBe(true);
     expect(row.gain).toBe(projected.value!-teamAdvantage(s).value!);
   }
   if(n===5){

@@ -95,7 +95,8 @@ export function evaluateSwaps(state: State, team: Team, plan: SwapPlan, index: M
     const projection = teamAdvantage(next,index);
     const after = projection.value!;
     const gain = (team === 'ally' ? 1 : -1) * (after - baseline.value);
-    rows.push({ moves, key: assignment.map(slot).join('|'), before: baseline.value, after, gain });
+    rows.push({ moves, key: assignment.map(slot).join('|'), before: baseline.value, after, gain,
+      provisional: baseline.provisional || projection.provisional });
   }
   return { ...rankSwaps(rows), skipped, evaluated: rows.length };
 }

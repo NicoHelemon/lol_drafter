@@ -50,6 +50,7 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   await expect(panel).not.toHaveAttribute('open','');
   await panel.locator('summary').click();
   await expect(rows).toHaveCount(4);
+  await expect(panel).toContainText("Provisional");
   await expect(rows.last().locator('.swap-moves>div')).toHaveCount(5);
   for(const width of [1366,390]){
     await page.setViewportSize({width,height:900});
