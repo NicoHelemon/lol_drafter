@@ -4,7 +4,7 @@ import {AnalysisCorpus,NoLegalTeamsError,prepareAnalysis} from '../src/analysis/
 import {analyzePool,preparePool} from '../src/analysis/pool';
 import {ExactAnalysis} from '../src/analysis/exact';
 import {Simulation} from '../src/analysis/simulation';
-import {enemyDiagnostics} from '../src/analysis/enemies';
+import {enemyDiagnostics,scenarioMasses} from '../src/analysis/enemies';
 import {validateSearchInput,type SearchInput} from '../src/analysis/search';
 import {configurationSpace} from '../src/analysis/configuration';
 import {analysisFixture} from './fixtures/analysis-state';
@@ -41,7 +41,12 @@ it('Darius/Garen vs Darius/Malphite gives three equal atoms, even with duplicate
    m.set(pair,(m.get(pair)??0)+(r.weights?.[j]??1/r.N));
   }
   expect([...m.keys()].sort()).toEqual(['122-54','86-122','86-54']);
-  for(const v of m.values())expect(Math.abs(v-1/3)).toBeLessThan(sim?.008:1e-14);
+  for(const v of m.values())expect(Math.abs(v-1/3)).toBeLessThan(sim ? .008 : 1e-14);
+  for(const side of [r.allyTeams!,r.teams]){
+   const {rows,total}=scenarioMasses(r,side,false);
+   expect(Math.abs(rows[c.championIndex('122')].mass/total.mass-1/3)).toBeLessThan(sim ? .008 : 1e-14);
+   expect(rows.reduce((s,x)=>s+x.scoreSum,0)/total.mass).toBeCloseTo(5*r.mean,9);
+  }
   expect(r.worst.overall).toHaveLength(3);
   expect(r.worst.high).toHaveLength(1);
   expect(r.threats.find(t=>t.championId==='122')!.appearance).toBeCloseTo(1/3,sim?1:12);
@@ -74,14 +79,15 @@ it('uses raw compatible enemy mass, including general roles, for each allied mar
   for(const k of ['mean','standardDeviation','worst10Average','favorable','q10','q90'] as const)expect(r[k]).toBeCloseTo(individual[k],12);
   expect(r.coverage.overall.total).toBeCloseTo(45);
   expect(r.contributions.sum).toBeCloseTo(r.mean,12);
-  mean+=individual.mean*(id==='122'?.2:.8);
+  mean+=individual.mean*(id==='122' ? .2 : .8);
  }
  expect(all.mean).toBeCloseTo(mean,12);
 });
 it('agrees with individual sampling on a large disjoint space and repeats by seed',async()=>{
  const i=input(a,ROLES.map(()=>ids.slice(7,22)));i.locks.Top='86';
  const r=await run(i),again=await analyzePool(preparePool(c,i),42,noop);
- expect(Buffer.from(r.scores.buffer)).toEqual(Buffer.from(again.scores.buffer));
+ for(const key of ['scores','teams','allyTeams'] as const)
+  expect(Buffer.from(r[key]!.buffer).equals(Buffer.from(again[key]!.buffer))).toBe(true);
  const sim=new Simulation(prepareAnalysis(c,{picks:ROLES.map((role,k)=>({role,championId:k?a[k][0]:'86'})),bans:[],seed:42,enemy:i.enemy}),42);
  while(!sim.done)sim.step();
  const other=sim.finish();

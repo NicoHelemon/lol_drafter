@@ -74,9 +74,14 @@ async function run(job:Exclude<AnalysisWorkerRequest,{type:'cancel'}>,signal:Abo
     return {prepared,ready,result,sampled:performance.now()};
    }
    if(job.type!=='run')throw Error('Unexpected job');
-  const prepared=prepareAnalysis(data,job.input),ready=performance.now();
-  const simulation=combinationBound(prepared)<=EXACT_MAX_COMBINATIONS?new ExactAnalysis(prepared,job.input.seed):new Simulation(prepared,job.input.seed);while(!simulation.done){check();simulation.step();send({type:'progress',id:job.id,phase:'simulating',done:simulation.accepted,total:simulation instanceof ExactAnalysis?simulation.limit:simulation.N});await tick();}
-  check();const sampled=performance.now(),result=simulation.finish();
+   const prepared=prepareAnalysis(data,job.input),ready=performance.now();
+   const simulation=combinationBound(prepared)<=EXACT_MAX_COMBINATIONS?new ExactAnalysis(prepared,job.input.seed):new Simulation(prepared,job.input.seed);
+   while(!simulation.done){
+    check();simulation.step();
+    send({type:'progress',id:job.id,phase:'simulating',done:simulation.accepted,total:simulation instanceof ExactAnalysis?simulation.limit:simulation.N});
+    await checkpoint();
+   }
+   const sampled=performance.now(),result=simulation.finish();
    return {prepared,ready,sampled,result};
   }
   const {prepared,ready,sampled,result}=await evaluate();

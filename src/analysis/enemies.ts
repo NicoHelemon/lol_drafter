@@ -31,9 +31,11 @@ function emptyMass() {
 
 type Population = Pick<PreparedAnalysis,'pools'> & {joint?: PreparedAnalysis['pools']};
 
-function summarize(result: SimulationResult, prepared: Population) {
-  const {championIds: ids, teams, scores, weights, q10, N} = result;
-  const rows = Array.from({length: 5 * ids.length}, emptyMass);
+// Both sides use aligned indices. Dropping the role offset aggregates a
+// champion once per matchup even if the champion flexes across roles.
+export function scenarioMasses(result: SimulationResult, teams: Uint16Array, byRole=true) {
+  const {championIds: ids, scores, weights, q10, N} = result;
+  const rows = Array.from({length: (byRole ? 5 : 1) * ids.length}, emptyMass);
   const total = emptyMass();
   for (let i = 0; i < N; i++) {
     const score = scores[i], w = weights?.[i] ?? 1;
@@ -42,7 +44,7 @@ function summarize(result: SimulationResult, prepared: Population) {
     total.below += below;
     total.tied += tied;
     for (let r = 0; r < 5; r++) {
-      const a = rows[r * ids.length + teams[i * 5 + r]];
+      const a = rows[(byRole ? r * ids.length : 0) + teams[i * 5 + r]];
       a.count++;
       a.mass += w;
       a.scoreSum += w * score;
@@ -50,6 +52,14 @@ function summarize(result: SimulationResult, prepared: Population) {
       a.tied += tied;
     }
   }
+  return {rows,total};
+}
+
+function summarize(result: SimulationResult, prepared: Population) {
+  const {championIds: ids, N} = result;
+  const {rows,total} = scenarioMasses(result,result.teams);
+  const roles = prepared.joint ?? prepared.pools;
+  const offset = roles.length - 5;
   // Every atom at Q10 receives the same fraction of its own probability.
   const tail = total.mass / 10;
   const fraction = Math.max(0, Math.min(1, (tail - total.below) / total.tied));
@@ -58,7 +68,7 @@ function summarize(result: SimulationResult, prepared: Population) {
     // An unobserved option can be legal even when the sample only showed
     // one champion. Prove feasibility by forcing that edge in the matching.
     const possible = pool.filter(p => rows[r * ids.length + p.champion].count ||
-      (result.method === 'monte-carlo' && hasLegalTeam((prepared.joint ?? prepared.pools).map((ps, j) => j === r + (prepared.joint ? 5 : 0) ? [p] : ps))));
+      (result.method === 'monte-carlo' && hasLegalTeam(roles.map((ps, j) => j === r + offset ? [p] : ps))));
     for (const p of pool) {
       const a = rows[r * ids.length + p.champion];
       const status: Status = !possible.includes(p) ? 'impossible'
