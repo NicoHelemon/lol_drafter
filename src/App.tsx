@@ -175,7 +175,7 @@ export default function App() {
     if (!room) return;
     const path = `/rooms/${room.slug}/${room.state.phase === "setup" ? "setup" : "draft"}${invite ? "#" + invite : ""}`;
     history.replaceState(null, "", path);
-    document.title = `${room.name} · ${room.state.phase === "setup" ? "Preparation" : "Draft"}`;
+    document.title = `${room.name} | ${room.state.phase === "setup" ? "Preparation" : "Draft"}`;
   }, [room?.id, room?.state.phase, invite]);
   useEffect(() => {
     if (!room) {setSwaps([]);return;}
@@ -388,7 +388,7 @@ export default function App() {
     const p=picker,slot=p.kind==='bans'?state.bans[p.team].indexOf(null):p.slot;
     if(slot<0)return;
     if(p.kind==='ban')setPicker(null);
-    void change(s=>record(chooseBan(s,p.team,slot,id),`Ban · ${names[id]}`));
+    void change(s=>record(chooseBan(s,p.team,slot,id),`Banned ${names[id]}`));
   }
   const pickerPool=picker&&state?picker.kind==='candidates'?rolePool(state,picker.team,picker.role):picker.kind==='bans'?state.bans[picker.team].filter((id):id is string=>!!id):[]:[];
   const entryName=account?account.profile?.display_name??'':nickname;
@@ -402,7 +402,7 @@ export default function App() {
             DRAFT<span className="gold">ROOM</span>
           </span>
         </a>
-        <span className="subtitle">LEAGUE OF LEGENDS · TEAM DRAFT</span>
+        <span className="subtitle">LEAGUE OF LEGENDS TEAM DRAFT</span>
         <div className="header-tools"><GuideLink/><span className="connection">
           <i className={supabase ? "dot" : "dot amber"} />
           {sync}
@@ -436,7 +436,7 @@ export default function App() {
             <button className="card home-navigation-card" disabled={busy} onClick={openLibrary}>Manage players & teams <span aria-hidden="true">→</span></button>
             <a className="card home-navigation-card" href="/analysis">Analyze composition <span aria-hidden="true">→</span></a>
           </div>
-          {!supabase&&<p className="muted">Local demo · saved on this browser only.</p>}
+          {!supabase&&<p className="muted">Local demo (saved in this browser only)</p>}
 
         </main>
       ) : (
@@ -557,7 +557,7 @@ export default function App() {
             role="dialog" aria-modal="true" aria-label={picker.kind==='candidates'?'Edit candidates':'Choose champion'}
             onClick={e=>e.stopPropagation()}>
             <div className="section-heading">
-              <h2>{picker.kind==='candidates'?`${roleName(picker.role)} candidates${picker.team==='enemy'?' · Enemy team':''}`:picker.kind==='bans'?`${picker.team==='ally'?'Ally':'Enemy'} bans · ${pickerPool.length}/5`:'Choose ban'}</h2>
+              <h2>{picker.kind==='candidates'?`${picker.team==='enemy'?'Enemy ':''}${roleName(picker.role)} candidates`:picker.kind==='bans'?`${picker.team==='ally'?'Ally':'Enemy'} bans (${pickerPool.length}/5)`:'Choose ban'}</h2>
               <button aria-label="Close" onClick={()=>setPicker(null)}>×</button>
             </div>
             {picker.kind!=='ban'&&<div className="pool-tiles">{pickerPool.map(id=><div className="pool-tile" key={id}>

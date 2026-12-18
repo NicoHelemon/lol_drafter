@@ -50,7 +50,7 @@ export function Search({
       <div className="champion-filters">
         <div className="role-filter-buttons" role="group" aria-label="Filter by role">
           {ROLES.map(r=><button key={r} type="button" aria-label={`Filter ${roleName(r)}`} aria-pressed={role===r}
-            title={role===r?`${roleName(r)} · click again to show all roles`:roleName(r)} disabled={!catalogue}
+            title={role===r?`Click ${roleName(r)} again to show all roles`:roleName(r)} disabled={!catalogue}
             onClick={()=>setRole(current=>current===r?'all':r)}><RoleIcon role={r}/></button>)}
         </div>
         <div className="sort-filter-buttons" role="group" aria-label="Sort champions">
@@ -62,8 +62,8 @@ export function Search({
           </button>
         </div>
       </div>
-      <p className="picker-filter-note" role="status">{choices.length} champions{role!=='all'&&catalogue?` · ${roleName(role)} · At least ${ROLE_SHARE_MIN}% of their games in this role. Click the active role to show all.`:catalogue?' · All roles':''}
-        {!catalogue&&' · Role popularity data unavailable; showing all champions.'}</p>
+      <p className="picker-filter-note" role="status">{choices.length}{role!=='all'&&catalogue?` ${roleName(role)} champions. At least ${ROLE_SHARE_MIN}% of their games in this role. Click the active role to show all.`:catalogue?' champions across all roles':''}
+        {!catalogue&&' champions. Role popularity data unavailable; showing all champions.'}</p>
       <div className="champion-grid">
         {choices.map((c) => (
             <button
@@ -83,7 +83,7 @@ export function Search({
             </button>
           ))}
       </div>
-      {catalogue&&<small className="picker-provenance">{catalogue.fictional?'Fictional demo role data':`Lolalytics · ${catalogue.context.windowDays} days · ${String(catalogue.context.tier).replace('_plus','+').replace(/^./,c=>c.toUpperCase())}`} · {new Date(catalogue.capturedAt).toLocaleDateString('en-GB',{timeZone:'Europe/Zurich'})}</small>}
+      {catalogue&&<small className="picker-provenance">{catalogue.fictional?'Fictional demo role data':`Lolalytics (last ${catalogue.context.windowDays} days, ${String(catalogue.context.tier).replace('_plus','+').replace(/^./,c=>c.toUpperCase())})`}, updated {new Date(catalogue.capturedAt).toLocaleDateString('en-GB',{timeZone:'Europe/Zurich'})}</small>}
     </>
   );
 }

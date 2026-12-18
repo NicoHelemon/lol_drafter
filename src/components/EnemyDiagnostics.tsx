@@ -143,7 +143,7 @@ export default function EnemyPanels({data,result,...actions}:Props) {
               <b>{side?'Enemy':'Ally'}</b>
               <div className="recommendation-picks">{ROLES.map((role,r)=>{
                 const id=result.championIds[team[5*i+r]];
-                return <span key={role} title={roleName(role)+' · '+names[id]}>
+                return <span key={role} title={`${names[id]} (${roleName(role)})`}>
                   <Portrait id={id}/><small>{names[id]}</small>
                 </span>;
               })}</div>
@@ -156,7 +156,7 @@ export default function EnemyPanels({data,result,...actions}:Props) {
           <tbody>{rows.slice(0,limit).map((i,rank)=><tr key={i}>
             <td>{rank+1}</td><td><div className="recommendation-picks">{ROLES.map((role,r)=>{
               const id=result.championIds[result.teams[5*i+r]];
-              return <span key={role} title={roleName(role)+' · '+names[id]}><Portrait id={id}/><small>{names[id]}</small></span>;
+              return <span key={role} title={`${names[id]} (${roleName(role)})`}><Portrait id={id}/><small>{names[id]}</small></span>;
             })}</div></td><td>{score(result.scores[i])}</td>
           </tr>)}</tbody>
         </table>
@@ -165,7 +165,7 @@ export default function EnemyPanels({data,result,...actions}:Props) {
       </details>
     </section>
     {(coverage.missing>0 || coverage.one>0) && <p className="analysis-interpretation enemy-coverage">
-      Overall coverage · {coverage.missing.toPrecision(3)} unknown and {coverage.one.toPrecision(3)} one-direction pairs per scenario on average. Missing directions contribute zero. See Calculation details.
+      Overall coverage: {coverage.missing.toPrecision(3)} unknown and {coverage.one.toPrecision(3)} one-direction pairs per scenario on average. Missing directions contribute zero. See Calculation details.
     </p>}
   </>;
 }

@@ -33,7 +33,7 @@ test("named rooms, host badge, direct joining and the current 173-champion catal
   await expect(
     page.getByRole("heading", { name: "Nico's room", exact: true }),
   ).toBeVisible();
-  await expect(page).toHaveTitle("Nico's room · Preparation");
+  await expect(page).toHaveTitle("Nico's room | Preparation");
   await expect(page.getByText("HOST", { exact: true })).toBeVisible();
   for (const name of [
     "Ready",
@@ -105,7 +105,7 @@ test("host starts immediately with no assigned role or selected champions", asyn
   await expect(
     page.getByRole("heading", { name: "Nico's room" }),
   ).toBeVisible();
-  await expect(page).toHaveTitle("Nico's room · Draft");
+  await expect(page).toHaveTitle("Nico's room | Draft");
 });
 test("full-width draft integrates pool candidates, score overlays and disabled picked or banned champions", async ({
   page,

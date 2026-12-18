@@ -14,7 +14,7 @@ function Screen({name,alt}:{name:keyof typeof screens;alt:string}){
 }
 const chapters=[['start','Get started'],['prepare','Prepare'],['draft','Draft'],['scores','Read scores'],['import','Import a screenshot']];
 export default function UserGuide(){
- useEffect(()=>{document.title='User guide · Draftroom';},[]);
+ useEffect(()=>{document.title='User guide | Draftroom';},[]);
  return <div className="guide-page">
   <header className="guide-header"><a className="brand" href="/" target="_blank" rel="noopener noreferrer">◈ <span>DRAFT<span className="gold">ROOM</span></span></a><span className="guide-header-label">USER GUIDE</span><a className="guide-open" href="/" target="_blank" rel="noopener noreferrer">Open Draftroom <ExternalArrow/></a></header>
   <main className="guide-main" id="top">
@@ -53,7 +53,7 @@ export default function UserGuide(){
     <div className="guide-aside">Recognition runs on your device. Images are not uploaded. Uncertain portraits and in-progress picks are left out; crop to the client for faster recognition.</div>
    </section>
    <div className="guide-end"><a className="guide-back" href="#top">Back to top ↑</a></div>
-   <footer className="guide-footer"><span>Draftroom · Visual user guide</span><p>Example screens; scores are illustrative and change with the draft. Select an image to view it full size.</p><small>Updated 16 December 2026</small></footer>
+   <footer className="guide-footer"><span>Draftroom visual user guide</span><p>Example screens; scores are illustrative and change with the draft. Select an image to view it full size.</p><small>Updated 16 December 2026</small></footer>
   </main>
  </div>;
 }

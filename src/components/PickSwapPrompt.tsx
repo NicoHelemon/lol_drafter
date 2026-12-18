@@ -22,9 +22,9 @@ export default function PickSwapPrompt({ request, state, uid, busy, onRespond }:
       <p>{request.to_champion_id ? <>Swap the selected champions of <strong>{from}</strong> and <strong>{to}</strong>?</>
         : <><strong>{from}</strong> gives {names[request.from_champion_id]} to <strong>{to}</strong>. {from} will have no selected champion.</>}</p>
       <div className="pick-swap-preview">
-        <div><RoleIcon role={request.from_role}/><Portrait id={request.from_champion_id}/><b>{names[request.from_champion_id]}</b><small>{from} · {roleName(request.from_role)}</small></div>
+        <div><RoleIcon role={request.from_role}/><Portrait id={request.from_champion_id}/><b>{names[request.from_champion_id]}</b><small>{from} ({roleName(request.from_role)})</small></div>
         <span aria-hidden="true">{request.to_champion_id ? '⇄' : '→'}</span>
-        <div><RoleIcon role={request.to_role}/>{request.to_champion_id ? <Portrait id={request.to_champion_id}/> : <span className="swap-empty-pick">+</span>}<b>{request.to_champion_id ? names[request.to_champion_id] : 'No selection'}</b><small>{to} · {roleName(request.to_role)}</small></div>
+        <div><RoleIcon role={request.to_role}/>{request.to_champion_id ? <Portrait id={request.to_champion_id}/> : <span className="swap-empty-pick">+</span>}<b>{request.to_champion_id ? names[request.to_champion_id] : 'No selection'}</b><small>{to} ({roleName(request.to_role)})</small></div>
       </div>
       {!needsReply && <p className="swap-wait">Waiting for player approval…</p>}
       <div className="swap-timer" role="progressbar" aria-label="Champion swap time remaining" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}><div style={{width:`${percent}%`}}/></div>

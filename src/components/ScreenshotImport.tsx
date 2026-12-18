@@ -41,7 +41,7 @@ export default function ScreenshotImport({state,version,busy,onImport}:{state:St
      mergeScreenshot(current.state,additions);
      setStage('Importing selections');setProgress(100);
      await current.onImport(additions,current.version);
-     if(token===sequence.current)setNotice(`Imported ${count} selections · Undo with Ctrl + Z`);
+     if(token===sequence.current)setNotice(`Imported ${count} selections. Press Ctrl + Z to undo.`);
     }catch(e){if(token===sequence.current)setError(e instanceof Error?e.message:'This image could not be imported.');}
     finally{if(token===sequence.current)setWorking(false);}
    };
@@ -68,7 +68,7 @@ export default function ScreenshotImport({state,version,busy,onImport}:{state:St
   <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose draft screenshot" hidden onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void ingest.current(file);}}/>
   {working&&<div className="image-progress" role="progressbar" aria-label="Screenshot recognition" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{width:`${progress}%`}}/></div>}
   <small className="screenshot-import-note">Imports directly into Open draft. Existing selections are kept; correct roles in the draft.</small>
-  <small className="screenshot-privacy">Processed locally · crop to the client for faster recognition</small>
+  <small className="screenshot-privacy">Processed locally. Crop to the client for faster recognition.</small>
   {error&&<p className="screenshot-error" role="alert">{error}</p>}
   {notice&&<p className="screenshot-notice" role="status">{notice}</p>}
   <span className="sr-only" role="status">{working?stage:''}</span>
