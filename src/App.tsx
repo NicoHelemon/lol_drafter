@@ -12,7 +12,6 @@ import {savedInvitation,rememberInvitation,forgetInvitation} from './lib/invitat
 import {readAccount,signOutAccount,saveRoomPool,type Account} from './lib/accounts';
 import {startDraft,chooseBan} from './domain/progression';
 import type {LobbyMode} from './domain/progression';
-import DraftModeSelect from './components/DraftModeSelect';
 import {setLobbyMode} from './lib/rooms';
 import Participants from "./components/Participants";
 import ScreenshotImport from './components/ScreenshotImport';
@@ -25,6 +24,7 @@ import { roleName } from "./domain/roles";
 import { errorMessage, RoomExpiredError } from "./lib/errors";
 import SetupPage from "./pages/SetupPage";
 import DraftPage from "./pages/DraftPage";
+import "./pages/lobby.css";
 import { Search, names, Portrait } from "./components/Champions";
 import { lazy, Suspense, useEffect, useState, useRef, type SetStateAction } from "react";
 import {
@@ -171,12 +171,13 @@ export default function App() {
   useEffect(() => {
     setPicker(null);
     setScoutPicker(null);
-  }, [room?.state.phase,room?.state.openDraft,room?.state.draftStep,room?.state.players.map(p=>`${p.id}:${p.role}`).join('|')]);
+  }, [room?.id,room?.state.phase,room?.state.draftStep,
+    room?.state.phase==='live'&&room.state.players.map(p=>`${p.id}:${p.role}`).join('|')]);
   useEffect(() => {
     if (!room) return;
     const path = `/rooms/${room.slug}/${room.state.phase === "setup" ? "setup" : "draft"}${invite ? "#" + invite : ""}`;
     history.replaceState(null, "", path);
-    document.title = `${room.name} | ${room.state.phase === "setup" ? "Preparation" : "Draft"}`;
+    document.title = `${room.name} | ${room.state.phase === "setup" ? "Lobby" : "Draft"}`;
   }, [room?.id, room?.state.phase, invite]);
   useEffect(() => {
     if (!room) {setSwaps([]);return;}
@@ -317,7 +318,7 @@ export default function App() {
       const {picks,bans,draftStep}=room.state;
       const hasChoices=picks.ally.length||picks.enemy.length||bans.ally.some(Boolean)||bans.enemy.some(Boolean);
       if((hasChoices||draftStep||room.undo_count||room.redo_count)&&
-        !window.confirm('Return to lobby? The current draft and its shared history will be cleared for everyone.'))return;
+        !window.confirm('Back to lobby? Picks, bans and shared draft history will be cleared. Players, profiles and pools will be kept.'))return;
     }
     await run(async()=>{try{setRoom(await controlDraft(room,action));setPicker(null);setSwaps([]);setPickSwaps([]);}catch(e){setRoom(await readRoom(room.id));throw e;}});
   }
@@ -345,6 +346,13 @@ export default function App() {
     host = room?.host_id === uid,
     readOnly=!!room&&!room.state.players.find(p=>p.id===uid)?.role&&!host,
     used = state ? unavailable(state) : new Set<string>();
+  // Preserve local search across unrelated roster and side updates.
+  useEffect(()=>{
+    if(state?.phase!=='setup')return;
+    const ranked=state.draftMode==='ranked'&&!state.openDraft;
+    if(picker&&(readOnly||ranked&&picker.team==='enemy'))setPicker(null);
+    if(scoutPicker&&(!host||ranked&&scoutPicker.team==='enemy'))setScoutPicker(null);
+  },[state?.phase,state?.draftMode,state?.openDraft,host,readOnly,picker,scoutPicker]);
   function expireRoom() {
     clearRoom();
     setError(new RoomExpiredError().message);
@@ -371,7 +379,7 @@ export default function App() {
 
   }
   async function exitRoom() {
-    if (!room || !confirm("Quit this room? Other participants will stay.")) return;
+    if (!room || !confirm("Leave this room? Other participants will stay.")) return;
     await run(async () => {
       await leaveRoom(room);
       clearRoom();
@@ -409,17 +417,33 @@ export default function App() {
   },[picker,pickerPool.length,state?.openDraft,state?.bans,busy]);
   const entryName=account?account.profile?.display_name??'':nickname;
   const needsPoolSetup=account?.profile?.onboarding_complete===false;
+  const scoutOrigin=useRef<HTMLElement|null>(null);
+  useEffect(()=>{
+    if(!busy&&!scoutPicker&&!libraryOpen&&scoutOrigin.current){
+      scoutOrigin.current.focus({preventScroll:true});
+      scoutOrigin.current=null;
+    }
+  },[scoutPicker,libraryOpen,busy]);
   const pickerOrigin=useRef<HTMLElement|null>(null);
   useEffect(()=>{
-    if(!picker&&pickerOrigin.current){
+    if(!busy&&!picker&&pickerOrigin.current){
       pickerOrigin.current.focus({preventScroll:true});
       pickerOrigin.current=null;
     }
+  },[picker,busy]);
+  useEffect(()=>{
+    if(!picker)return;
+    // Choosing a champion disables the focused tile, returning focus to body.
+    function escape(e:KeyboardEvent){
+      if(e.key==='Escape'&&e.target===document.body)setPicker(null);
+    }
+    window.addEventListener('keydown',escape);
+    return ()=>window.removeEventListener('keydown',escape);
   },[picker]);
   const live=room&&state?.phase==='live';
   const me=state?.players.find(p=>p.id===uid);
   return (
-    <div className={live?"app compact":"app"}>
+    <div className={room?(live?"app compact":"app compact lobby"):"app"}>
       <header>
         <a className="brand" href="/">
           ◈{" "}
@@ -427,8 +451,8 @@ export default function App() {
             DRAFT<span className="gold">ROOM</span>
           </span>
         </a>
-        {live?<div className="session">
-          <h1 title={room.name}>{room.name}</h1>
+        {room&&state?<div className="session">
+          <h1 aria-label={room.name} title={room.name}>{room.name}</h1>
           {supabase&&<InvitationButton key={room.id} room={room} uid={uid} token={invite} onToken={setInvite}/>}
           <BoardPopover className="board-roster" label={state.players.length+(state.players.length===1?' participant':' participants')}>
             <Participants showRoles
@@ -441,7 +465,7 @@ export default function App() {
           {host&&<b className="host-badge">HOST</b>}
           {readOnly&&<span className="watching" title="Take a free role to participate">Observing</span>}
           <button title="Leave this room personally; the others can continue" disabled={busy} onClick={() => void exitRoom()}>
-                Quit room
+                Leave room
               </button>
         </div>:<span className="subtitle">LEAGUE OF LEGENDS TEAM DRAFT</span>}
         <div className="header-tools"><GuideLink/><span className="connection">
@@ -482,45 +506,12 @@ export default function App() {
         </main>
       ) : (
         <main>
-          {!live&&<>
-          <div className="title-row">
-            <div>
-              <div className="eyebrow">
-                {state!.phase === "setup" ? "Preparation" : "Draft"}
-              </div>
-              <h1>{room.name}</h1>
-            </div>
-            <div className="actions">
-              {supabase&&<InvitationButton key={room.id} room={room} uid={uid} token={invite} onToken={setInvite}/>}
-              {state!.phase==='setup'&&<DraftModeSelect state={state!} disabled={busy||!host} onChange={mode=>void chooseMode(mode)}/>}
-              {host && state!.phase === "setup" && (
-                <button
-                  className="primary" title="Start the draft for everyone using the mode selected in the lobby"
-                  disabled={busy}
-                  onClick={() =>
-                    void change((s) => {
-                      return record(startDraft(s), "Draft started");
-                    })
-                  }
-                >
-                  Start draft →
-                </button>
-              )}
-              <button title="Leave this room personally; the others can continue" disabled={busy} onClick={() => void exitRoom()}>
-                Quit room
-              </button>
-            </div>
-          </div>
-          <RoomData key={room.id} room={room} host={host} busy={busy} onUpdate={()=>void refreshData()}/>
-          <div className="room-tools"><Participants
-            players={state!.players}
-            hostId={room.host_id} uid={uid} busy={busy} onTransfer={id=>void handOver(id)} onObserve={()=>void takeRole(null)}
-            online={online}
-          /></div>
-          {readOnly&&<p className="observer-notice" role="status">You are observing. Take an available role to participate.</p>}
-          </>}
           {state!.phase === "setup" ? (
             <SetupPage
+              chooseMode={mode=>void chooseMode(mode)}
+              start={()=>void change(s=>record(startDraft(s),"Draft started"))}
+              observe={()=>void takeRole(null)}
+              dataPanel={<RoomData key={room.id} room={room} host={host} busy={busy} onUpdate={()=>void refreshData()}/>}
               state={state!}
               uid={uid}
               host={host} readOnly={readOnly}
@@ -530,9 +521,15 @@ export default function App() {
               swaps={swaps}
               requestSwap={(id) => void swapAction(id)}
               change={change} claimRole={role=>void takeRole(role)} onSavePool={account?role=>void savePersonal(role):undefined}
-              editPool={(team,role) => setPicker({kind:"candidates",team,role})}
+              editPool={(team,role) => {
+                pickerOrigin.current=document.activeElement as HTMLElement;
+                setPicker({kind:"candidates",team,role});
+              }}
               updatePool={(team,role,pool)=>void updateCandidates(team,role,pool)}
-              canImport={!!account||!supabase} importProfiles={(team,role)=>setScoutPicker({team,role})} removeProfile={(team,role)=>void loadScouting({team,role},null)}
+              canImport={!!account||!supabase} importProfiles={(team,role)=>{
+                scoutOrigin.current=document.activeElement as HTMLElement;
+                setScoutPicker({team,role});
+              }} removeProfile={(team,role)=>void loadScouting({team,role},null)}
             />
           ) : (
             <DraftPage onObserve={()=>void takeRole(null)}
@@ -540,8 +537,8 @@ export default function App() {
                 {state!.openDraft&&<ScreenshotImport key={room.id} state={state!} version={room.version} busy={busy} onImport={screenshotImport}/>}
                 <button title="Clear all picks and bans, keeping roles, candidate lists and the current mode" disabled={busy} onClick={()=>void run(async()=>{
                 try{setRoom(await clearDraft(room));setPicker(null);setSwaps([]);setPickSwaps([]);}catch(e){setRoom(await readRoom(room.id));throw e;}
-              })}>Clear</button>
-                <button title="Return everyone to the lobby and clear picks, bans and draft history; keep roles, profiles and pools" disabled={busy} onClick={()=>void historyAction('lobby')}>Return to lobby</button>
+              })}>Reset draft</button>
+                <button title="Return everyone to the lobby and clear picks, bans and draft history; keep roles, profiles and pools" disabled={busy} onClick={()=>void historyAction('lobby')}>Back to lobby</button>
               </>}
               dataPanel={<RoomData key={room.id} room={room} host={host} busy={busy} onUpdate={()=>void refreshData()}/>}
               version={room.version}
@@ -605,7 +602,7 @@ export default function App() {
         <div className="modal-backdrop" onClick={() => setPicker(null)}>
           <section
             className={picker.kind==='candidates'?'modal pool-picker draft-catalogue':'modal draft-catalogue'}
-            onKeyDown={e=>{if(live&&e.key==='Escape'){e.stopPropagation();setPicker(null);}}}
+            onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setPicker(null);}}}
             role="dialog" aria-modal="true" aria-label={picker.kind==='candidates'?'Edit candidates':'Choose champion'}
             onClick={e=>e.stopPropagation()}>
             <div className="section-heading">

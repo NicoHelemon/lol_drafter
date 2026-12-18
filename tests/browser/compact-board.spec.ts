@@ -76,7 +76,7 @@ test('empty draft returns without confirmation',async({page})=>{
  });
  await page.reload();
  page.on('dialog',d=>d.dismiss());
- await page.getByRole('button',{name:'Return to lobby'}).click();
+ await page.getByRole('button',{name:'Back to lobby'}).click();
  await expect(page.getByRole('button',{name:/Start draft/})).toBeVisible();
 });
 
