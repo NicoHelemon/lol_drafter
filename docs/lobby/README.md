@@ -50,3 +50,9 @@ Même Top allié de 21 champions. Le compteur ouvre toute la liste. Le nombre de
 - Glisser la poignée de son identité vers un rôle libre, un autre joueur ou les observateurs. L’échange entre joueurs demande toujours le consentement du destinataire.
 - Enchaîner Reset draft, Undo, Back to lobby et une nouvelle draft. Leave room concerne le départ personnel.
 - Sur petit écran, vérifier en priorité le confort des noms tronqués, des boutons d’import et des cibles tactiles.
+
+## Hôte invité
+
+Session distincte en 800 × 720 avec les réponses Supabase simulées, un compte anonyme et un snapshot statistique réel. L’invitation et l’horodatage restent visibles. Les imports sont regroupés dans les en-têtes et désactivés sans compte. Les dix boutons + restent disponibles pour la préparation manuelle de l’hôte.
+
+![Hôte anonyme en fenêtre étroite](guest.webp)
