@@ -36,7 +36,7 @@ function Threats({threats, result}: {threats: Threat[]; result: SimulationResult
         {ROLES.map(r => <option key={r} value={r}>{roleName(r)}</option>)}
       </select>
     </div>
-    <p className="analysis-interpretation">Negative impact means lower allied advantage when this pick appears. Overall mean <strong>{score(result.mean)}</strong>.</p>
+    <p className="analysis-interpretation">Negative impact means lower allied advantage when this pick appears. Overall mean <strong>{score(result.mean)}</strong>.{result.allyTeams&&' An enemy pick can also change which allies are available. Impact measures association, not causation.'}</p>
     {rows.length > 0 && <div className="analysis-table-wrap">
       <table className="recommendation-table enemy-threats">
         <thead><tr><th scope="col">Champion</th><th scope="col">Role</th>
@@ -69,15 +69,17 @@ function Threats({threats, result}: {threats: Threat[]; result: SimulationResult
 export default function EnemyPanels({data, result}: {data: EnemyDiagnostics; result: SimulationResult}) {
   const [mode,setMode] = useState<Diversity>('balanced');
   const [limit,setLimit] = useState(5);
+  const allies=result.allyTeams;
+  const title=allies?'Worst matchups':'Worst enemy compositions';
   const rows = data.worst[mode];
   const coverage = result.coverage.overall;
   return <>
     <Threats threats={data.threats} result={result}/>
-    <section className="enemy-panel" aria-label="Worst enemy compositions">
+    <section className="enemy-panel" aria-label={title}>
       <div className="section-heading">
-        <h2>Worst enemy compositions</h2>
-        <label>Diversity <MetricHelp text="Minimum different champions between any two teams, ignoring roles. Balanced requires two and High requires three."/>
-          <select aria-label="Enemy composition diversity" value={mode} onChange={e=>{setMode(e.target.value as Diversity);setLimit(5);}}>
+        <h2>{title}</h2>
+        <label>Diversity <MetricHelp text={allies?"Count champion changes on each side, ignoring roles, then add the two counts. Balanced requires two changes and High requires three.":"Minimum different champions between any two teams, ignoring roles. Balanced requires two and High requires three."}/>
+          <select aria-label={allies?'Matchup diversity':'Enemy composition diversity'} value={mode} onChange={e=>{setMode(e.target.value as Diversity);setLimit(5);}}>
             <option value="overall">Best overall</option><option value="balanced">Balanced</option><option value="high">High</option>
           </select>
         </label>
@@ -85,9 +87,24 @@ export default function EnemyPanels({data, result}: {data: EnemyDiagnostics; res
       <p className="analysis-interpretation">
         {result.method==='exact' ? 'Lowest allied advantage across the complete legal population.' :
           `Lowest allied advantage observed in ${result.N.toLocaleString('en-US')} simulated draws. The sample may miss worse teams.`}
-        {' '}Repeated teams appear once. {rows.length === WORST_LIMIT && `Showing up to ${WORST_LIMIT} teams.`}
+        {allies?' Repeated matchups appear once.':' Repeated teams appear once.'} {rows.length === WORST_LIMIT && `Showing up to ${WORST_LIMIT} ${allies?'matchups':'teams'}.`}
       </p>
-      <div className="analysis-table-wrap">
+      {allies?<ol className="matchup-list">
+        {rows.slice(0,limit).map((i,rank)=><li key={i}>
+          <span className="matchup-rank">#{rank+1}</span>
+          <div className="matchup-sides">{[allies,result.teams].map((team,side)=>
+            <div key={side} className="matchup-side">
+              <b>{side?'Enemy':'Ally'}</b>
+              <div className="recommendation-picks">{ROLES.map((role,r)=>{
+                const id=result.championIds[team[5*i+r]];
+                return <span key={role} title={roleName(role)+' · '+names[id]}>
+                  <Portrait id={id}/><small>{names[id]}</small>
+                </span>;
+              })}</div>
+            </div>)}</div>
+          <strong aria-label={'Allied advantage '+score(result.scores[i])}>{score(result.scores[i])}</strong>
+        </li>)}
+      </ol>:<div className="analysis-table-wrap">
         <table className="recommendation-table enemy-worst">
           <thead><tr><th scope="col">Rank</th><th scope="col"><div className="recommendation-picks">{ROLES.map(r=><span key={r}><RoleIcon role={r}/>{roleName(r)}</span>)}</div></th><th scope="col">Allied advantage</th></tr></thead>
           <tbody>{rows.slice(0,limit).map((i,rank)=><tr key={i}>
@@ -97,7 +114,7 @@ export default function EnemyPanels({data, result}: {data: EnemyDiagnostics; res
             })}</div></td><td>{score(result.scores[i])}</td>
           </tr>)}</tbody>
         </table>
-      </div>
+      </div>}
       {rows.length > limit && <button className="small-button" onClick={()=>setLimit(limit===5?25:WORST_LIMIT)}>Show more</button>}
     </section>
     {(coverage.missing>0 || coverage.one>0) && <p className="analysis-interpretation enemy-coverage">

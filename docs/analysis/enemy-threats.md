@@ -1,8 +1,9 @@
 # 3A — Enemy threats & worst enemy compositions
+La [3B](pool-analysis.md) réutilise ces diagnostics sur les deux équipes et remplace la liste individuelle par Worst matchups dans son propre onglet.
 
 ## Contrat de calcul
 
-Dans [le Worker](../../src/analysis/analysis.worker.ts), seule la branche d’analyse
+Dans [le Worker](../../src/analysis/analysis.worker.ts), la branche d’analyse
 individuelle appelle [enemyDiagnostics](../../src/analysis/enemies.ts) après
 `finish()`. L’analyse directe et View details utilisent la même branche et le
 même cache de détails. Aucun travail supplémentaire dans la recherche 2B.

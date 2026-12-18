@@ -192,7 +192,7 @@ test('shows five readable metrics and a symmetric histogram without a median mar
 });
 test('clear selections retains imported profiles, candidate pools and bans, and enemy selections use the same toggle convention',async({page})=>{
  const server=await searchTeam(page);await page.getByRole('button',{name:'Pick Karma Top ally',exact:true}).click();await addCandidate(page,'enemy','Top','Darius');await addCandidate(page,'enemy','Top','Camille');
- const enemy=page.getByRole('article',{name:'Top enemy configuration'});await expect(enemy).toContainText('Each candidate is equally likely to be picked.');await enemy.getByRole('button',{name:'Pick Darius Top enemy',exact:true}).click();await expect(enemy.locator('[data-champion="122"]')).toHaveClass(/tile-selected/);
+ const enemy=page.getByRole('article',{name:'Top enemy configuration'});await expect(enemy).toContainText('Candidates start with equal chances. Availability can change pick frequencies.');await enemy.getByRole('button',{name:'Pick Darius Top enemy',exact:true}).click();await expect(enemy.locator('[data-champion="122"]')).toHaveClass(/tile-selected/);
  await enemy.getByRole('button',{name:'Pick Camille Top enemy',exact:true}).click();await expect(enemy.locator('[data-champion="122"]')).not.toHaveClass(/tile-selected/);await expect(enemy.locator('[data-champion="164"]')).toHaveClass(/tile-selected/);
  await page.getByRole('button',{name:'Add analysis ban',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Akali');await page.getByRole('button',{name:'Akali',exact:true}).click();
  await page.getByRole('button',{name:'Clear enemy selections',exact:true}).click();await expect(enemy.locator('.tile-selected')).toHaveCount(0);await expect(enemy.locator('[data-champion]')).toHaveCount(2);await expect(page.getByRole('button',{name:'Unban Akali',exact:true})).toBeVisible();
@@ -252,4 +252,51 @@ test('Monte Carlo enemy panels expand independently on mobile',async({page})=>{
   await expect(section.locator('tbody tr')).toHaveCount(25);
  }
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('pool analysis uses both teams and survives tab changes without a new job',async({page})=>{
+ const server=await searchTeam(page);
+ await page.getByRole('button',{name:'Find best compositions'}).click();
+ const best=page.getByRole('tab',{name:'Best compositions'}),pool=page.getByRole('tab',{name:'Pool analysis'});
+ await expect(best).toHaveAttribute('aria-selected','true');
+ await page.getByLabel('Recommendation diversity').selectOption('high');
+ const requests=server.artifactRequests;
+ await pool.click();
+ const results=page.getByRole('region',{name:'Pool analysis results'});
+ await expect(results.locator('.analysis-metrics b')).toHaveCount(5);
+ await expect(results.getByRole('region',{name:'Enemy threats'})).toBeVisible();
+ const worst=results.getByRole('region',{name:'Worst matchups'});
+ await expect(worst.locator('li').first().locator('.portrait')).toHaveCount(10);
+ await worst.getByRole('combobox').selectOption('overall');
+ await expect(worst.locator('li')).toHaveCount(5);
+ await results.getByLabel('Filter threats by role').selectOption('Top');
+ await results.getByText('Calculation details',{exact:true}).click();
+ const details=await results.locator('.analysis-diagnostics').innerText();
+ await best.click();await expect(page.getByLabel('Recommendation diversity')).toHaveValue('high');
+ await page.getByRole('button',{name:'View details'}).first().click();
+ await expect(page.getByRole('region',{name:'Worst enemy compositions'})).toBeVisible();
+ await page.getByRole('button',{name:'Back to recommendations'}).click();await pool.click();
+ await expect(results.getByLabel('Filter threats by role')).toHaveValue('Top');
+ expect(await results.locator('.analysis-diagnostics').innerText()).toEqual(details);
+ expect(server.artifactRequests).toBe(requests);
+ await results.getByText('Calculation details',{exact:true}).click();
+ await results.screenshot({path:'test-results/pool-desktop.png'});
+ await page.setViewportSize({width:390,height:844});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await worst.screenshot({path:'test-results/pool-mobile.png'});
+ await page.getByRole('button',{name:'Remove Karma from ally Top pool'}).click();
+ await expect(pool).toHaveCount(0);await expect(results).toHaveCount(0);
+});
+
+test('an edit during joint evaluation cancels the job and invalidates both tabs',async({page})=>{
+ await searchTeam(page);
+ await page.getByRole('button',{name:'Find best compositions'}).click();
+ await expect(page.getByRole('region',{name:'Best composition recommendations'})).toBeVisible();
+ await page.evaluate(()=>{(window as unknown as {samplingInterrupt:string}).samplingInterrupt='Remove Karma from ally Top pool';});
+ await page.getByRole('tab',{name:'Pool analysis'}).click();
+ await expect.poll(()=>page.evaluate(()=>(window as unknown as {interruptedAt?:number}).interruptedAt)).toBeDefined();
+ await expect(page.getByRole('tablist')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Find best compositions'})).toBeEnabled();
+ await page.waitForTimeout(250);
+ await expect(page.getByRole('region',{name:'Pool analysis results'})).toHaveCount(0);
 });

@@ -35,7 +35,7 @@ export default function AnalysisTeamEditor({side,team,onChange,catalogue,blocked
       </div>)}
       <button className="add-champion" aria-label={`Add ${side} ${roleName(role)} candidate`} title="Add candidates without selecting them" onClick={()=>setPicker({role})}>+</button>
      </div>
-    {side==='enemy'&&(!choice&&pool.length===0?(seat.player?<p className="analysis-pool-note account-error">This profile has no candidates for this role. Add candidates or remove the profile.</p>:<p className="analysis-pool-note">Champions are weighted by their Solo Queue pick rate.</p>):!choice&&pool.length>1?<p className="analysis-pool-note">Each candidate is equally likely to be picked.</p>:<p className="analysis-pool-note"/>)}
+    {side==='enemy'&&(!choice&&pool.length===0?(seat.player?<p className="analysis-pool-note account-error">This profile has no candidates for this role. Add candidates or remove the profile.</p>:<p className="analysis-pool-note">Champions are weighted by their Solo Queue pick rate.</p>):!choice&&pool.length>1?<p className="analysis-pool-note">Candidates start with equal chances. Availability can change pick frequencies.</p>:<p className="analysis-pool-note"/>)}
     {pool.length>0&&visible.every(id=>blocked.has(id)&&choice!==id)&&<p className="analysis-pool-note account-error">This pool has no available champions.</p>}
    </article>;
   })}</div>

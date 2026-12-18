@@ -29,7 +29,7 @@ export function searchPools(input:SearchInput){
  return ROLES.map(r=>[...new Set(input.locks[r]!==undefined?[input.locks[r]!]:input.pools[r])].filter(id=>!blocked.has(id)).sort(numeric));
 }
 export const searchBound=(input:SearchInput)=>searchPools(input).reduce((n,p)=>n*p.length,1);
-export function validateSearchInput(input:SearchInput,ids:Set<string>){
+export function validatePoolInput(input:SearchInput,ids:Set<string>){
  if(ROLES.some(r=>!Array.isArray(input.pools[r])||input.pools[r].some(id=>!ids.has(id))))throw Error('Invalid allied candidate pool');
  const locks=ROLES.flatMap(role=>input.locks[role]!==undefined?[{role,championId:input.locks[role]!}]:[]);
  if(locks.some(p=>!ids.has(p.championId))||new Set(locks.map(p=>p.championId)).size!==locks.length)throw Error('Locked picks must be different champions');
@@ -40,6 +40,9 @@ export function validateSearchInput(input:SearchInput,ids:Set<string>){
  for(const r of ROLES){const p=input.enemy?.[r];if(!p)continue;if(!['general','pool','fixed'].includes(p.kind)||p.kind==='pool'&&(!Array.isArray(p.champions)||!p.champions.length||p.champions.some(id=>!ids.has(id))||new Set(p.champions).size!==p.champions.length))throw Error('Every custom enemy pool needs different valid champions');}
  if(!Number.isInteger(input.seed)||input.seed<0||input.seed>0xffffffff)throw Error('Use a whole seed between 0 and 4294967295');
  const pools=searchPools(input);if(pools.some(p=>!p.length))throw Error('Each unlocked allied role needs an available candidate pool');
+}
+export function validateSearchInput(input:SearchInput,ids:Set<string>){
+ validatePoolInput(input,ids);
  if(searchBound(input)>MAX_SEARCH_CARTESIAN)throw Error('This search is too large. Lock picks or reduce pools; no candidates were truncated.');
 }
 export function championDistance(a:Pick[],b:Pick[]){const ids=new Set(a.map(p=>p.championId));return 5-b.filter(p=>ids.has(p.championId)).length;}

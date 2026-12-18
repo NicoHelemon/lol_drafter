@@ -115,3 +115,27 @@
  .enemy-worst :is(th,td){min-width:0;padding:8px 3px}
  .enemy-worst td:last-child{font-size:11px}
 }
+
+.analysis-tabs{display:flex;gap:12px;margin-top:28px;border-bottom:1px solid var(--line)}
+.analysis-tabs button{background:transparent;color:var(--muted);font-size:14px;font-weight:600;padding:12px;border:0;border-radius:0;border-bottom:2px solid transparent}
+.analysis-tabs button[aria-selected=true]{color:var(--gold);border-color:currentColor}
+.analysis-tabs button:hover{color:white}
+.matchup-list{padding:0;list-style:none;font-size:13px;font-variant-numeric:tabular-nums}
+.matchup-list li,.matchup-side,.matchup-sides{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.matchup-list li{border-top:1px solid var(--line);padding:14px 8px}
+.matchup-rank{color:var(--muted);min-width:24px}
+.matchup-sides{gap:clamp(16px,5vw,70px)}
+.matchup-side b{font-size:11px;width:40px;color:#74cfaf}
+.matchup-side:last-child b{color:#e28a96}
+.matchup-list strong{min-width:52px;text-align:right}
+@media(max-width:920px){.matchup-sides{flex-direction:column;gap:14px}}
+@media(max-width:530px){
+ .analysis-tabs button{font-size:12px;padding:10px 6px}
+ .matchup-list li{padding:12px 0;font-size:11px;gap:3px}
+ .matchup-side,.matchup-list .recommendation-picks{gap:3px}
+ .matchup-side b{width:32px;font-size:9px}
+ .matchup-list .recommendation-picks>span{width:min(9vw,38px)}
+ .matchup-list .portrait{width:8vw;height:8vw;max-width:34px;max-height:34px}
+ .matchup-list strong{min-width:40px}
+ .matchup-rank{min-width:18px}
+}

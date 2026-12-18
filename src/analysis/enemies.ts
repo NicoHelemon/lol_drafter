@@ -29,7 +29,9 @@ function emptyMass() {
   return {count: 0, mass: 0, scoreSum: 0, below: 0, tied: 0};
 }
 
-function summarize(result: SimulationResult, prepared: PreparedAnalysis) {
+type Population = Pick<PreparedAnalysis,'pools'> & {joint?: PreparedAnalysis['pools']};
+
+function summarize(result: SimulationResult, prepared: Population) {
   const {championIds: ids, teams, scores, weights, q10, N} = result;
   const rows = Array.from({length: 5 * ids.length}, emptyMass);
   const total = emptyMass();
@@ -56,7 +58,7 @@ function summarize(result: SimulationResult, prepared: PreparedAnalysis) {
     // An unobserved option can be legal even when the sample only showed
     // one champion. Prove feasibility by forcing that edge in the matching.
     const possible = pool.filter(p => rows[r * ids.length + p.champion].count ||
-      (result.method === 'monte-carlo' && hasLegalTeam(prepared.pools.map((ps, j) => j === r ? [p] : ps))));
+      (result.method === 'monte-carlo' && hasLegalTeam((prepared.joint ?? prepared.pools).map((ps, j) => j === r + (prepared.joint ? 5 : 0) ? [p] : ps))));
     for (const p of pool) {
       const a = rows[r * ids.length + p.champion];
       const status: Status = !possible.includes(p) ? 'impossible'
@@ -84,23 +86,28 @@ function compareTeams(teams: Uint16Array, a: number, b: number) {
 
 // Same champion-set distance as Best compositions. A membership mask for
 // each retained team avoids allocating picks or sets for the whole sample.
-function diverseEnough(teams: Uint16Array, i: number, masks: Uint8Array[], minimum: number) {
+function diverseEnough({teams,allyTeams,championIds}: SimulationResult, i: number, masks: Uint8Array[], minimum: number) {
   const k = 5 * i;
   for (const m of masks) {
     const shared = m[teams[k]] + m[teams[k+1]] + m[teams[k+2]] + m[teams[k+3]] + m[teams[k+4]];
-    if (5 - shared < minimum) return false;
+    let distance = 5 - shared;
+    if (allyTeams) {
+      distance += 5;
+      for (let r=0;r<5;r++) distance -= m[championIds.length+allyTeams[k+r]];
+    }
+    if (distance < minimum) return false;
   }
   return true;
 }
 
 // A min heap yields only the score prefix needed by all three views.
 // Compare raw scores, then role order for deterministic ties and duplicates.
-function orderedIndices(teams: Uint16Array, scores: Float64Array) {
+function orderedIndices({teams, allyTeams, scores}: SimulationResult) {
   const heap = new Uint32Array(scores.length);
   for (let i = 0; i < heap.length; i++) heap[i] = i;
   let size = heap.length;
   function less(a: number, b: number) {
-    return scores[a] < scores[b] || (scores[a] === scores[b] && compareTeams(teams, a, b) < 0);
+    return scores[a] < scores[b] || (scores[a] === scores[b] && ((allyTeams && compareTeams(allyTeams,a,b)) || compareTeams(teams,a,b)) < 0);
   }
   function sift(i: number) {
     const value = heap[i];
@@ -122,12 +129,12 @@ function orderedIndices(teams: Uint16Array, scores: Float64Array) {
   };
 }
 
-export async function enemyDiagnostics(result: SimulationResult, prepared: PreparedAnalysis,
+export async function enemyDiagnostics(result: SimulationResult, prepared: Population,
   checkpoint: () => Promise<void>): Promise<EnemyDiagnostics> {
   const threats = summarize(result, prepared);
   await checkpoint();
-  const {teams, scores} = result;
-  const next = orderedIndices(teams, scores);
+  const {teams, allyTeams, scores} = result;
+  const next = orderedIndices(result);
   await checkpoint();
   const worst: EnemyDiagnostics['worst'] = {overall: [], balanced: [], high: []};
   const masks = {balanced: [] as Uint8Array[], high: [] as Uint8Array[]};
@@ -137,14 +144,15 @@ export async function enemyDiagnostics(result: SimulationResult, prepared: Prepa
     if (j && j % 16384 === 0) await checkpoint();
     const i = next();
     // Identical assignments have identical scores and are adjacent in score order.
-    if (previous >= 0 && !compareTeams(teams, previous, i)) continue;
+    if (previous >= 0 && !compareTeams(teams, previous, i) && (!allyTeams || !compareTeams(allyTeams,previous,i))) continue;
     previous = i;
     if (worst.overall.length < WORST_LIMIT) worst.overall.push(i);
     for (const mode of modes) {
       if (worst[mode].length === WORST_LIMIT ||
-          !diverseEnough(teams, i, masks[mode], mode === 'balanced' ? 2 : 3)) continue;
-      const mask = new Uint8Array(result.championIds.length);
+          !diverseEnough(result, i, masks[mode], mode === 'balanced' ? 2 : 3)) continue;
+      const mask = new Uint8Array(result.championIds.length * (allyTeams ? 2 : 1));
       for (let r = 0; r < 5; r++) mask[teams[5 * i + r]] = 1;
+      if (allyTeams) for (let r=0;r<5;r++) mask[result.championIds.length+allyTeams[5*i+r]]=1;
       masks[mode].push(mask);
       worst[mode].push(i);
     }
