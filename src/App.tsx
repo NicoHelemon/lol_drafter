@@ -496,7 +496,7 @@ export default function App() {
               canImport={!!account||!supabase} importProfiles={(team,role)=>setScoutPicker({team,role})} removeProfile={(team,role)=>void loadScouting({team,role},null)}
             />
           ) : (
-            <DraftPage
+            <DraftPage version={room.version}
               state={state!}
               uid={uid}
               host={host} hostId={room.host_id} readOnly={readOnly}

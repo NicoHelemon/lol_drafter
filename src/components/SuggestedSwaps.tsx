@@ -1,8 +1,9 @@
+import {detailsLabel, suggestedMove, type CanMove} from '../domain/swapActions';
 import {SwapContext} from './SwapIndicator';
 import { useContext, useLayoutEffect, useRef, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { evaluateSwaps, slot, swapIndex, swapPlan, type Swap } from '../domain/suggestedSwaps';
 import { roleName } from '../domain/roles';
-import type { Pair, State, Team } from '../domain/types';
+import type { Pair, State, Team, Role } from '../domain/types';
 import { loadSwapFragments } from '../lib/rooms';
 import { names, Portrait } from './Champions';
 import { RoleIcon } from './RoleIcon';
@@ -74,17 +75,24 @@ function Recommendation({row,team}:{row:Swap;team:Team}) {
   </li>;
 }
 
-export default function SuggestedSwaps({state,base,children}:{state:State;base:Map<string,Pair>;children:ReactNode}) {
-  const panel = useRef<HTMLDetailsElement>(null);
+export default function SuggestedSwaps({state,base,children,version,canMove,onMove}:{
+  state:State; base:Map<string,Pair>; children:ReactNode; version:number; canMove:CanMove;
+  onMove:(team:Team,from:Role,to:Role)=>Promise<void>;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [opened,setOpened] = useState<string>();
   const [preview,highlight] = useState<Swap|null>(null);
   const [target,setTarget] = useState<Swap|null>(null);
   const [team,setTeam] = useState<Team>('ally');
   const [expanded,setExpanded] = useState('');
   const {results,identity,status,failed,retry} = useSwaps(state,base);
+  const label = results && detailsLabel(results.ally.all,results.enemy.all);
+  const open = !!label && opened === identity;
   const current = results?.[team];
   const full = expanded === identity;
   const rows = full ? current?.all : current?.frontier;
   function reveal(side: Team, row: Swap) {
+    setOpened(identity);
     setTeam(side);
     setExpanded('');
     setTarget(row);
@@ -92,7 +100,7 @@ export default function SuggestedSwaps({state,base,children}:{state:State;base:M
   useLayoutEffect(()=>{
     if (!target || !panel.current || !current?.frontier.includes(target)) return;
     const details = panel.current;
-    details.open = true;
+
     const item = details.querySelector<HTMLElement>('[data-swap-key="'+target.key+'"]');
     item?.focus({preventScroll:true});
     item?.scrollIntoView({block:'center'});
@@ -100,23 +108,31 @@ export default function SuggestedSwaps({state,base,children}:{state:State;base:M
   },[target,current]);
 
   const best = {ally:results?.ally.all[0],enemy:results?.enemy.all[0]};
-  const summary = teams.map(t => {
-    const top = best[t];
-    return top && <span key={t} className={t}>{t==='ally'?'Ally':'Enemy'} {signed(top.gain)}</span>;
-  });
-  return <SwapContext.Provider value={{best,preview:preview && teams.some(t=>results?.[t].all.includes(preview)) ? preview : null,highlight,reveal}}>
-  <details id="suggested-swaps" ref={panel} onToggle={e=>{if(!e.currentTarget.open)highlight(null);}} className={`swap-panel side-${state.side}`}>
-    <summary>Suggested swaps <span className="swap-preview">
-      {failed ? 'Unavailable' : summary.some(Boolean) ? summary :
-        teams.some(t=>status(t).endsWith('…')) ? 'Checking…' : null}
-    </span></summary>
-    <div className="swap-content">
+  function action(side:Team, row:Swap) {
+    if (row !== best[side]) return null;
+    const move = suggestedMove(state,side,row,canMove);
+    if (!move) return null;
+    return {consent:move.consent, run:()=>void onMove(side,move.from,move.to)};
+  }
+  function toggle() {
+    highlight(null);
+    if (open) { setOpened(undefined); return; }
+    setExpanded('');
+    setTeam(results && (results.ally.all.length>1 || results.ally.all.some(r=>r.moves.length>2)) ? 'ally' : 'enemy');
+    setOpened(identity);
+  }
+  return <SwapContext.Provider value={{best,version,action,preview:preview && teams.some(t=>results?.[t].all.includes(preview)) ? preview : null,highlight,reveal}}>
+  {failed && <div className="swap-retry" role="status">Could not load swap statistics. <button className="small-button" onClick={retry}>Retry</button></div>}
+  {label && <div className={`swap-panel side-${state.side}`}>
+    <button type="button" className="swap-toggle small-button" aria-expanded={open}
+      aria-controls="suggested-swaps" onClick={toggle}>{label}</button>
+    <div className="swap-content" id="suggested-swaps" ref={panel} hidden={!open}>
       <div className="swap-options" role="group" aria-label="Swap perspective">
         {teams.map(t=><button key={t} className={t} aria-pressed={team===t}
           onClick={()=>{setTeam(t);setExpanded('');}}>{t==='ally'?'Allied swaps':'Enemy swaps'}</button>)}
         {!!rows?.some(row=>row.provisional) && <small>Provisional</small>}
       </div>
-      {status(team) && <p role="status">{status(team)} {failed && <button className="small-button" onClick={retry}>Retry</button>}</p>}
+      {status(team) && <p role="status">{status(team)}</p>}
       {!!rows?.length && current && <>
         <ol>{rows.map(row=><Recommendation key={row.key} row={row} team={team}/>)}</ol>
         <div className="swap-footer">
@@ -128,7 +144,7 @@ export default function SuggestedSwaps({state,base,children}:{state:State;base:M
       </>}
       {!!current?.skipped && current.evaluated>0 && <small>Some swaps lack interaction data and were excluded.</small>}
     </div>
-  </details>
+  </div>}
   {children}
   </SwapContext.Provider>;
 }

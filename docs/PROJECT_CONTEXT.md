@@ -261,13 +261,14 @@ et indice ne sont pas des winrates prédits.
   champions seuls. Échange avec un autre joueur consenti sous cinq secondes.
   Un rôle incarné ne change pas simplement en recliquant Join.
 - [Suggested swaps (4A)](statistics/SUGGESTED_SWAPS.md) compare les permutations
-  des champions révélés entre postes occupés, une équipe à la fois. Panneau
-  consultatif sous Team advantage, y compris en observation. Candidat explicite
+  des champions révélés entre postes occupés, une équipe à la fois. Consultation
+  possible en observation. Candidat explicite
   ou flex à 5 % et 5 000 parties, couverture des paires modifiées avant et après.
   Gain favorable à l’équipe étudiée, index toujours allié. Frontière de Pareto
-  et Show all. Le meilleur gain par équipe reste visible dans l’en-tête.
-  À partir de +0,020 brut, les portraits de la meilleure permutation portent
-  des flèches qui ouvrent la recommandation. Ce seuil est purement visuel.
+  et Show all. À partir de +0,020 brut, les flèches de la meilleure permutation
+  déclenchent le déplacement de deux champions selon les permissions et accords
+  habituels (confirmation tactile), ou ouvrent les détails des cycles complexes.
+  View alternatives / View swaps uniquement en cas de choix ou de cycle complexe.
   Fragments supplémentaires du même snapshot, index local séparé.
 - Capture de sélection traitée localement, en Open seulement. Données actualisées
   au lobby ; draft stable jusqu’à Update data de l’hôte, sans perdre picks/bans/historique.

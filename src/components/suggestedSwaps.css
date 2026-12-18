@@ -2,15 +2,13 @@
   --allied: #91c5ff;
   --opposing: #ff9fa6;
   margin: 0 22px 10px 108px;
-  border-block: 1px solid var(--line);
+
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .swap-panel.side-red { --allied: #ff9fa6; --opposing: #91c5ff }
-.swap-panel summary { padding: 9px 0; cursor: pointer; font-weight: 600 }
-.swap-preview { float: right; display: flex; gap: 16px; color: #a3b3c6; font-size: 12px }
-.swap-panel .swap-preview .ally, .swap-options .ally[aria-pressed=true] { color: var(--allied) }
-.swap-panel .swap-preview .enemy, .swap-options .enemy[aria-pressed=true] { color: var(--opposing) }
+.swap-options .ally[aria-pressed=true] { color: var(--allied) }
+.swap-options .enemy[aria-pressed=true] { color: var(--opposing) }
 .swap-options, .swap-footer { display:flex; gap: 12px; align-items:center; flex-wrap:wrap }
 .swap-options button {
   border: 0;
@@ -50,7 +48,6 @@
 }
 @media(max-width: 760px) {
   .swap-panel { margin:0 8px 8px; font-size:12px }
-  .swap-preview { gap:8px; font-size:11px }
   .swap-moves span { gap:4px }
   .swap-moves .portrait { width:22px; height:22px }
   .swap-impact strong { font-size:12px }
@@ -64,8 +61,6 @@
   .swap-content ol:has(li:only-child) .swap-impact { display:grid }
 }
 
-.swap-panel summary:has(.swap-preview span) { color: var(--gold) }
-.swap-panel .swap-preview span { font-size: 1.08em; font-weight: 700 }
 .draft-champion-tile .swap-indicator {
   position: absolute;
   top: -3px;
@@ -112,3 +107,40 @@
   pointer-events: none;
 }
 .swap-tip strong { color: #92f1d1 }
+.swap-panel .swap-toggle {
+  display: flex;
+  align-items: center;
+  margin: 0 auto;
+  gap: 8px;
+  color: #92f1d1;
+  border-color: #356457;
+  background: #122820;
+  padding: 6px 12px;
+}
+.swap-toggle::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.swap-toggle[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg) }
+.swap-retry { text-align:center; font-size:12px; margin-bottom:8px }
+.swap-tip b, .swap-tip small { display:block }
+.swap-tip small { color:#b6c5d6; margin-top:4px }
+.swap-confirm {
+  margin: auto;
+  padding: 20px;
+  width: min(340px, 92vw);
+  color: #e4ebf6;
+  background: #111d2d;
+  border: 1px solid #42635e;
+  border-radius: 12px;
+  line-height: 1.55;
+}
+.swap-confirm::backdrop { background:#020710b8 }
+.swap-confirm p { margin:10px 0; color:#bbc9dc; font-size:14px }
+.swap-confirm p:first-of-type { color:#92f1d1; font-weight:bold }
+.swap-confirm footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:16px }
+.swap-confirm button { min-height:44px }

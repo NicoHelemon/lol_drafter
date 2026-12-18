@@ -2,15 +2,21 @@
 
 ## Périmètre
 
-Le panneau replié sous Team advantage est disponible pendant la draft en Open, Ranked et Tournament, y compris en observation. L’en-tête affiche le meilleur gain de chaque équipe. La vue alliée est sélectionnée au départ. Chaque perspective laisse l’autre équipe en place. Les gains des deux perspectives ne sont donc pas additifs.
+Suggested swaps est disponible en Open, Ranked et Tournament, y compris en observation. Chaque perspective laisse l’autre équipe en place. Les gains des deux perspectives ne sont donc pas additifs.
 
-La fonctionnalité est consultative. Elle ne déplace ni joueur ni champion, ne modifie aucun pool, n’enregistre aucune action et n’envoie aucune demande. Les participants peuvent toujours utiliser les portraits ou les panneaux de rôles. La compatibilité statistique ne garantit ni maîtrise ni consentement.
+## Signalisation et actions
 
-## Signalisation sur le plateau
+Le seuil inclusif sur le gain brut est défini par `MIN_HIGHLIGHTED_SWAP_GAIN = 0.020` dans [swapActions](../../src/domain/swapActions.ts). Il ne change ni le classement ni la sélection de Pareto.
 
-L’en-tête conserve les meilleurs gains affichables même en dessous du seuil visuel. Pour chaque équipe, seul le premier résultat du classement complet peut marquer les portraits. Le seuil inclusif sur le gain brut est défini par `MIN_HIGHLIGHTED_SWAP_GAIN = 0.020` dans [SwapIndicator](../../src/components/SwapIndicator.tsx). Par exemple, +0,0199 s’affiche +0,020 dans le panneau sans activer d’icône.
+- Sous le seuil pour les deux équipes, aucun indicateur ni bouton de détails.
+- Seule la meilleure permutation de chaque équipe atteignant le seuil marque ses portraits. Un échange simple au maximum de chaque côté se présente uniquement par des flèches.
+- Dès qu’une équipe atteint le seuil, on regarde les listes complètes des deux équipes. Plusieurs options dans une même équipe donnent **View alternatives**. Une permutation complexe sans alternative donne **View swaps**. Les détails restent repliés au départ et conservent aussi les gains sous le seuil.
 
-Survoler ou cibler au clavier les flèches met en évidence les portraits concernés et affiche les destinations. Échap ferme l’infobulle. Activer l’indicateur ouvre la vue synthétique de l’équipe et place le focus sur la recommandation correspondante. Le meilleur résultat appartient toujours à cette vue grâce au départage par complexité. Le survol des alternatives dans le panneau fonctionne aussi en sens inverse, y compris sous le seuil. Le bouton est séparé de celui de sélection du champion.
+Le survol ou le focus clavier des flèches montre les destinations et le gain. Échap ferme l’infobulle. Survoler une ligne du panneau souligne ses champions.
+
+Pour deux champions, les deux flèches réutilisent les permissions et la commande du glisser-déposer. On recherche un sens de déplacement autorisé et on vérifie les deux champions actuels. Le clic échange les champions immédiatement ou crée la demande habituelle entre deux propriétaires humains alliés (cinq secondes). Sur écran tactile, une confirmation indique d’abord les noms, destinations et modalités. Sans permission, la consultation reste possible. Les rôles des joueurs restent fixes. La version de Room invalide le dialogue et le contrôle de version existant dans `move_draft_pick` protège aussi contre les changements distants non encore reçus.
+
+À partir de trois champions, les flèches ouvrent uniquement le détail correspondant. Aucune décomposition en échanges successifs. Le calcul des suggestions et l’exploration des alternatives restent sans écriture.
 
 ## Moteur
 

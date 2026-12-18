@@ -46,8 +46,8 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   },room);
   await page.goto('/rooms/swap-room/draft');
   const panel=page.locator('.swap-panel'),rows=panel.locator('li');
-  await expect(panel.locator('summary')).toContainText('Ally +');
-  await expect(panel).not.toHaveAttribute('open','');
+  await expect(panel.locator('.swap-toggle')).toHaveText('View alternatives');
+  await expect(panel.locator('.swap-toggle')).toHaveAttribute('aria-expanded','false');
   const markers=page.locator('.swap-indicator');
   const linked=page.locator('[data-swap-highlight]');
   await expect(markers).toHaveCount(mode==='open'?5:10);
@@ -56,7 +56,7 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   await expect(linked).toHaveCount(5);
   await expect(page.getByRole('tooltip')).toHaveCount(1);
   await expect(page.getByRole('tooltip')).toContainText('Ally gain');
-  await expect(panel).not.toHaveAttribute('open','');
+  await expect(panel.locator('.swap-toggle')).toHaveAttribute('aria-expanded','false');
   await page.locator('.tile-selected .champion-choice').first().hover({force:true});
   await expect(linked).toHaveCount(0);
   await expect(page.getByRole('tooltip')).toContainText('Individual score');
@@ -70,7 +70,7 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   await expect(linked).toHaveCount(2);
   await rows.nth(1).hover();
   await expect(linked).toHaveCount(3);
-  await panel.locator('summary').hover();
+  await panel.locator('.swap-toggle').hover();
   await expect(linked).toHaveCount(0);
   await expect(rows).toHaveCount(4);
   await expect(panel).toContainText("Provisional");
@@ -102,19 +102,41 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
     await expect(rows).toHaveCount(4);
     await expect(markers).toHaveCount(5);
     await page.setViewportSize({width:1366,height:1000});
-    await panel.locator('summary').click();
+    await panel.locator('.swap-toggle').click();
     const top=page.locator('[data-drop-team="ally"][data-drop-role="Top"]');
     const jungle=page.locator('[data-drop-team="ally"][data-drop-role="Jungle"]');
     await top.locator('.tile-selected').dragTo(jungle);
     await expect(jungle.locator('.tile-selected')).toHaveAttribute('data-champion','58');
     await expect(top.locator('.tile-selected')).toHaveAttribute('data-champion','64');
-    await expect(panel).not.toHaveAttribute('open','');
+    await expect(panel.locator('.swap-toggle')).toHaveAttribute('aria-expanded','false');
   }
 });
 
 test.describe('touch indicators',()=>{
   test.use({hasTouch:true,viewport:{width:390,height:844}});
-  test('enemy-only gains use the raw threshold and a tap opens the best row',async({page})=>{
+  test('a newer Room version dismisses an open touch confirmation',async({page})=>{
+    const state=swapFixture(2);
+    await page.clock.install();
+    await page.goto('/');
+    await page.evaluate(state=>{
+      localStorage.setItem('draftroom-demo',JSON.stringify({id:'touch',slug:'touch',name:'Live',state,version:0,host_id:'local-player'}));
+      localStorage.setItem('draftroom-current','touch');
+    },state);
+    await page.goto('/rooms/touch/draft');
+    await page.locator('.swap-indicator').first().tap();
+    await expect(page.getByRole('button',{name:'Swap champions'})).toBeVisible();
+    await page.evaluate(()=>{
+      const latest=JSON.parse(localStorage.getItem('draftroom-demo')!);
+      latest.version++;
+      latest.state.picks.ally.pop();
+      localStorage.setItem('draftroom-demo',JSON.stringify(latest));
+    });
+    await page.clock.fastForward(21000);
+    await expect(page.locator('.tile-selected')).toHaveCount(1);
+    await expect(page.locator('.swap-confirm')).toHaveCount(0);
+    await expect(page.locator('.swap-indicator')).toHaveCount(0);
+  });
+  test('enemy-only swaps use the raw threshold and require explicit touch confirmation',async({page})=>{
     const state=swapFixture(2);
     state.picks={ally:[],enemy:state.picks.ally};
     state.rolePools={enemy:state.rolePools!.ally};
@@ -129,20 +151,79 @@ test.describe('touch indicators',()=>{
       },room);
       await page.goto('/rooms/tiny/draft');
       const panel=page.locator('.swap-panel'),markers=page.locator('.swap-indicator');
-      await expect(panel.locator('summary')).toContainText('Enemy +0.020');
-      await expect(panel.locator('summary')).not.toContainText('Ally');
+      await expect(page.locator('.tile-selected')).toHaveCount(2);
+      await expect(panel).toHaveCount(0);
       if(delta<1.8){
         await expect(markers).toHaveCount(0);
-        await panel.locator('summary').tap();
-        await panel.getByRole('button',{name:'Enemy swaps'}).tap();
-      }else{
-        await expect(markers).toHaveCount(2);
-        await markers.first().tap();
-        await expect(panel.locator('li')).toBeFocused();
+        continue;
       }
-      await expect(panel.locator('li')).toContainText('Enemy gain +0.020');
-      await expect(page.locator('.swap-tip')).toHaveCount(0);
+      await expect(markers).toHaveCount(2);
+      await markers.first().tap();
+      const confirm=page.getByRole('dialog',{name:'Swap Renekton and Lee Sin'});
+      await expect(confirm).toContainText('Enemy gain +0.020');
+      await expect(confirm).toContainText('immediately');
       expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!))).toEqual(room);
+      await confirm.getByRole('button',{name:'Cancel'}).tap();
+      await expect(confirm).toHaveCount(0);
+      await markers.last().tap();
+      await confirm.getByRole('button',{name:'Swap champions'}).tap();
+      await expect(markers).toHaveCount(0);
+      await expect(page.locator('[data-drop-team="enemy"][data-drop-role="Top"] .tile-selected')).toHaveAttribute('data-champion','64');
     }
   });
+});
+
+for (const mode of ['immediate','propose','stale','complex'] as const) test('portrait action '+mode,async({page})=>{
+  const state=swapFixture(mode==='complex'?3:2);
+  if(mode==='complex'){
+    // Only a three-way rotation satisfies the destination pools.
+    state.rolePools={ally:{Top:['103'],Jungle:['58'],Mid:['64']}};
+  }
+  if(mode==='propose'){
+    state.players=[
+      {id:'peer',name:'Top player',role:'Top',pool:['64']},
+      {id:'local-player',name:'Jungler',role:'Jungle',pool:['58']}
+    ];
+  }
+  const room={id:'action',slug:'action',name:'Swap test',state,version:0,host_id:mode==='propose'?'peer':'local-player'};
+  await page.goto('/');
+  await page.evaluate(r=>{
+    localStorage.setItem('draftroom-demo',JSON.stringify(r));
+    localStorage.setItem('draftroom-current',r.slug);
+  },room);
+  await page.goto('/rooms/action/draft');
+  const markers=page.locator('.swap-indicator');
+  await expect(markers).toHaveCount(mode==='complex'?3:2);
+  if(mode==='complex'){
+    await expect(page.getByRole('button',{name:'View swaps'})).toBeVisible();
+    await markers.first().click();
+    await expect(page.locator('.swap-row')).toBeFocused();
+  }else{
+    await expect(page.locator('.swap-panel')).toHaveCount(0);
+    await markers.first().hover();
+    await expect(page.getByRole('tooltip')).toContainText(mode==='propose'?'Click to propose swap':'Click to swap');
+    if(mode==='stale')await page.evaluate(()=>{
+      const room=JSON.parse(localStorage.getItem('draftroom-demo')!);
+      room.version++;
+      room.state.picks.ally.pop();
+      localStorage.setItem('draftroom-demo',JSON.stringify(room));
+    });
+    await markers.first().click();
+    if(mode==='immediate'){
+      await expect(page.locator('[data-drop-team="ally"][data-drop-role="Top"] .tile-selected')).toHaveAttribute('data-champion','64');
+      await expect(markers).toHaveCount(0);
+      return;
+    }
+    if(mode==='stale'){
+      await expect(markers).toHaveCount(0);
+      await expect(page.locator('.tile-selected')).toHaveCount(1);
+      expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!).version)).toBe(1);
+      return;
+    }
+    await expect(page.getByRole('dialog',{name:'Champion swap pending'})).toBeVisible();
+    const [request]=await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-pick-swaps-action')!));
+    expect(request).toMatchObject({from_role:'Jungle',to_role:'Top',from_accepted:true,to_accepted:false});
+    expect(Date.parse(request.expires_at)-Date.parse(request.created_at)).toBe(5000);
+  }
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!).state)).toEqual(state);
 });

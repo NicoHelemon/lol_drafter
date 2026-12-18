@@ -25,8 +25,8 @@ export default function DraftChampion({ id, role, team, state, result, pairIndex
     data-best-fit={bestFit||undefined}
     data-champion={id} draggable={selected && !busy&&!dragDisabled}
     onDragStart={e => { onDeactivate(); onDragStart(e); }} onDragEnd={onDragEnd}
-    onMouseOver={e => (e.target as Element).closest('.swap-indicator') ? onDeactivate() : onActivate()} onMouseLeave={onDeactivate}
-    onFocusCapture={e => e.target.closest('.swap-indicator') ? onDeactivate() : onActivate()} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) onDeactivate(); }}
+    onMouseOver={e => (e.target as Element).closest('.swap-indicator, .swap-confirm') ? onDeactivate() : onActivate()} onMouseLeave={onDeactivate}
+    onFocusCapture={e => e.target.closest('.swap-indicator, .swap-confirm') ? onDeactivate() : onActivate()} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) onDeactivate(); }}
     onKeyDown={e => { if (e.key === 'Escape') onDeactivate(); }}>
     <button className="champion-choice" aria-label={pickLabel ?? `Pick ${names[id]} ${roleName(role)} ${team}`}
       aria-pressed={toggle ? selected : undefined} aria-describedby={open ? tooltipId : undefined}

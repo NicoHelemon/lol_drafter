@@ -5,10 +5,11 @@ import type {Team} from '../domain/types';
 import {roleName} from '../domain/roles';
 import {names} from './Champions';
 
-// Visual threshold only. Ranking, header gains and the full list use all visible gains.
-export const MIN_HIGHLIGHTED_SWAP_GAIN = 0.020;
+import {MIN_HIGHLIGHTED_SWAP_GAIN} from '../domain/swapActions';
 
 export const SwapContext = createContext<{
+  version: number;
+  action: (team:Team,row:Swap) => {consent:boolean; run:()=>void} | null;
   best: Record<Team, Swap | undefined>;
   preview: Swap | null;
   highlight: (row: Swap | null) => void;
@@ -22,14 +23,26 @@ export function usePortraitSwap(team: Team, id: string, selected: boolean) {
   return {
     highlighted: involved(context?.preview),
     indicator: context && best && best.gain >= MIN_HIGHLIGHTED_SWAP_GAIN && involved(best)
-      ? <SwapIndicator row={best} team={team} id={id} /> : null
+      ? <SwapIndicator key={context.version+':'+best.key+':'+best.gain} row={best} team={team} id={id} /> : null
   };
 }
 
 function SwapIndicator({row,team,id}:{row:Swap;team:Team;id:string}) {
-  const {highlight,reveal,preview} = useContext(SwapContext)!;
+  const {highlight,reveal,preview,action} = useContext(SwapContext)!;
+  const simple = row.moves.length === 2;
+  const move = simple ? action(team,row) : null;
+  const title = simple ? 'Swap '+row.moves.map(m=>names[m.current.championId]).join(' and ') : '';
+  const verb = move?.consent ? 'Propose swap' : 'Swap champions';
+  const hint = !simple ? 'View swaps' : !move ? 'View only' : move.consent ? 'Click to propose swap' : 'Click to swap';
+  const touch = useRef(false);
+  const [review,setReview] = useState<Swap|null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const reviewing = review === row;
+  useLayoutEffect(()=>{
+    if (reviewing) dialog.current?.showModal();
+  },[reviewing]);
   const [active,setActive] = useState<Swap | null>(null);
-  const visible = active === row && preview === row;
+  const visible = !reviewing && active === row && preview === row;
   const button = useRef<HTMLButtonElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const tipId = useId();
@@ -56,18 +69,42 @@ function SwapIndicator({row,team,id}:{row:Swap;team:Team;id:string}) {
 
   return <>
     <button type="button" className="swap-indicator" ref={button}
-      aria-label={'View suggested swap for '+names[id]+', '+gain} aria-controls="suggested-swaps"
+      aria-label={simple ? title+', '+gain+', '+hint : 'View suggested swap for '+names[id]+', '+gain}
+      aria-controls={simple?undefined:'suggested-swaps'}
       aria-describedby={visible?tipId:undefined}
       onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}
       onMouseDown={e=>e.preventDefault()} onKeyDown={e=>{if(e.key==='Escape')hide();}}
-      onClick={()=>{hide();reveal(team,row);}}>
+      onPointerDown={e=>{touch.current=e.pointerType!=='mouse';}}
+      onClick={e=>{
+        hide();
+        if (!simple) return reveal(team,row);
+        if (!move || (e.detail>0 && (touch.current || matchMedia('(pointer: coarse)').matches))) {
+          setReview(row);
+          return;
+        }
+        move.run();
+      }}>
       <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M3 6h14l-3.5-3.5M17 14H3l3.5 3.5"/>
       </svg>
     </button>
     {visible && createPortal(<div className="swap-tip" id={tipId} ref={tip} role="tooltip">
+      {simple && <b>{title}</b>}
       <strong>{gain}</strong>
       {row.moves.map(({proposed})=><div key={proposed.role}>{names[proposed.championId]} → {roleName(proposed.role)}</div>)}
+      <small>{hint}</small>
     </div>,document.body)}
+    {reviewing && createPortal(<dialog className="swap-confirm" ref={dialog} aria-label={title}
+      onClose={()=>setReview(null)}>
+      <strong>{title}</strong>
+      <p>{gain}</p>
+      {row.moves.map(({proposed})=><div key={proposed.role}>{names[proposed.championId]} → {roleName(proposed.role)}</div>)}
+      <p>{!move ? 'View only' : move.consent ? 'Both players must agree. Roles stay the same.' :
+        'Champions will swap immediately. Roles stay the same.'}</p>
+      <footer>
+        <button onClick={()=>dialog.current?.close()}>{move?'Cancel':'Close'}</button>
+        {move && <button className="primary" onClick={()=>{dialog.current?.close();setReview(null);move.run();}}>{verb}</button>}
+      </footer>
+    </dialog>,document.body)}
   </>;
 }

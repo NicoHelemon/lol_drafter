@@ -1,3 +1,4 @@
+import {detailsLabel,suggestedMove} from '../src/domain/swapActions';
 import {expect,it} from 'vitest';
 import {swapFixture,synergy} from './fixtures/swaps';
 import {swapPlan,evaluateSwaps,rankSwaps,swapIndex,slot} from '../src/domain/suggestedSwaps';
@@ -128,4 +129,27 @@ it('shares pending reads, distinguishes omitted shards from empty rows, retries 
   expect(base).toEqual(original);
   await cache.swapFragments({...data,snapshotId:'b'.repeat(64)},keys);
   expect(calls).toHaveLength(4);
+});
+
+it('keeps the entire list but conditions the detail control on raw gain and choice',()=>{
+  const [simple,triangle]=evaluate(swapFixture(3)).frontier;
+  const small={...simple,gain:.01999},large={...simple,gain:.020};
+  expect(detailsLabel([],[])).toBeNull();
+  expect(detailsLabel([small,small],[])).toBeNull();
+  expect(detailsLabel([large],[large])).toBeNull();
+  expect(detailsLabel([large,small],[])).toBe('View alternatives');
+  expect(detailsLabel([],[triangle])).toBe('View swaps');
+  expect(detailsLabel([triangle],[large,small])).toBe('View alternatives');
+});
+
+it('uses an allowed drag direction only for a current pair of champions',()=>{
+  const s=swapFixture(3),[pair,triangle]=evaluate(s).frontier;
+  const [a,b]=pair.moves.map(m=>m.current);
+  expect(suggestedMove(s,'ally',triangle,()=>true)).toBeNull();
+  expect(suggestedMove(s,'ally',pair,()=>false)).toBeNull();
+  expect(suggestedMove(s,'ally',pair,()=>true)?.consent).toBe(false);
+  s.players=[{role:a.role,id:'a',name:'A',pool:[]},{role:b.role,id:'b',name:'B',pool:[]}];
+  expect(suggestedMove(s,'ally',pair,(_,from)=>from===b.role)).toEqual({from:b.role,to:a.role,consent:true});
+  s.picks.ally=s.picks.ally.filter(p=>p.role!==a.role);
+  expect(suggestedMove(s,'ally',pair,()=>true)).toBeNull();
 });
