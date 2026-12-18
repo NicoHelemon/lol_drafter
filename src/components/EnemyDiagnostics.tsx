@@ -1,8 +1,7 @@
 import {useEffect, useId, useState} from 'react';
 import type {SimulationResult} from '../analysis/simulation';
-import type {Diversity} from '../analysis/search';
-import {MIN_APPEARANCES, WORST_LIMIT, type EnemyDiagnostics, type Threat} from '../analysis/enemies';
-import {formatIndex} from '../analysis/presentation';
+import {WORST_LIMIT, type EnemyDiagnostics, type Threat} from '../analysis/enemies';
+import {formatIndex,worstExamples} from '../analysis/presentation';
 import {ROLES} from '../domain/types';
 import {roleName} from '../domain/roles';
 import {RoleIcon} from './RoleIcon';
@@ -17,9 +16,10 @@ function metrics(allied: boolean): [Metric, string, string][] {
       ? 'Chance of picking this champion in this role after bans, selections and champion uniqueness.'
       : 'Chance of facing this champion in this role after picks, bans and champion uniqueness.'],
     ['presence', tail+' 10% presence', 'Share of the '+tail.toLowerCase()+' 10% of outcomes containing this pick. Tied scores share the remaining probability proportionally. Lift compares this share with appearance.'],
-    ['impact', 'Impact', 'Mean allied advantage with this pick minus the overall mean. '+(allied
-      ? 'A positive value is an association, not a recommendation for the next pick.'
-      : 'Negative values indicate worse outcomes. This association does not establish causation.')],
+    ['impact', 'Impact', (allied
+      ? 'Average change in draft advantage when this champion is on your team. Positive values indicate more favorable drafts.'
+      : 'Average change in draft advantage when this champion is on the enemy team. Negative values indicate more difficult drafts.')
+      +' This is the conditional mean minus the overall mean. Association does not imply causation.'],
   ];
 }
 const percent = (x: number) => x > 0 && x < .0005 ? '<0.1%' : x < 1 && x > .9995 ? '>99.9%' : (100*x).toFixed(1)+'%';
@@ -36,7 +36,7 @@ type Props={data:EnemyDiagnostics;result:SimulationResult;onBan:(id:string)=>voi
 function Insights({data,result,openBans,...actions}:Props) {
   const id = useId();
   const variable = data.alliedPicks?.some(t=>t.status!=='fixed' && t.status!=='impossible');
-  const tabs = [...(variable?['Allied picks']:[]),'Enemy threats','Suggested bans'];
+  const tabs = [...(variable?['Allied picks']:[]),'Enemy picks','Suggested bans'];
   const [tab,setTab]=useState(openBans?'Suggested bans':tabs[0]);
   const allied=tab==='Allied picks', bans=tab==='Suggested bans';
   const [banLimit,setBanLimit]=useState(5);
@@ -67,7 +67,7 @@ function Insights({data,result,openBans,...actions}:Props) {
   return <section className="enemy-panel" aria-label={title}>
     <div className="section-heading">
       <h2>{title}</h2>
-      {!bans && <select aria-label={allied?'Filter allied picks by role':'Filter threats by role'} value={role} onChange={e => {setRole(e.target.value); setLimit(5);}}>
+      {!bans && <select aria-label={allied?'Filter allied picks by role':'Filter enemy picks by role'} value={role} onChange={e => {setRole(e.target.value); setLimit(5);}}>
         <option value="all">All roles</option>
         {allied && custom.length>1 && <option value="custom">Custom pools</option>}
         {ROLES.map(r => <option key={r} value={r}>{roleName(r)}</option>)}
@@ -87,12 +87,6 @@ function Insights({data,result,openBans,...actions}:Props) {
     </div>
     <div id={id} role="tabpanel" aria-labelledby={id+tab.replace(' ','-')}>
     {bans ? <BanTable {...actions} data={data.bans} sampled={sampled} order={order} setOrder={setOrder} limit={banLimit} more={()=>setBanLimit(banLimit+20)}/> : <>
-    <p className="analysis-interpretation">
-      {allied?'Positive impact means higher allied advantage when this champion is picked. Impact measures association, not causation.'
-        :'Negative impact means lower allied advantage when this pick appears.'}
-      {' '}Overall mean <strong>{score(result.mean)}</strong>.
-      {!allied && result.allyTeams && ' An enemy pick can also change which allies are available. Impact measures association, not causation.'}
-    </p>
     {rows.length > 0 && <div className="analysis-table-wrap">
       <table className="recommendation-table enemy-threats">
         <thead><tr><th scope="col">Champion</th><th scope="col">Role</th>
@@ -113,39 +107,33 @@ function Insights({data,result,openBans,...actions}:Props) {
       </table>
     </div>}
     {rows.length > limit && <button className="small-button" onClick={()=>setLimit(limit+20)}>Show more</button>}
-    <p className="analysis-interpretation">
-      {!rows.length && (allied?'No variable allied picks to rank for this filter. ':'No variable threats to rank. ')}
-      {count('fixed') > 0 && `Guaranteed picks excluded (${count('fixed')}). Their impact is zero by construction, regardless of strength. `}
-      {sampled && `At least ${MIN_APPEARANCES} ${result.symmetric?'weighted draws':'draws'} required per champion and role. ${count('rare')} below threshold · ${count('unseen')} possible but unseen. `}
-      {count('impossible') > 0 && `${count('impossible')} incompatible with champion uniqueness.`}
-    </p>
+    {!rows.length&&<p className="analysis-interpretation">No variable {allied?'allied':'enemy'} picks to rank for this filter.</p>}
+    {sampled&&count('rare')+count('unseen')>0&&<p className="analysis-interpretation">
+      Some picks have too few draws to rank. <MetricHelp text={[
+        count('rare')?`${count('rare')} below the appearance threshold.`:'',
+        count('unseen')?`${count('unseen')} possible but unseen.`:'',
+        'See Calculation details for the threshold.'
+      ].filter(Boolean).join(' ')}/>
+    </p>}
     </>}
     </div>
   </section>;
 }
 
 export default function EnemyPanels({data,result,...actions}:Props) {
-  const [mode,setMode] = useState<Diversity>('balanced');
   const [limit,setLimit] = useState(5);
   const allies=result.allyTeams;
   const title=allies?'Worst matchups':'Worst enemy compositions';
-  const rows = data.worst[mode];
+  const rows = worstExamples(data.worst,result);
   const coverage = result.coverage.overall;
   return <>
     <Insights {...actions} data={data} result={result}/>
-    <section className="enemy-panel" aria-label={title}>
-      <div className="section-heading">
-        <h2>{title}</h2>
-        <label>Diversity <MetricHelp text={allies?"Count champion changes on each side, ignoring roles, then add the two counts. Balanced requires two changes and High requires three.":"Minimum different champions between any two teams, ignoring roles. Balanced requires two and High requires three."}/>
-          <select aria-label={allies?'Matchup diversity':'Enemy composition diversity'} value={mode} onChange={e=>{setMode(e.target.value as Diversity);setLimit(5);}}>
-            <option value="overall">Best overall</option><option value="balanced">Balanced</option><option value="high">High</option>
-          </select>
-        </label>
-      </div>
+    <section className="analysis-extremes" aria-label={title}>
+      <details><summary>{title}</summary>
       <p className="analysis-interpretation">
         {result.method==='exact' ? 'Lowest allied advantage across the complete legal population.' :
           `Lowest allied advantage observed in ${result.N.toLocaleString('en-US')} simulated draws. The sample may miss worse teams.`}
-        {allies?' Repeated matchups appear once.':' Repeated teams appear once.'} {rows.length === WORST_LIMIT && `Showing up to ${WORST_LIMIT} ${allies?'matchups':'teams'}.`}
+        {' '}Examples are diversified when possible. Duplicates are hidden. {rows.length === WORST_LIMIT && `Showing up to ${WORST_LIMIT} ${allies?'matchups':'teams'}.`}
       </p>
       {allies?<ol className="matchup-list">
         {rows.slice(0,limit).map((i,rank)=><li key={i}>
@@ -174,6 +162,7 @@ export default function EnemyPanels({data,result,...actions}:Props) {
         </table>
       </div>}
       {rows.length > limit && <button className="small-button" onClick={()=>setLimit(limit===5?25:WORST_LIMIT)}>Show more</button>}
+      </details>
     </section>
     {(coverage.missing>0 || coverage.one>0) && <p className="analysis-interpretation enemy-coverage">
       Overall coverage · {coverage.missing.toPrecision(3)} unknown and {coverage.one.toPrecision(3)} one-direction pairs per scenario on average. Missing directions contribute zero. See Calculation details.
@@ -197,16 +186,13 @@ function BanTable({data,sampled,order,setOrder,limit,more,full,working,onBan}:Pi
     : 'No legal ban improves mean advantage with a positive benefit from removing the enemy pick.'}</p>;
   const rows=[...data.suggestions].sort((a,b)=>(a[order.key]-b[order.key])*(order.ascending?1:-1));
   return <>
-    <p className="analysis-interpretation">Bans are ranked by expected benefit across all roles, accounting for enemy threats and the loss of allied options.{' '}
-      <MetricHelp text="The score caps the expected change in draft index at the benefit of removing the enemy pick alone. This avoids rewarding the removal of weak allied picks. The score is not a win probability."/>
-    </p>
     <table className="recommendation-table suggested-bans">
       <thead><tr><th scope="col">Champion</th>
         {banColumns.map(([key,label])=><th key={key} scope="col" aria-sort={order.key!==key?'none':order.ascending?'ascending':'descending'}>
           <button className="recommendation-sort" aria-label={'Sort by '+label}
             onClick={()=>setOrder({key,ascending:key===order.key&&!order.ascending})}>
             {label}{order.key===key&&(order.ascending?' ↑':' ↓')}
-          </button>
+          </button>{key==='score'&&<MetricHelp text="Bans are ranked by their expected benefit, accounting for enemy threats and the loss of allied options. The score caps the expected change at the enemy-only benefit so removing weak allied picks earns no bonus."/>}
         </th>)}
         <th scope="col">Action</th>
       </tr></thead>

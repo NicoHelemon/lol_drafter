@@ -34,7 +34,7 @@ repose sur un appariement des dix postes avec des champions distincts, sans
   admettent réellement plusieurs choix, y compris rares ou non observés.
   Un seul donne le rôle, plusieurs donnent Custom pools. Sans rôle variable
   ou avec cinq rôles personnalisés, All roles reste la valeur initiale.
-  Enemy threats commence toujours sur All roles. Les filtres sont locaux.
+  Enemy picks commence toujours sur All roles. Les filtres sont locaux.
 
 ### Vérifications et mesures de la 3B bis
 
@@ -161,12 +161,12 @@ pas le taux de victoire.
 
 Un seul tableau permet de consulter les deux camps dans Pool analysis.
 **Allied picks** est sélectionné par défaut, par Impact décroissant.
-**Enemy threats** commence par les impacts les plus négatifs. Les tris,
+**Enemy picks** commence par les impacts les plus négatifs. Les tris,
 filtres par rôle et limites de lignes sont indépendants. Cinq lignes sont
 visibles initialement. Changer de perspective ne sollicite pas le Worker.
 Depuis la 3C, [Suggested bans](suggested-bans.md) est disponible dans les deux
 modes. Appliquer un ban relance la distribution. Quand les cinq alliés sont
-déterminés, notamment dans View details, [Enemy threats](enemy-threats.md)
+déterminés, notamment dans View details, [Enemy picks](enemy-threats.md)
 est la perspective initiale et Allied picks est masqué.
 
 Pour chaque champion-rôle C, [le Worker](../../src/analysis/enemies.ts)
@@ -193,14 +193,16 @@ Monte-Carlo. En exact, toute masse positive variable est classée.
 La faisabilité d’un pick non vu se teste sur les dix rôles.
 Les deux buffers d’indices ont le même ordre que les scores et masses. Les
 sommes de masses et scores pondérés par rôle sont additives par champion dans
-chaque camp grâce à l’unicité. Aucune suggestion de ban.
+chaque camp grâce à l’unicité. La 3C utilise ces sommes pour Suggested bans.
 
 ### Worst matchups
 
 Worst matchups trie le score brut croissant, puis les identifiants par rôle
 allié et adverse. Seules les dix affectations identiques sont dédupliquées
-pour l’affichage. Best overall conserve cet ordre. Balanced et High exigent
-gloutonnement une distance minimale de 2 et 3 avec chaque ligne retenue.
+pour l’affichage. Le panneau est fermé par défaut. Le premier exemple est
+le pire cas, suivi des exemples Balanced (distance minimale 2). Si nécessaire,
+la liste brute complète les exemples par distance minimale 1, puis 0 pour les
+permutations. Cet ordre de présentation ne modifie aucune métrique.
 La distance vaut 10 moins les deux tailles d’intersection de champions calculées
 séparément par camp, sans tenir compte des permutations internes. Cinq lignes
 initiales, au plus 50. En simulation il s’agit des pires cas observés.

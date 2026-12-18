@@ -4,7 +4,7 @@ import {ROLES,type Role,type RoleCatalogue} from '../domain/types';
 import {roleName} from '../domain/roles';
 import {readLibrary,type ScoutLibrary} from '../lib/scouting';
 import {errorMessage} from '../lib/errors';
-import {type AnalysisTeam,seatPool,editAnalysisPool,importAnalysisPlayer,importAnalysisTeam,removeAnalysisPlayer} from '../analysis/teams';
+import {type AnalysisTeam,emptyAnalysisTeam,hasAnalysisTeam,seatPool,editAnalysisPool,importAnalysisPlayer,importAnalysisTeam,removeAnalysisPlayer} from '../analysis/teams';
 import {names,Portrait,Search} from './Champions';
 import {RoleIcon} from './RoleIcon';
 import PlayerIdentity from './PlayerIdentity';
@@ -16,7 +16,12 @@ export default function AnalysisTeamEditor({side,team,onChange,catalogue,blocked
  const fixed=(role:Role,id?:string)=>{const next=structuredClone(team);next.seats[role].fixed=id;onChange(next);};
  const title=side==='ally'?'Ally':'Enemy';
  return <section className={`setup-team ${side} analysis-team-editor`} aria-label={`${title} team configuration`}>
-  <div className="setup-team-title"><h2>{title} team</h2><button className="small-button scout-import-button" aria-label={`Import ${side} team`} onClick={()=>setImporting('team')}>Import team</button>{team.source&&<span className="imported-team-name">{team.source.name}</span>}<button className="small-button analysis-clear-selections" aria-label={`Clear ${side} selections`} disabled={!ROLES.some(r=>team.seats[r].fixed)} onClick={()=>onChange(clearAnalysisSelections(team))}>Clear selections</button></div>
+  <div className="setup-team-title"><h2>{title} team</h2><button className="small-button scout-import-button" aria-label={`Import ${side} team`} onClick={()=>setImporting('team')}>Import team</button>{team.source&&<span className="imported-team-name">{team.source.name}</span>}
+   <div className="team-resets">
+    <button className="small-button" aria-label={`Unselect all ${side} picks`} disabled={!ROLES.some(r=>team.seats[r].fixed)} onClick={()=>onChange(clearAnalysisSelections(team))}>Unselect all</button>
+    <button className="small-button" aria-label={`Reset team (${side})`} disabled={!hasAnalysisTeam(team)} onClick={()=>onChange(emptyAnalysisTeam())}>Reset team</button>
+   </div>
+  </div>
   <div className="analysis-role-grid">{ROLES.map(role=>{
    const seat=team.seats[role],pool=seatPool(seat,role),choice=seat.fixed;
    const visible=[...new Set([...pool,...(choice?[choice]:[])])];
@@ -35,8 +40,10 @@ export default function AnalysisTeamEditor({side,team,onChange,catalogue,blocked
       </div>)}
       <button className="add-champion" aria-label={`Add ${side} ${roleName(role)} candidate`} title="Add candidates without selecting them" onClick={()=>setPicker({role})}>+</button>
      </div>
-    {!choice&&pool.length===0?(seat.player?<p className="analysis-pool-note account-error">This profile has no candidates for this role. Add candidates or remove the profile.</p>:<p className="analysis-pool-note">Champions are weighted by their Solo Queue pick rate.</p>):!choice&&pool.length>1?<p className="analysis-pool-note">Candidates start with equal chances. Availability can change pick frequencies.</p>:<p className="analysis-pool-note"/>}
-    {pool.length>0&&visible.every(id=>blocked.has(id)&&choice!==id)&&<p className="analysis-pool-note account-error">This pool has no available champions.</p>}
+    {!choice&&(!pool.length
+      ? seat.player?<p className="analysis-pool-note account-error">No candidates for this role. Add candidates or remove the profile.</p>:<p className="analysis-pool-note">Solo Queue pick rates</p>
+      : pool.every(unavailable)?<p className="analysis-pool-note account-error">This pool has no available champions.</p>
+      : pool.filter(id=>!unavailable(id)).length>1&&<p className="analysis-pool-note">Equal pick chances</p>)}
    </article>;
   })}</div>
   {picker&&<div className="modal-backdrop" onClick={()=>setPicker(null)}><section className="modal analysis-picker" role="dialog" aria-modal="true" aria-label={`Choose ${side} candidate`} onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setPicker(null);}}}><div className="section-heading"><h2>{roleName(picker.role)} · Add candidates</h2><button aria-label="Close candidate selector" onClick={()=>setPicker(null)}>×</button></div><Search initialRole={picker.role} catalogue={catalogue} selected={team.seats[picker.role].fixed?[team.seats[picker.role].fixed!]:[]} pinned={seatPool(team.seats[picker.role],picker.role)} blocked={new Set([...blocked,...seatPool(team.seats[picker.role],picker.role)])} onChoose={id=>onChange(editAnalysisPool(team,picker.role,[...seatPool(team.seats[picker.role],picker.role),id]))}/></section></div>}

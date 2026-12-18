@@ -36,7 +36,21 @@ async function backend(page:Page){
   try{await route.fulfill({status:200,headers:{'access-control-allow-origin':'*'},contentType:'application/json',body:JSON.stringify(value)});}catch{/* An invalidated load may already have aborted its request. */}
  });return server;
 }
-async function example(page:Page){await page.getByRole('button',{name:'Use example composition',exact:true}).click();}
+async function example(page:Page){
+ // Exercise the real manual editor without a production fixture button.
+ for(const [role,name] of [['Top','Renekton'],['Jungle','Lee Sin'],['Mid','Ahri'],['Bottom','Jhin'],['Support','Leona']]){
+  const pick=page.getByRole('button',{name:`Pick ${name} ${role} ally`,exact:true});
+  if(!await pick.count()){
+   await page.getByRole('button',{name:`Add ally ${role} candidate`,exact:true}).dispatchEvent('click');
+   await page.getByRole('textbox',{name:'Search champions'}).fill(name);
+   const champion=page.getByRole('button',{name,exact:true});
+   if(!await champion.count())await page.getByRole('button',{name:'Filter '+role,exact:true}).click();
+   await champion.dispatchEvent('click');
+   await page.getByRole('button',{name:'Close candidate selector'}).dispatchEvent('click');
+  }
+  if(await pick.getAttribute('aria-pressed')!=='true')await pick.dispatchEvent('click');
+ }
+}
 async function analyze(page:Page){await page.getByRole('button',{name:'Analyze composition',exact:true}).click();await expect(page.getByRole('region',{name:'Composition analysis results',exact:true})).toBeVisible({timeout:30000});}
 async function diagnostics(page:Page){const d=page.getByRole('region',{name:'Composition analysis results'}).locator('.analysis-diagnostics');if(!await d.evaluate(el=>(el as HTMLDetailsElement).open))await d.getByText('Calculation details',{exact:true}).click();return d;}
 
@@ -52,7 +66,7 @@ test('standalone analysis samples the weighted legal distribution, draws a histo
  test.setTimeout(120000);const server=await backend(page);await page.addInitScript(()=>localStorage.setItem('draftroom-current','existing-room-kept'));await page.goto('/analysis');await example(page);await analyze(page);
  const results=page.getByRole('region',{name:'Composition analysis results',exact:true});await expect(results).toContainText('Exact distribution · 3 legal enemy compositions');await expect(results).toContainText('not a win probability');await expect(results.getByRole('img',{name:/Distribution of draft advantage/})).toBeVisible();expect(await results.locator('[data-bin]').count()).toBeGreaterThan(1);
  const mean=Number(await results.locator('.analysis-metrics>div').first().locator('b').innerText());expect(mean).toBeCloseTo(-.2,1);await expect(results).toContainText('97.8%');const cold=server.shards;expect(cold).toBeGreaterThan(0);await diagnostics(page);await expect(results).toContainText('1.000');
- await page.screenshot({path:'test-results/analysis-desktop.png',fullPage:true});await page.locator('.analysis-settings').getByText('Calculation details',{exact:true}).click();await page.getByLabel('Simulation seed',{exact:true}).fill('143');await expect(results).toHaveCount(0);await analyze(page);expect(server.shards).toBe(cold);await diagnostics(page);await expect(page.locator('.analysis-diagnostics')).toContainText('0 downloaded');
+ await page.screenshot({path:'test-results/analysis-desktop.png',fullPage:true});await page.locator('.analysis-settings').getByText('Simulation settings',{exact:true}).click();await page.getByLabel('Simulation seed',{exact:true}).fill('143');await expect(results).toHaveCount(0);await analyze(page);expect(server.shards).toBe(cold);await diagnostics(page);await expect(page.locator('.analysis-diagnostics')).toContainText('0 downloaded');
  await page.reload();await example(page);await analyze(page);expect(server.shards).toBe(cold);await diagnostics(page);await expect(page.locator('.analysis-diagnostics')).toContainText('from browser cache');
  expect(await page.evaluate(()=>localStorage.getItem('draftroom-current'))).toBe('existing-room-kept');await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/analysis-mobile.png',fullPage:true});
 });
@@ -168,7 +182,7 @@ test('keeps details independent, sorts headers, and explicitly selects a recomme
  await table.getByRole('button',{name:'Select composition',exact:true}).first().click();await expect(region).toHaveCount(0);await expect(page.getByRole('button',{name:'Analyze composition',exact:true})).toBeEnabled();await expect(page.locator('.setup-team.ally .tile-selected')).toHaveCount(5);
  expect(await page.locator('.setup-team.ally .analysis-candidates').evaluateAll(rows=>rows.map(r=>Array.from(r.querySelectorAll('[data-champion]')).map(c=>c.getAttribute('data-champion'))))).toEqual(beforePools);
  const top=page.getByRole('article',{name:'Top ally configuration'});await top.locator('.tile-selected .champion-choice').click();await expect(page.getByRole('button',{name:'Find best compositions',exact:true})).toBeEnabled();await page.getByRole('button',{name:'Find best compositions',exact:true}).click();await expect(region).toContainText('2 compositions explored');
- await page.getByRole('button',{name:'Clear ally selections',exact:true}).click();await expect(region).toHaveCount(0);await expect(page.getByText('32 legal allied compositions.',{exact:true})).toBeVisible();expect(server.players[0].role_pools.Mid).toEqual(['13']);expect(errors).toEqual([]);
+ await page.getByRole('button',{name:'Unselect all ally picks',exact:true}).click();await expect(region).toHaveCount(0);await expect(page.getByText('32 legal allied compositions.',{exact:true})).toBeVisible();expect(server.players[0].role_pools.Mid).toEqual(['13']);expect(errors).toEqual([]);
 });
 test('cancels search loading and invalidates effective pool changes without letting an obsolete search publish',async({page})=>{
  const server=await searchTeam(page);server.compactDelay=600;const button=page.getByRole('button',{name:'Find best compositions',exact:true}),region=page.getByRole('region',{name:'Best composition recommendations',exact:true});
@@ -184,20 +198,20 @@ test('can cancel computation phases inside the Worker and retry without stale re
 });
 
 test('shows five readable metrics and a symmetric histogram without a median marker',async({page})=>{
- const server=await backend(page);server.compact='good';await page.goto('/analysis');await example(page);await page.getByRole('button',{name:'Clear ally selections',exact:true}).click();await expect(page.locator('.setup-team.ally .tile-selected')).toHaveCount(0);await expect(page.locator('.analysis-run .primary')).toHaveCount(1);await analyze(page);const results=page.getByRole('region',{name:'Composition analysis results'});
+ const server=await backend(page);server.compact='good';await page.goto('/analysis');await example(page);await page.getByRole('button',{name:'Unselect all ally picks',exact:true}).click();await expect(page.locator('.setup-team.ally .tile-selected')).toHaveCount(0);await expect(page.locator('.analysis-run .primary')).toHaveCount(1);await analyze(page);const results=page.getByRole('region',{name:'Composition analysis results'});
  await expect(results.locator('.analysis-metrics>div')).toHaveCount(5);await expect(results.locator('.analysis-metrics>div').nth(2)).toContainText('Central 80% interval');await expect(results.locator('.metric-interval>b')).toHaveText('[-1.000, +2.000]');await expect(results.locator('.analysis-balance')).toHaveCount(0);
- const svg=results.locator('.analysis-histogram svg');const domain=await svg.evaluate(el=>[Number(el.getAttribute('data-domain-min')),Number(el.getAttribute('data-domain-max'))]);expect(domain[0]).toBe(-domain[1]);expect(domain[1]).toBeGreaterThanOrEqual(2);await expect(svg.locator('[data-marker]')).toHaveCount(3);await expect(svg.locator('[data-marker="Median"]')).toHaveCount(0);
+ const svg=results.locator('.analysis-histogram svg');const domain=await svg.evaluate(el=>[Number(el.getAttribute('data-domain-min')),Number(el.getAttribute('data-domain-max'))]);expect(domain[0]).toBe(-domain[1]);expect(domain[1]).toBeGreaterThanOrEqual(2);await expect(svg.locator('[data-marker]')).toHaveCount(4);await expect(svg.locator('[data-marker="Median"]')).toHaveCount(0);
  await expect(results.getByRole('button',{name:/Incomplete interaction coverage:/})).toBeVisible();await expect(results.locator('.analysis-diagnostics')).toHaveJSProperty('open',false);
  await page.setViewportSize({width:390,height:844});await results.getByRole('button',{name:/The 10th and 90th percentiles/}).focus();await expect(page.getByRole('tooltip',{includeHidden:true})).toBeVisible();const box=await page.getByRole('tooltip',{includeHidden:true}).boundingBox();expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(390);await page.keyboard.press('Escape');await expect(page.getByRole('tooltip',{includeHidden:true})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/analysis-ergonomics-details-mobile.png',fullPage:true});await page.setViewportSize({width:1500,height:1100});await page.screenshot({path:'test-results/analysis-ergonomics-details-desktop.png',fullPage:true});
 });
-test('clear selections retains imported profiles, candidate pools and bans, and enemy selections use the same toggle convention',async({page})=>{
+test('Unselect all retains imported profiles, candidate pools and bans, and enemy selections use the same toggle convention',async({page})=>{
  const server=await searchTeam(page);await page.getByRole('button',{name:'Pick Karma Top ally',exact:true}).click();await addCandidate(page,'enemy','Top','Darius');await addCandidate(page,'enemy','Top','Camille');
- const enemy=page.getByRole('article',{name:'Top enemy configuration'});await expect(enemy).toContainText('Candidates start with equal chances. Availability can change pick frequencies.');await enemy.getByRole('button',{name:'Pick Darius Top enemy',exact:true}).click();await expect(enemy.locator('[data-champion="122"]')).toHaveClass(/tile-selected/);
+ const enemy=page.getByRole('article',{name:'Top enemy configuration'});await expect(enemy).toContainText('Equal pick chances');await enemy.getByRole('button',{name:'Pick Darius Top enemy',exact:true}).click();await expect(enemy.locator('[data-champion="122"]')).toHaveClass(/tile-selected/);
  await enemy.getByRole('button',{name:'Pick Camille Top enemy',exact:true}).click();await expect(enemy.locator('[data-champion="122"]')).not.toHaveClass(/tile-selected/);await expect(enemy.locator('[data-champion="164"]')).toHaveClass(/tile-selected/);
  await page.getByRole('button',{name:'Add analysis ban',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Akali');await page.getByRole('button',{name:'Akali',exact:true}).click();
- await page.getByRole('button',{name:'Clear enemy selections',exact:true}).click();await expect(enemy.locator('.tile-selected')).toHaveCount(0);await expect(enemy.locator('[data-champion]')).toHaveCount(2);await expect(page.getByRole('button',{name:'Unban Akali',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Clear ally selections',exact:true}).click();await expect(page.locator('.setup-team.ally .tile-selected')).toHaveCount(0);await expect(page.locator('.setup-team.ally .player-identity')).toContainText(['Ally Top','Ally Jungle','Ally Mid','Ally ADC','Ally Support']);await expect(page.locator('.setup-team.ally [data-champion]')).toHaveCount(10);expect(server.players[0].role_pools.Mid).toEqual(['13']);
+ await page.getByRole('button',{name:'Unselect all enemy picks',exact:true}).click();await expect(enemy.locator('.tile-selected')).toHaveCount(0);await expect(enemy.locator('[data-champion]')).toHaveCount(2);await expect(page.getByRole('button',{name:'Unban Akali',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Unselect all ally picks',exact:true}).click();await expect(page.locator('.setup-team.ally .tile-selected')).toHaveCount(0);await expect(page.locator('.setup-team.ally .player-identity')).toContainText(['Ally Top','Ally Jungle','Ally Mid','Ally ADC','Ally Support']);await expect(page.locator('.setup-team.ally [data-champion]')).toHaveCount(10);expect(server.players[0].role_pools.Mid).toEqual(['13']);
 });
 test('uses the role filter by default, allows exotic additions, and never falls back from an exhausted enemy pool',async({page})=>{
  const server=await backend(page);server.compact='good';await page.goto('/analysis');await example(page);await page.getByRole('button',{name:'Add enemy Jungle candidate',exact:true}).click();await expect(page.getByRole('button',{name:'Filter Jungle',exact:true})).toHaveAttribute('aria-pressed','true');await page.getByRole('textbox',{name:'Search champions'}).fill('Renata');await expect(page.getByRole('button',{name:'Renata Glasc',exact:true})).toHaveCount(0);
@@ -220,20 +234,20 @@ test('enemy panels use the original distribution, filter locally and reset with 
  await expect(first).toContainText('100.0%');
  await expect(first).toContainText('-0.800');
  await expect(first).toContainText('Lift 1.67×');
- await threats.getByLabel('Filter threats by role').selectOption('Top');
+ await threats.getByLabel('Filter enemy picks by role').selectOption('Top');
  await expect(threats.locator('tbody tr')).toHaveCount(2);
  await expect(first).toContainText('60.0%');
  await threats.getByRole('button',{name:'Sort by Impact'}).click();
  await expect(first).toContainText('Camille');
- await threats.getByLabel('Filter threats by role').selectOption('Mid');
- await expect(threats).toContainText('No variable threats');
+ await threats.getByLabel('Filter enemy picks by role').selectOption('Mid');
+ await expect(threats).toContainText('No variable enemy picks');
  await expect(worst).toContainText('complete legal population');
- await expect(worst.getByRole('combobox')).toHaveValue('balanced');
- await worst.getByRole('combobox').selectOption('overall');
+ await expect(worst.locator('details')).toHaveJSProperty('open',false);
+ await expect(worst.getByRole('combobox')).toHaveCount(0);
+ await worst.locator('summary').click();
  await expect(worst.locator('tbody tr')).toHaveCount(3);
  await expect(worst.locator('tbody tr').first()).toContainText('-1.000');
- await worst.getByRole('combobox').selectOption('high');
- await expect(worst.locator('tbody tr')).toHaveCount(1);
+ await expect(worst).toContainText('diversified');
  expect(server.shards).toBe(requests);
  await addCandidate(page,'enemy','Top','Darius');
  await expect(worst).toHaveCount(0);await expect(threats).toHaveCount(0);
@@ -246,7 +260,9 @@ test('Monte Carlo enemy panels expand independently on mobile',async({page})=>{
  const threats=page.getByRole('region',{name:'Champion insights'});
  const worst=page.getByRole('region',{name:'Worst enemy compositions'});
  await expect(worst).toContainText('100,000 simulated draws');
- await expect(threats).toContainText('200 draws');
+ await expect(threats).not.toContainText('200 draws');
+ await expect(await diagnostics(page)).toContainText('200 draws');
+ await worst.locator('summary').click();
  await page.setViewportSize({width:390,height:844});
  for(const section of [threats,worst]){
   await expect(section.locator('tbody tr')).toHaveCount(5);
@@ -268,7 +284,7 @@ test('pool analysis uses both teams and survives tab changes without a new job',
  const results=page.getByRole('region',{name:'Pool analysis results'});
  await expect(results.locator('.analysis-metrics b')).toHaveCount(5);
  const insights=results.getByRole('region',{name:'Champion insights'});
- const allied=insights.getByRole('tab',{name:'Allied picks'}), enemies=insights.getByRole('tab',{name:'Enemy threats'});
+ const allied=insights.getByRole('tab',{name:'Allied picks'}), enemies=insights.getByRole('tab',{name:'Enemy picks'});
  const impact=insights.getByRole('button',{name:'Sort by Impact'});
  const rows=insights.locator('tbody tr');
  await expect(allied).toHaveAttribute('aria-selected','true');
@@ -286,7 +302,7 @@ test('pool analysis uses both teams and survives tab changes without a new job',
  await insights.getByLabel('Filter allied picks by role').selectOption('Mid');
  await expect(rows).toHaveCount(2);
  await enemies.click();
- await expect(insights.getByLabel('Filter threats by role')).toHaveValue('all');
+ await expect(insights.getByLabel('Filter enemy picks by role')).toHaveValue('all');
  await expect(insights.locator('th').last()).toHaveAttribute('aria-sort','ascending');
  await expect(insights.getByRole('button',{name:'Sort by Worst 10% presence'})).toBeVisible();
  await impact.click();
@@ -297,10 +313,11 @@ test('pool analysis uses both teams and survives tab changes without a new job',
  await enemies.click();
  await expect(insights.locator('th').last()).toHaveAttribute('aria-sort','descending');
  const worst=results.getByRole('region',{name:'Worst matchups'});
+ await expect(worst.locator('details')).toHaveJSProperty('open',false);
+ await worst.locator('summary').click();
  await expect(worst.locator('li').first().locator('.portrait')).toHaveCount(10);
- await worst.getByRole('combobox').selectOption('overall');
  await expect(worst.locator('li')).toHaveCount(5);
- await results.getByLabel('Filter threats by role').selectOption('Top');
+ await results.getByLabel('Filter enemy picks by role').selectOption('Top');
  await results.getByText('Calculation details',{exact:true}).click();
  const details=await results.locator('.analysis-diagnostics').innerText();
  await best.click();await expect(page.getByLabel('Recommendation diversity')).toHaveValue('high');
@@ -308,7 +325,7 @@ test('pool analysis uses both teams and survives tab changes without a new job',
  await expect(page.getByRole('region',{name:'Worst enemy compositions'})).toBeVisible();
  await expect(page.getByRole('tab',{name:'Allied picks'})).toHaveCount(0);
  await page.getByRole('button',{name:'Back to recommendations'}).click();await pool.click();
- await expect(results.getByLabel('Filter threats by role')).toHaveValue('Top');
+ await expect(results.getByLabel('Filter enemy picks by role')).toHaveValue('Top');
  expect(await results.locator('.analysis-diagnostics').innerText()).toEqual(details);
  expect(server.artifactRequests).toBe(requests);
  await results.getByText('Calculation details',{exact:true}).click();
@@ -360,7 +377,7 @@ test('anonymous, solo and duo pools bypass ranking and focus variable custom rol
   await expect(page.getByRole('tab',{name:'Best compositions'})).toHaveCount(0);
   await expect(page.locator('body')).not.toHaveAttribute('data-ranked','true');
  };
- await expect(page.getByText('Champions are weighted by their Solo Queue pick rate.',{exact:true})).toHaveCount(10);
+ await expect(page.getByText('Solo Queue pick rates',{exact:true})).toHaveCount(10);
  await run();await expect(filter).toHaveValue('all');
  const visiblePicks=()=>result.locator('.enemy-threats tbody tr').evaluateAll(rows=>rows.map(row=>({
   pick:row.children[0].textContent,role:row.children[1].textContent,
@@ -369,7 +386,7 @@ test('anonymous, solo and duo pools bypass ranking and focus variable custom rol
  })));
  const allied=await visiblePicks();
  expect(allied).toHaveLength(5);
- await result.getByRole('tab',{name:'Enemy threats'}).click();
+ await result.getByRole('tab',{name:'Enemy picks'}).click();
  expect(await visiblePicks()).toEqual(allied);
  await expect(result.locator('.analysis-metrics b').first()).toHaveText('+0.000');
  await expect(result).toContainText('100,000 simulated draws');
@@ -382,8 +399,8 @@ test('anonymous, solo and duo pools bypass ranking and focus variable custom rol
  await expect(rows).toHaveCount(2);
  await expect(result.locator('.enemy-threats')).toContainText('Darius');
  await filter.selectOption('Jungle');await expect(rows).toHaveCount(5);
- await result.getByRole('tab',{name:'Enemy threats'}).click();
- await expect(result.getByLabel('Filter threats by role')).toHaveValue('all');
+ await result.getByRole('tab',{name:'Enemy picks'}).click();
+ await expect(result.getByLabel('Filter enemy picks by role')).toHaveValue('all');
  await addCandidate(page,'ally','Jungle','Darius');await addCandidate(page,'ally','Jungle','Lee Sin');
  await run();await expect(filter).toHaveValue('custom');await expect(rows).toHaveCount(4);
  await result.screenshot({path:'test-results/duo-desktop.png'});
@@ -393,7 +410,7 @@ test('anonymous, solo and duo pools bypass ranking and focus variable custom rol
  await result.getByRole('region',{name:'Champion insights'}).screenshot({path:'test-results/duo-mobile.png'});
  await btn('Pick Darius Top ally').click();
  await run();await expect(filter).toHaveValue('all'); // Jungle now has only one legal pick.
- await btn('Clear ally selections').click();await expect(result).toHaveCount(0);
+ await btn('Unselect all ally picks').click();await expect(result).toHaveCount(0);
  await expect(btn('Analyze pools')).toBeEnabled();
 });
 
@@ -411,7 +428,7 @@ test('empty imported allies stay incomplete and the primary action follows the l
  await addCandidate(page,'ally','Top','Darius');await expect(btn('Analyze composition')).toBeEnabled();
  await addCandidate(page,'ally','Top','Garen');await expect(btn('Find best compositions')).toBeEnabled();
  await btn('Pick Garen Top ally').click();await expect(btn('Analyze composition')).toBeEnabled();
- await btn('Clear ally selections').click();await expect(btn('Find best compositions')).toBeEnabled();
+ await btn('Unselect all ally picks').click();await expect(btn('Find best compositions')).toBeEnabled();
  await btn('Remove Darius from ally Top pool').click();await btn('Remove Garen from ally Top pool').click();
  await expect(btn('Analyze pools')).toBeEnabled();
  await expect(page.getByRole('article',{name:'Top ally configuration'})).toContainText('Solo Queue pick rate');
@@ -438,11 +455,11 @@ test('suggested bans aggregate flex picks and use the shared ten-ban list',async
   await btn(name).click();
  }
  await analyze(page);
- await expect(page.getByRole('tab',{name:'Enemy threats'})).toHaveAttribute('aria-selected','true');
- await page.getByLabel('Filter threats by role').selectOption('Mid');
+ await expect(page.getByRole('tab',{name:'Enemy picks'})).toHaveAttribute('aria-selected','true');
+ await page.getByLabel('Filter enemy picks by role').selectOption('Mid');
  const tab=page.getByRole('tab',{name:'Suggested bans'});
  await tab.click();
- await expect(page.getByLabel('Filter threats by role')).toHaveCount(0);
+ await expect(page.getByLabel('Filter enemy picks by role')).toHaveCount(0);
  await expect(page.locator('.suggested-bans tbody')).toContainText('80.0%');
  await expect(btn('Ban Darius')).toHaveCount(1);
  await btn('Sort by Enemy presence').click();
@@ -507,4 +524,79 @@ test('each exclusion recomputes the next ban without editing custom pools',async
   await expect(btn('Unban '+name)).toBeVisible();
   await expect(btn('Remove '+name+' from enemy Top pool')).toHaveCount(1);
  }
+});
+
+test('reset controls detach local imports, preserve the other side and retain the seed',async({page})=>{
+ const server=await searchTeam(page);
+ const original=structuredClone([server.players,server.teams]);
+ const btn=(name:string)=>page.getByRole('button',{name,exact:true});
+ await expect(btn('Use example composition')).toHaveCount(0);
+ await expect(btn('Unselect all ally picks')).toBeDisabled();
+ await expect(btn('Reset team (enemy)')).toBeDisabled();
+ await page.getByText('Simulation settings',{exact:true}).click();
+ await page.getByLabel('Simulation seed').fill('987');
+ await btn('Pick Karma Top ally').click();
+ await addCandidate(page,'enemy','Top','Darius',true);
+ await btn('Add analysis ban').click();
+ await page.getByRole('textbox',{name:'Search champions'}).fill('Garen');
+ await btn('Garen').click();
+ await btn('Find best compositions').click();
+ const recommendations=page.getByRole('region',{name:'Best composition recommendations'});
+ await expect(recommendations).toBeVisible();
+ await btn('Reset team (ally)').click();
+ await expect(recommendations).toHaveCount(0);
+ await expect(btn('Reset team (ally)')).toBeDisabled();
+ await expect(page.locator('.setup-team.ally [data-champion]')).toHaveCount(0);
+ await expect(page.locator('.setup-team.ally .imported-player')).toHaveCount(0);
+ await expect(page.locator('.setup-team.enemy .tile-selected')).toHaveCount(1);
+ await expect(btn('Unban Garen')).toBeVisible();
+ await btn('Import ally team').click();await btn('Search team Five players').click();
+ await expect(page.locator('.setup-team.ally [data-champion]')).toHaveCount(10);
+ await btn('Reset all').click();
+ await expect(page.getByText('Solo Queue pick rates',{exact:true})).toHaveCount(10);
+ await expect(btn('Unban Garen')).toHaveCount(0);
+ await expect(btn('Reset all')).toBeDisabled();
+ await expect(page.getByLabel('Simulation seed')).toHaveValue('987');
+ expect([server.players,server.teams]).toEqual(original);
+});
+
+test('reset all clears running and completed analyses even with ten anonymous seats',async({page})=>{
+ const server=await backend(page);server.large=true;server.delay=500;
+ await page.goto('/analysis');
+ const reset=page.getByRole('button',{name:'Reset all'});
+ const run=page.getByRole('button',{name:'Analyze pools'});
+ await expect(reset).toBeDisabled();
+ await run.click();
+ await expect.poll(()=>server.shards).toBeGreaterThan(0);
+ await reset.click();
+ await expect(page.locator('.analysis-progress')).toHaveCount(0);
+ await page.waitForTimeout(650);
+ await expect(page.locator('.analysis-results')).toHaveCount(0);
+ server.delay=0;await run.click();
+ await expect(page.locator('.analysis-results')).toBeVisible({timeout:30000});
+ await reset.click();
+ await expect(page.locator('.analysis-results')).toHaveCount(0);
+ await expect(reset).toBeDisabled();
+});
+
+test.describe('mobile insights',()=>{
+ test.use({hasTouch:true,viewport:{width:390,height:844}});
+ test('column help opens on touch without changing the sort',async({page})=>{
+  await backend(page);await page.goto('/analysis');await example(page);await analyze(page);
+  const insights=page.getByRole('region',{name:'Champion insights'});
+  const tooltip=page.locator('.analysis-tooltip');
+  await insights.getByRole('button',{name:/Average change in draft advantage/}).tap();
+  await expect(tooltip).toContainText('Association does not imply causation');
+  await expect(insights.locator('th').last()).toHaveAttribute('aria-sort','ascending');
+  await insights.getByRole('tab',{name:'Suggested bans'}).tap();
+  await insights.getByRole('button',{name:/Bans are ranked/}).tap();
+  await expect(tooltip).toContainText('enemy-only benefit');
+  const box=await tooltip.boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x+box!.width).toBeLessThanOrEqual(390);
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.y+box!.height).toBeLessThanOrEqual(844);
+  await expect(insights.locator('th').nth(3)).toHaveAttribute('aria-sort','descending');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ });
 });

@@ -2,7 +2,7 @@
 
 The current compact loading path and 0.025-bin implementation are documented in [COMPACT_ANALYSIS.md](COMPACT_ANALYSIS.md). The 1A measurements below are historical baselines.
 
-Entry: **Analyze composition**, the third home card, or `/analysis`. Choose one ally per role, optionally add up to ten bans, then click **Analyze composition**. **Use example composition** fills a complete team. The page does not read, modify or join a room, and uses saved player profiles only to import local candidate pools. See [stage 2A](SCOUTING_ANALYSIS.md) for mixed enemy populations and exact small-space evaluation. `?snapshot=<64-character id>` pins a retained snapshot; otherwise the page reads the current published snapshot on entry or explicit refresh.
+Entry: **Analyze composition**, the third home card, or `/analysis`. Choose one ally per role, optionally add up to ten bans, then click **Analyze composition**. **Reset all** restores ten anonymous roles, clears bans and results, and preserves the simulation seed. The page does not read, modify or join a room, and uses saved player profiles only to import local candidate pools. See [stage 2A](SCOUTING_ANALYSIS.md) for mixed enemy populations and exact small-space evaluation. `?snapshot=<64-character id>` pins a retained snapshot; otherwise the page reads the current published snapshot on entry or explicit refresh.
 
 ## Statistical contract
 

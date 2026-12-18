@@ -1,14 +1,15 @@
+import {MIN_APPEARANCES} from '../analysis/enemies';
 import EnemyPanels from '../components/EnemyDiagnostics';
 import {configurationSpace,enemyPopulation,selectAnalysisComposition} from '../analysis/configuration';
 import {MetricHelp,CoverageWarning} from '../components/AnalysisHelp';
 import CompositionRecommendations from '../components/CompositionRecommendations';
 import {anonymousAlly,searchInput,searchKey,type CompositionRecommendation} from '../analysis/search';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {ROLES,type Role} from '../domain/types';
+import {ROLES} from '../domain/types';
 import {championIds} from '../data/provider';
 import {names,Portrait,Search} from '../components/Champions';
 import AnalysisTeamEditor from '../components/AnalysisTeamEditor';
-import {emptyAnalysisTeam,editAnalysisPool} from '../analysis/teams';
+import {emptyAnalysisTeam,hasAnalysisTeam} from '../analysis/teams';
 import GuideLink from '../components/GuideLink';
 import AnalysisHistogram from '../components/AnalysisHistogram';
 import {formatIndex as scoreLabel,selectionMessage} from '../analysis/presentation';
@@ -24,7 +25,6 @@ type SearchMessage=Extract<AnalysisWorkerMessage,{type:'search-result'}>;
 type Job='run'|'search'|'pool';
 type Detail=Pick<CompositionRecommendation,'id'|'picks'>;
 type Answer=ResultMessage&{openBans?:boolean;detailId?:string;key:string;picks:AnalysisInput['picks']};
-const example=()=>Object.fromEntries(ROLES.map((r,i)=>[r,['58','64','103','202','89'][i]])) as Record<Role,string>;
 const percent=(v:number)=>`${(v*100).toFixed(1)}%`;
 export default function AnalysisPage(){
  const [context,setContext]=useState<AnalysisContext>(),[dataError,setDataError]=useState(''),[refresh,setRefresh]=useState(0),[dataLoading,setDataLoading]=useState(true);
@@ -48,7 +48,14 @@ export default function AnalysisPage(){
   const abort=new AbortController();setDataLoading(true);setContext(undefined);setDataError('');
   void readAnalysisContext(pinnedSnapshot,abort.signal).then(value=>{if(!abort.signal.aborted)setContext(value);}).catch(e=>{if(!abort.signal.aborted)setDataError(errorMessage(e));}).finally(()=>{if(!abort.signal.aborted)setDataLoading(false);});return()=>abort.abort();
  },[refresh,pinnedSnapshot]);
- useEffect(()=>{cancel();setSearched('');setPool(undefined);setAnswer(undefined);setRanking(undefined);setError('');detailCache.current.clear();setSearchError('');
+ function clearResults(){cancel();setSearched('');setPool(undefined);setAnswer(undefined);setRanking(undefined);setError('');detailCache.current.clear();setSearchError('');}
+ function resetAll(){
+  refreshBan.current=undefined;
+  clearResults();
+  setAllyTeam(emptyAnalysisTeam());setEnemyTeam(emptyAnalysisTeam());setBans([]);
+ }
+ useEffect(()=>{
+  clearResults();
   const pending=refreshBan.current;
   refreshBan.current=undefined;
   if(pending?.key!==key)return;
@@ -102,11 +109,11 @@ export default function AnalysisPage(){
    <p className="analysis-intro">Add candidates or leave roles empty to use Solo Queue picks. Select a champion to impose it.</p>
    <div className="analysis-data">{dataLoading?<span role="status">Loading the published dataset…</span>:context?<><span>{context.metadata.tier}{context.metadata.context?.region&&<> · {context.metadata.context.region}</>} · {context.catalogue.context.windowDays} days · Data collected {new Date(context.metadata.importedAt).toLocaleString('en-GB',{timeZone:'Europe/Zurich'})} · Zurich time</span><button className="small-button" onClick={()=>setRefresh(n=>n+1)}>{pinnedSnapshot?'Reload snapshot':'Refresh data'}</button></>:<span role="alert">{dataError} <button onClick={()=>setRefresh(n=>n+1)}>Retry</button></span>}</div>
    <section className="card analysis-composition" aria-label="Ally composition">
-    <div className="section-heading"><h2>Team configuration</h2><button className="small-button" title="Load five example allies and clear bans" onClick={()=>{setAllyTeam(selectAnalysisComposition(ROLES.reduce((team,role)=>editAnalysisPool(team,role,[example()[role]]),emptyAnalysisTeam()),ROLES.map(role=>({role,championId:example()[role]}))));setBans([]);}}>Use example composition</button></div>
+    <div className="section-heading"><h2>Team configuration</h2><button className="small-button" disabled={!hasAnalysisTeam(allyTeam)&&!hasAnalysisTeam(enemyTeam)&&!bans.length&&!working&&!result&&!pool&&!searched&&!error} onClick={resetAll}>Reset all</button></div>
     <AnalysisTeamEditor side="ally" team={allyTeam} onChange={setAllyTeam} catalogue={context?.catalogue} blocked={blocked}/>
     <AnalysisTeamEditor side="enemy" team={enemyTeam} onChange={setEnemyTeam} catalogue={context?.catalogue} blocked={blocked}/>
     <div className="analysis-bans"><b>Bans <small>{bans.length}/10 · optional</small></b><div>{bans.map(id=><div className="pool-tile" key={id}><Portrait id={id}/><button className="remove-champion" aria-label={`Unban ${names[id]}`} onClick={()=>setBans(s=>s.filter(c=>c!==id))}>×</button></div>)}{bans.length<10&&<button className="add-champion" aria-label="Add analysis ban" onClick={()=>setPicker('ban')}>+</button>}</div></div>
-    <details className="analysis-settings"><summary>Calculation details</summary><label>Seed<input aria-label="Simulation seed" type="number" min="0" max="4294967295" step="1" value={seed} onChange={e=>setSeed(e.target.value)}/></label><p>General-population picks need at least {ANALYSIS_MIN_GAMES.toLocaleString('en-US')} games on their role. Their game counts determine sampling weights; there is no additional role-share or pickrate filter. Custom candidates start with equal chances. Actual pick frequencies may vary depending on champion availability. Fixed champions are singleton pools. Bans apply to both teams. All ten champions must be different. Small spaces are enumerated exactly; larger spaces use 100,000 accepted simulations.</p></details>
+    <details className="analysis-settings"><summary>Simulation settings</summary><label>Seed<input aria-label="Simulation seed" type="number" min="0" max="4294967295" step="1" value={seed} onChange={e=>setSeed(e.target.value)}/></label><p>General-population picks need at least {ANALYSIS_MIN_GAMES.toLocaleString('en-US')} games on their role. Their game counts determine sampling weights; there is no additional role-share or pickrate filter. Custom candidates start with equal chances. Actual pick frequencies may vary depending on champion availability. Fixed champions are singleton pools. Bans apply to both teams. All ten champions must be different. Small spaces are enumerated exactly; larger spaces use 100,000 accepted simulations.</p></details>
     <div className="analysis-run"><button className="primary" disabled={!context||!!validation||working||dataLoading} onClick={()=>void execute(partial?'pool':space.kind==='unique'?'run':'search')}>{partial?'Analyze pools':space.kind==='multiple'?'Find best compositions':'Analyze composition'}</button>{working&&<button onClick={cancel}>Cancel</button>}</div>
     {validation?<p className="analysis-search-size" role={space.kind==='incompatible'?'alert':'status'}>{validation}</p>:space.kind==='multiple'&&<p className="analysis-search-size">{space.exactCount!==undefined?`${space.exactCount.toLocaleString('en-US')} legal allied compositions.`:`Up to ${space.upperBound.toLocaleString('en-US')} allied compositions; shared champions can reduce this number.`}{space.upperBound>20000&&' Large search: select champions or reduce pools to speed it up.'}</p>}
     {progress&&<div className="analysis-progress"><progress max={progress.total} value={progress.done}/><span role="status">{progress.phase==='loading'?'Loading analysis data…':progress.phase==='preparing'?'Preparing scores…':!['simulating'].includes(progress.phase)?`${({generating:'Generating compositions',exploring:'Exploring candidates',refining:'Refining shortlist',finalizing:'Evaluating finalists'} as Record<string,string>)[progress.phase]} · ${progress.done.toLocaleString('en-US')}/${progress.total.toLocaleString('en-US')}`:`Evaluating · ${progress.done.toLocaleString('en-US')}/${progress.total.toLocaleString('en-US')}`}</span></div>}
@@ -143,7 +150,7 @@ function Distribution({result,context,applyBan,working,full}:{applyBan:(source:A
  const joint=!!result.result.allyTeams;
  return <section className="card analysis-results" aria-label={joint?'Pool analysis results':'Composition analysis results'}>
     <div className="section-heading"><h2>Draft advantage distribution</h2><CoverageWarning coverage={result.result.coverage.overall}/></div>
-    {joint?<p className="analysis-interpretation">This distribution covers legal matchups across both teams. Custom candidates start with equal chances. Actual pick frequencies may vary depending on champion availability. Anonymous roles on either team are weighted by games on that role.</p>:<div className="recommendation-picks analysis-detail-picks">{result.picks.map(p=><span key={p.role} title={`${p.role}: ${names[p.championId]}`}><Portrait id={p.championId}/><small>{names[p.championId]}</small></span>)}</div>}
+    {!joint&&<div className="recommendation-picks analysis-detail-picks">{result.picks.map(p=><span key={p.role} title={`${p.role}: ${names[p.championId]}`}><Portrait id={p.championId}/><small>{names[p.championId]}</small></span>)}</div>}
     <p className="analysis-interpretation">Positive values favor your allies. This is a draft index, not a win probability.</p>
     <div className="analysis-metrics">{[
      ['Mean advantage',scoreLabel(result.result.mean),'Expected draft-index advantage across the configured matchups.'],
@@ -156,8 +163,10 @@ function Distribution({result,context,applyBan,working,full}:{applyBan:(source:A
     <EnemyPanels onBan={id=>applyBan(result,id)} full={full} working={working} openBans={result.openBans} key={result.id} data={result.enemies} result={result.result}/>
     <details className="analysis-diagnostics"><summary>Calculation details</summary>
      <p>{result.result.method==='exact'?'Exact distribution':'Monte Carlo'} · {result.result.N.toLocaleString('en-US')} {result.result.method==='exact'?(joint?'legal matchups':'legal enemy compositions'):'scenarios'} · seed {result.result.seed}.</p>
+     <p>Pick impact compares the mean with a champion in a given role to the overall mean. Picks can affect which other champions are available. Guaranteed picks have zero impact and are excluded, as are impossible picks.</p>
+     {result.result.method==='monte-carlo'&&<p>Pick rankings require at least {MIN_APPEARANCES} {result.result.symmetric?'weighted draws':'draws'} per champion and role. Ban suggestions require 100 enemy appearances and 100 remaining matchups. Both the enemy-only and combined gains must exceed 2.5 paired standard errors.</p>}
      {result.result.symmetric&&<p>Both teams have identical options and weights. Each matchup and its mirror share one weight. Pick counts and thresholds use half the appearances across both sides. The Worst matchups list shows only original matchups.</p>}
-     {joint&&<p>All ten picks are conditioned jointly on bans and champion uniqueness. Each legal matchup retains its product weight before global normalization. {result.result.method==='monte-carlo'&&<>Accepted {percent(result.result.acceptance)} of proposals. {result.result.directDraws?result.result.directDraws.toLocaleString('en-US')+' draws used direct weighted matching after low acceptance.':''}</>}</p>}
+     {joint&&<p>Custom pools start with equal chances. Solo Queue picks are weighted by games on their role. All ten picks are conditioned jointly on bans and champion uniqueness. Each legal matchup retains its product weight before global normalization. {result.result.method==='monte-carlo'&&<>Accepted {percent(result.result.acceptance)} of proposals. {result.result.directDraws?result.result.directDraws.toLocaleString('en-US')+' draws used direct weighted matching after low acceptance.':''}</>}</p>}
      <p>Q10 {scoreLabel(result.result.q10)} · Median {scoreLabel(result.result.median)} · Q90 {scoreLabel(result.result.q90)}. Favorable {percent(result.result.favorable)} · Exactly zero {percent(result.result.neutral)} · Unfavorable {percent(result.result.unfavorable)}.</p>
      <h3>Contributions to the mean</h3><div className="analysis-table-wrap"><table><thead><tr><th>Contribution</th><th>Draft-index points</th></tr></thead><tbody><tr><td>10 ally synergies · {joint?'mean':'constant'}</td><td>{scoreLabel(result.result.contributions.allies)}</td></tr><tr><td>25 matchups · mean</td><td>{scoreLabel(result.result.contributions.matchups)}</td></tr><tr><td>10 enemy synergies · signed mean</td><td>{scoreLabel(result.result.contributions.enemies)}</td></tr><tr><td>Sum</td><td>{scoreLabel(result.result.contributions.sum)}</td></tr></tbody></table></div>
      <h3>Coverage · average pair counts per scenario</h3><div className="analysis-table-wrap"><table><thead><tr><th>Interactions</th><th>0 directions</th><th>1 direction</th><th>2 directions</th><th>Known</th></tr></thead><tbody>{(['allies','matchups','enemies','overall'] as const).map(k=><tr key={k}><td>{k}</td><td>{result.result.coverage[k].missing.toFixed(3)}</td><td>{result.result.coverage[k].one.toFixed(3)}</td><td>{result.result.coverage[k].two.toFixed(3)}</td><td>{percent(result.result.coverage[k].knownFraction)}</td></tr>)}</tbody></table></div><p>Unknown interactions contribute zero to the index. They remain distinct from observed neutral interactions.</p>

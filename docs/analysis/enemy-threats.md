@@ -1,4 +1,4 @@
-# 3A — Enemy threats & worst enemy compositions
+# 3A — Enemy picks & worst enemy compositions
 La [3B](pool-analysis.md) réutilise ces diagnostics sur les deux équipes et remplace la liste individuelle par Worst matchups dans son propre onglet.
 La [3C](suggested-bans.md) agrège les apparitions brutes avant les filtres pour calculer les gains de ban.
 
@@ -38,8 +38,11 @@ Les pires équipes sont extraites par tas minimum sur les indices des scénarios
 (score allié croissant, puis identifiants dans l’ordre des postes). Les doublons
 de même affectation ont le même score et sont adjacents. La sélection gloutonne
 compare les ensembles de champions avec une distance minimale de 0, 2 ou 3.
-Les trois listes conservent jusqu’à 50 indices chacune. Changer de filtre,
-de tri ou de diversité ne déclenche aucun tirage. En simulation, seuls les
+Les trois listes conservent jusqu’à 50 indices chacune. Le panneau replié
+utilise automatiquement Balanced (distance 2), puis complète depuis la liste
+brute avec les changements d’au moins un champion, enfin les permutations de
+rôles distinctes. Le premier exemple reste le minimum. Les tris, filtres et
+changements d’affichage ne déclenchent aucun tirage. En simulation, seuls les
 adversaires observés peuvent figurer dans la liste. Aucune causalité ni
 recommandation de ban n’est déduite de ces associations.
 
