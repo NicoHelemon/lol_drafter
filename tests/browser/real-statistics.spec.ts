@@ -36,6 +36,6 @@ test('real source observations use an explicitly illustrative calibration withou
   await expect(details.getByLabel(/Against Top Ambessa/)).toBeVisible();
   await expect(details.getByLabel(/With Jungle Lee Sin/)).toBeVisible();
   await expect(details).toContainText('-0.05');
-  await expect(details).toContainText('Bidirectional values');
+  await expect(details).toContainText('Score = sum of bidirectional values / 9');
   expect(sourceRequests).toEqual([]);
 });
