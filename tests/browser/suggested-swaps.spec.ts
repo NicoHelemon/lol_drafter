@@ -50,6 +50,15 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   await expect(panel.locator('.swap-toggle')).toHaveAttribute('aria-expanded','false');
   const markers=page.locator('.swap-indicator');
   const linked=page.locator('[data-swap-highlight]');
+  if(mode==='ranked'){
+    // The prepared flex pools alone must never qualify enemy swaps in Ranked.
+    await expect(markers).toHaveCount(5);
+    await expect(page.locator('.draft-cell.enemy .swap-indicator')).toHaveCount(0);
+    // Simulate the same candidates entered during this run, then reconnect.
+    room.state.rankedEnemyPools=structuredClone(state.rolePools!.enemy);
+    await page.evaluate(r=>localStorage.setItem('draftroom-demo',JSON.stringify(r)),room);
+    await page.reload();
+  }
   await expect(markers).toHaveCount(mode==='open'?5:10);
   const marker=markers.first();
   await marker.hover();
