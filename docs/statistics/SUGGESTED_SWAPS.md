@@ -6,6 +6,12 @@ Le panneau replié sous Team advantage est disponible pendant la draft en Open, 
 
 La fonctionnalité est consultative. Elle ne déplace ni joueur ni champion, ne modifie aucun pool, n’enregistre aucune action et n’envoie aucune demande. Les participants peuvent toujours utiliser les portraits ou les panneaux de rôles. La compatibilité statistique ne garantit ni maîtrise ni consentement.
 
+## Signalisation sur le plateau
+
+L’en-tête conserve les meilleurs gains affichables même en dessous du seuil visuel. Pour chaque équipe, seul le premier résultat du classement complet peut marquer les portraits. Le seuil inclusif sur le gain brut est défini par `MIN_HIGHLIGHTED_SWAP_GAIN = 0.020` dans [SwapIndicator](../../src/components/SwapIndicator.tsx). Par exemple, +0,0199 s’affiche +0,020 dans le panneau sans activer d’icône.
+
+Survoler ou cibler au clavier les flèches met en évidence les portraits concernés et affiche les destinations. Échap ferme l’infobulle. Activer l’indicateur ouvre la vue synthétique de l’équipe et place le focus sur la recommandation correspondante. Le meilleur résultat appartient toujours à cette vue grâce au départage par complexité. Le survol des alternatives dans le panneau fonctionne aussi en sens inverse, y compris sous le seuil. Le bouton est séparé de celui de sélection du champion.
+
 ## Moteur
 
 [Suggested swaps](../../src/domain/suggestedSwaps.ts) ordonne les postes occupés selon `ROLES`. Pour n picks, l’espace théorique hors identité contient 0, 0, 1, 5, 23 ou 119 alternatives. La recherche écarte en cours de construction les doublons et destinations impossibles. Elle conserve les cycles de toutes longueurs et leurs combinaisons. Les postes vides ne participent pas.

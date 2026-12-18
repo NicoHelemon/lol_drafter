@@ -48,7 +48,30 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   const panel=page.locator('.swap-panel'),rows=panel.locator('li');
   await expect(panel.locator('summary')).toContainText('Ally +');
   await expect(panel).not.toHaveAttribute('open','');
-  await panel.locator('summary').click();
+  const markers=page.locator('.swap-indicator');
+  const linked=page.locator('[data-swap-highlight]');
+  await expect(markers).toHaveCount(mode==='open'?5:10);
+  const marker=markers.first();
+  await marker.hover();
+  await expect(linked).toHaveCount(5);
+  await expect(page.getByRole('tooltip')).toHaveCount(1);
+  await expect(page.getByRole('tooltip')).toContainText('Ally gain');
+  await expect(panel).not.toHaveAttribute('open','');
+  await page.locator('.tile-selected .champion-choice').first().hover({force:true});
+  await expect(linked).toHaveCount(0);
+  await expect(page.getByRole('tooltip')).toContainText('Individual score');
+  await marker.focus();
+  await expect(linked).toHaveCount(5);
+  await page.keyboard.press('Escape');
+  await expect(linked).toHaveCount(0);
+  await marker.press('Enter');
+  await expect(rows.last()).toBeFocused();
+  await rows.first().hover();
+  await expect(linked).toHaveCount(2);
+  await rows.nth(1).hover();
+  await expect(linked).toHaveCount(3);
+  await panel.locator('summary').hover();
+  await expect(linked).toHaveCount(0);
   await expect(rows).toHaveCount(4);
   await expect(panel).toContainText("Provisional");
   await expect(rows.last().locator('.swap-moves>div')).toHaveCount(5);
@@ -61,7 +84,12 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   await expect(rows).toHaveCount(119);
   await panel.getByRole('button',{name:'Show less'}).click();
   await expect(rows).toHaveCount(4);
-  await panel.getByRole('button',{name:'Enemy swaps'}).click();
+  if(mode==='open')await panel.getByRole('button',{name:'Enemy swaps'}).click();
+  else {
+    await page.getByRole('button',{name:/View suggested swap.*Enemy gain/}).first().click();
+    await expect(panel.getByRole('button',{name:'Enemy swaps'})).toHaveAttribute('aria-pressed','true');
+    await expect(rows.last()).toBeFocused();
+  }
   if(mode==='open')await expect(panel).toContainText('Select at least two');
   else await expect(rows.first()).toContainText('Enemy gain +');
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!))).toEqual(room);
@@ -69,7 +97,52 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
     await panel.getByRole('button',{name:'Allied swaps'}).click();
     await page.getByRole('button',{name:'Undo',exact:true}).click();
     await expect(rows).toHaveCount(0);
+    await expect(markers).toHaveCount(0);
     await page.getByRole('button',{name:'Redo',exact:true}).click();
     await expect(rows).toHaveCount(4);
+    await expect(markers).toHaveCount(5);
+    await page.setViewportSize({width:1366,height:1000});
+    await panel.locator('summary').click();
+    const top=page.locator('[data-drop-team="ally"][data-drop-role="Top"]');
+    const jungle=page.locator('[data-drop-team="ally"][data-drop-role="Jungle"]');
+    await top.locator('.tile-selected').dragTo(jungle);
+    await expect(jungle.locator('.tile-selected')).toHaveAttribute('data-champion','58');
+    await expect(top.locator('.tile-selected')).toHaveAttribute('data-champion','64');
+    await expect(panel).not.toHaveAttribute('open','');
   }
+});
+
+test.describe('touch indicators',()=>{
+  test.use({hasTouch:true,viewport:{width:390,height:844}});
+  test('enemy-only gains use the raw threshold and a tap opens the best row',async({page})=>{
+    const state=swapFixture(2);
+    state.picks={ally:[],enemy:state.picks.ally};
+    state.rolePools={enemy:state.rolePools!.ally};
+    const room={id:'tiny',slug:'tiny',name:'Threshold',state,version:0,host_id:'local-player'};
+    await page.goto('/');
+    for(const delta of [1.79,1.8]){
+      // The two values both display as +0.020, but only the second reaches 0.020.
+      state.dataset.pairs.find(p=>p.delta2)!.delta2=delta;
+      await page.evaluate(r=>{
+        localStorage.setItem('draftroom-demo',JSON.stringify(r));
+        localStorage.setItem('draftroom-current',r.slug);
+      },room);
+      await page.goto('/rooms/tiny/draft');
+      const panel=page.locator('.swap-panel'),markers=page.locator('.swap-indicator');
+      await expect(panel.locator('summary')).toContainText('Enemy +0.020');
+      await expect(panel.locator('summary')).not.toContainText('Ally');
+      if(delta<1.8){
+        await expect(markers).toHaveCount(0);
+        await panel.locator('summary').tap();
+        await panel.getByRole('button',{name:'Enemy swaps'}).tap();
+      }else{
+        await expect(markers).toHaveCount(2);
+        await markers.first().tap();
+        await expect(panel.locator('li')).toBeFocused();
+      }
+      await expect(panel.locator('li')).toContainText('Enemy gain +0.020');
+      await expect(page.locator('.swap-tip')).toHaveCount(0);
+      expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!))).toEqual(room);
+    }
+  });
 });

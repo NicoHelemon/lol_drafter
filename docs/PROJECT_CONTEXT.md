@@ -265,7 +265,10 @@ et indice ne sont pas des winrates prédits.
   consultatif sous Team advantage, y compris en observation. Candidat explicite
   ou flex à 5 % et 5 000 parties, couverture des paires modifiées avant et après.
   Gain favorable à l’équipe étudiée, index toujours allié. Frontière de Pareto
-  et Show all. Fragments supplémentaires du même snapshot, index local séparé.
+  et Show all. Le meilleur gain par équipe reste visible dans l’en-tête.
+  À partir de +0,020 brut, les portraits de la meilleure permutation portent
+  des flèches qui ouvrent la recommandation. Ce seuil est purement visuel.
+  Fragments supplémentaires du même snapshot, index local séparé.
 - Capture de sélection traitée localement, en Open seulement. Données actualisées
   au lobby ; draft stable jusqu’à Update data de l’hôte, sans perdre picks/bans/historique.
 - Quit room quitte personnellement, transfère l’hôte si nécessaire ; dernière
