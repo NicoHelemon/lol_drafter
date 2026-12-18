@@ -244,9 +244,16 @@ et indice ne sont pas des winrates prédits.
 ### Rooms et bibliothèque
 
 - Créer la Room puis choisir **Open (premier/défaut), Ranked, Tournament** dans la
-  barre d’actions du lobby, explication au hover. Seul l’hôte change le mode,
-  uniquement au lobby. Return to lobby réinitialise la draft, avec
-  confirmation si des choix, des étapes ou un historique partagé sont en jeu. Ranked masque la préparation adverse.
+  barre du lobby, avec une description du mode actif. Seul l’hôte change le mode,
+  uniquement au lobby. Back to lobby réinitialise la draft, avec
+  confirmation si des choix, des étapes ou un historique partagé sont en jeu. En Ranked les cinq cases adverses restent visibles en attente. Le changement de mode
+  conserve les profils et pools adverses. Le moteur actuel les utilise dès la draft,
+  même en Ranked. Reset draft reste annulable et garde le mode et le côté.
+- [Lobby Compact (UX-2)](lobby/README.md) : la carte unique sélectionne le côté
+  allié. Les deux colonnes gardent leur position. PoolStrip gère la capacité
+  et l’expansion sur les deux écrans. En préparation, seules les listes explicites
+  sont affichées, dans leur ordre initial. Le glisser-déposer de son rôle utilise
+  les mêmes opérations que Join, la demande d’échange et Become observer.
 - Dix participants maximum, rôles alliés/observateurs, hôte pouvant observer.
   Modes guidés sans timer ; Undo/Redo partagé de 60 actions contrôlé par l’hôte.
 - Importer un profil allié remplace l’humain du poste, **déplacé en observateur**.
@@ -257,7 +264,7 @@ et indice ne sont pas des winrates prédits.
   de l’hôte. Ajouter un **nouveau** candidat en draft le sélectionne aussi (027).
   Candidats explicites, Best Fits et compléments populaires partagent un minimum
   de cinq options ; les compléments ne deviennent pas des candidats personnels/picks.
-- Plateau Compact expérimental, limité à la phase live. Les cinq lignes comparent
+- Plateau Compact pendant la draft. Les cinq lignes comparent
   les deux équipes. Le côté de carte définit leur couleur. Le compteur +N
   affiche les alternatives au survol et les épingle au clic. Le bouton + ouvre
   le catalogue. En Open, les bans se saisissent en série pour une même équipe,
@@ -283,7 +290,7 @@ et indice ne sont pas des winrates prédits.
   Fragments supplémentaires du même snapshot, index local séparé.
 - Capture de sélection traitée localement, en Open seulement. Données actualisées
   au lobby ; draft stable jusqu’à Update data de l’hôte, sans perdre picks/bans/historique.
-- Quit room quitte personnellement, transfère l’hôte si nécessaire ; dernière
+- Leave room quitte personnellement, transfère l’hôte si nécessaire ; dernière
   sortie supprimant la Room. Fermer l’onglet conserve la place jusqu’au retour/expiration.
 - Bibliothèque en grille, onglets Players/Teams, recherche et tris des joueurs
   nom/rôle/rang, icônes de rang. Profil : pseudo, rôle principal, rang facultatif,
