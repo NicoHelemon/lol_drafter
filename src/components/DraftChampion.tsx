@@ -18,7 +18,11 @@ export default function DraftChampion({ id, role, team, state, result, pairIndex
   const label = scoreLabel(result.value), tooltipId = useId(), anchor = useRef<HTMLDivElement>(null);
   const swap = usePortraitSwap(team,id,selected);
   const open = !dragging && active;
+  const inspectOnly=blocked||pickDisabled;
   return <div ref={anchor}
+    tabIndex={inspectOnly?0:undefined}
+    aria-label={inspectOnly?names[id]:undefined}
+    aria-describedby={inspectOnly&&open?tooltipId:undefined}
     className={`draft-champion-tile${selected ? ' tile-selected' : ''}${blocked ? ' tile-unavailable' : ''}${fit?` fit-${fit.kind}`:''}`}
     data-swap-highlight={swap.highlighted || undefined}
     data-fit={fit?.kind}

@@ -69,7 +69,7 @@ test('compact candidates keep the selected size and hover shows nine adjusted, r
  expect(box.y).toBeGreaterThanOrEqual(0);expect(box.y+box.height).toBeLessThanOrEqual(844);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:`${screenshots}/draft-contributions-mobile.png`,fullPage:true});
- await page.locator('header a.brand').focus();await selected.hover();
+ await page.locator('header a.brand').hover();await selected.hover();
  await expect(page.getByRole('tooltip')).toBeVisible();await page.keyboard.press('Escape');
  await expect(page.getByRole('tooltip')).toHaveCount(0);
 });

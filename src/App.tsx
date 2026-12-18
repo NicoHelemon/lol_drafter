@@ -400,6 +400,13 @@ export default function App() {
   const pickerPool=picker&&state?picker.kind==='candidates'?rolePool(state,picker.team,picker.role):picker.kind==='bans'?state.bans[picker.team].filter((id):id is string=>!!id):[]:[];
   const entryName=account?account.profile?.display_name??'':nickname;
   const needsPoolSetup=account?.profile?.onboarding_complete===false;
+  const pickerOrigin=useRef<HTMLElement|null>(null);
+  useEffect(()=>{
+    if(!picker&&pickerOrigin.current){
+      pickerOrigin.current.focus({preventScroll:true});
+      pickerOrigin.current=null;
+    }
+  },[picker]);
   const live=room&&state?.phase==='live';
   const me=state?.players.find(p=>p.id===uid);
   return (
@@ -415,7 +422,7 @@ export default function App() {
           <h1 title={room.name}>{room.name}</h1>
           {supabase&&<InvitationButton key={room.id} room={room} uid={uid} token={invite} onToken={setInvite}/>}
           <BoardPopover className="board-roster" label={state.players.length+(state.players.length===1?' participant':' participants')}>
-            <Participants
+            <Participants showRoles
             players={state!.players}
             hostId={room.host_id} uid={uid} busy={busy} onTransfer={id=>void handOver(id)} onObserve={()=>void takeRole(null)}
             online={online}
@@ -534,7 +541,10 @@ export default function App() {
               host={host} hostId={room.host_id} readOnly={readOnly}
               busy={busy}
               change={change}
-              setPicker={setPicker}
+              setPicker={next=>{
+                pickerOrigin.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+                setPicker(next);
+              }}
               undoCount={room.undo_count??0} redoCount={room.redo_count??0} onHistory={action=>void historyAction(action)}
               claimRole={role=>void takeRole(role)} onSavePool={account?role=>void savePersonal(role):undefined}
               onMove={championMove}
