@@ -139,7 +139,7 @@ test("full-width draft integrates pool candidates, score overlays and disabled p
     bans = await page
       .getByRole("region", { name: "Bans", exact: true })
       .boundingBox(),
-    row = await page.locator(".board-head").boundingBox(),
+    row = await page.locator(".board-row").first().boundingBox(),
     board = await page.locator(".integrated-board").boundingBox();
   expect(bans!.y).toBeGreaterThan(heading!.y);
   expect(bans!.y).toBeLessThan(row!.y);
@@ -168,6 +168,7 @@ test("full-width draft integrates pool candidates, score overlays and disabled p
   await expect(top.locator('[data-champion="122"]')).toHaveClass(
     /tile-unavailable/,
   );
+  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await page.getByLabel("Remove ban Darius").click();
   await expect(
     top.getByRole("button", { name: "Pick Darius Top ally", exact: true }),

@@ -1,7 +1,7 @@
 import {usePortraitSwap} from './SwapIndicator';
 import { useId, useRef, type DragEvent } from 'react';
 import type { CandidateScore } from '../domain/candidates';
-import { scoreLabel } from '../domain/candidates';
+import {scoreLabel,scoreTone} from './roomScore';
 import type { Role, Team, State, Pair } from '../domain/types';
 import { roleName } from '../domain/roles';
 import { names, Portrait } from './Champions';
@@ -18,7 +18,11 @@ export default function DraftChampion({ id, role, team, state, result, pairIndex
   const label = scoreLabel(result.value), tooltipId = useId(), anchor = useRef<HTMLDivElement>(null);
   const swap = usePortraitSwap(team,id,selected);
   const open = !dragging && active;
+  const inspectOnly=blocked||pickDisabled;
   return <div ref={anchor}
+    tabIndex={inspectOnly?0:undefined}
+    aria-label={inspectOnly?names[id]:undefined}
+    aria-describedby={inspectOnly&&open?tooltipId:undefined}
     className={`draft-champion-tile${selected ? ' tile-selected' : ''}${blocked ? ' tile-unavailable' : ''}${fit?` fit-${fit.kind}`:''}`}
     data-swap-highlight={swap.highlighted || undefined}
     data-fit={fit?.kind}
@@ -37,7 +41,7 @@ export default function DraftChampion({ id, role, team, state, result, pairIndex
       {selected && <span className="picked-mark" aria-hidden="true">✓</span>}
     </button>
     {swap.indicator}
-    <span className={`tile-score ${result.value === null ? 'muted' : result.value < 0 ? 'negative' : result.value > 0 ? 'positive' : 'neutral'}`}>
+    <span className={`tile-score ${scoreTone(result.value)}`}>
       {label}{result.complete < result.total && <span className="partial-score" aria-label="Partial coverage" title="Some interaction directions are missing and contribute zero.">•</span>}
     </span>
     {open && anchor.current && <ContributionTooltip id={tooltipId} champion={id} role={role} team={team} state={state} result={result} pairIndex={pairIndex} fit={fit} bestFit={bestFit} anchor={anchor.current} />}

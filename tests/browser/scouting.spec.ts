@@ -18,7 +18,7 @@ test('team autocomplete suggests dynamically and imports replace immediately wit
  for(const r of ROLES){const label=r==='ADC'?'Bottom':r;await page.getByRole('tab',{name:new RegExp('^'+label+' ')}).click();const input=page.getByRole('combobox',{name:`${label} team player`,exact:true});await input.fill('Joh');await expect(page.getByRole('listbox',{name:`${label} player suggestions`})).toBeVisible();await page.getByRole('option',{name:'John '+r,exact:true}).click();await expect(input).toHaveValue('John '+r);}
  await screenshot(page,'team-editor');await page.getByRole('button',{name:'Save team',exact:true}).click();await expect(page.getByRole('button',{name:'Edit team Polylan',exact:true})).toBeVisible();await page.getByRole('button',{name:'Close library',exact:true}).click();
  await page.getByPlaceholder('Your name').fill('Coach');await expect(page.getByRole('button',{name:'Tournament draft',exact:true})).toHaveCount(0);await page.getByRole('button',{name:/Create room/}).click();await selectMode(page,'open');
- let dialogs=0;page.on('dialog',async d=>{dialogs++;await d.dismiss();});
+ let dialogs=0;page.on('dialog',async d=>{dialogs++;expect(d.message()).toMatch(/Return to lobby/);await d.accept();});
  await page.getByRole('button',{name:'Import ally team',exact:true}).click();await page.getByRole('textbox',{name:'Search teams',exact:true}).fill('John');await page.getByRole('button',{name:/Polylan/}).click();
  const top=page.getByRole('group',{name:'Top role',exact:true});await expect(top).toContainText('John Top');await expect(top.locator('.pool-tile')).toHaveCount(1);
  await page.getByRole('button',{name:'Import Top ally player',exact:true}).click();await page.getByRole('button',{name:/John Top/}).click();await expect(page.getByRole('dialog',{name:'Import player'})).toHaveCount(0);
@@ -27,7 +27,7 @@ test('team autocomplete suggests dynamically and imports replace immediately wit
  await screenshot(page,'open-lobby');await page.getByRole('button',{name:'Start draft',exact:false}).click();await expect(page.getByRole('region',{name:'Screenshot import',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Open draft',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Add Top candidates',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Renekton');await page.getByRole('button',{name:'Renekton',exact:true}).click();await page.getByRole('button',{name:'Close',exact:true}).click();
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-scout-library')!).players[0].role_pools.Top)).toEqual(['122']);
- await page.getByRole('button',{name:'Return to lobby',exact:true}).click();await expect(top).toContainText('John Top');await expect(top.locator('.pool-tile')).toHaveCount(2);expect(dialogs).toBe(0);
+ await page.getByRole('button',{name:'Return to lobby',exact:true}).click();await expect(top).toContainText('John Top');await expect(top.locator('.pool-tile')).toHaveCount(2);expect(dialogs).toBe(1);
  await selectMode(page,'ranked');await expect(page.getByRole('button',{name:'Import enemy team',exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Start draft',exact:false}).click();await expect(page.getByRole('region',{name:'Screenshot import',exact:true})).toHaveCount(0);
 });
 test('team editor has five horizontal role tabs, one search, no inline creation, and protects unsaved edits on tab changes',async({page})=>{

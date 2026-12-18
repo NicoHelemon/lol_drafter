@@ -1,3 +1,4 @@
+import BoardPopover from './components/BoardPopover';
 import './scouting.css';
 import {mergeRoomStatistics,acceptRoomUpdate} from './data/shared';
 import {copyDraftState} from './domain/stateCopy';
@@ -67,7 +68,7 @@ import {
 export type Picker =
   | {kind:'candidates';team:Team;role:Role}
   | {kind:'ban';team:Team;slot:number}
-  | {kind:'bans';team:Team};
+  | {kind:'bans';team:Team;target?:{slot:number;id:string|null}};
 const ScoutingLibrary=lazy(()=>import('./components/ScoutingLibrary').then(m=>({default:m.ScoutingLibrary})));
 const ScoutImportPicker=lazy(()=>import('./components/ScoutingLibrary').then(m=>({default:m.ScoutImportPicker})));
 export default function App() {
@@ -312,6 +313,12 @@ export default function App() {
   async function chooseMode(mode:LobbyMode){if(!room||busy)return;await run(async()=>{try{setRoom(await setLobbyMode(room,mode));}catch(e){setRoom(await readRoom(room.id));throw e;}});}
   async function historyAction(action:'undo'|'redo'|'lobby'){
     if(!room||busy)return;
+    if(action==='lobby'){
+      const {picks,bans,draftStep}=room.state;
+      const hasChoices=picks.ally.length||picks.enemy.length||bans.ally.some(Boolean)||bans.enemy.some(Boolean);
+      if((hasChoices||draftStep||room.undo_count||room.redo_count)&&
+        !window.confirm('Return to lobby? The current draft and its shared history will be cleared for everyone.'))return;
+    }
     await run(async()=>{try{setRoom(await controlDraft(room,action));setPicker(null);setSwaps([]);setPickSwaps([]);}catch(e){setRoom(await readRoom(room.id));throw e;}});
   }
   async function refreshData(){
@@ -385,16 +392,34 @@ export default function App() {
       if(!pool.includes(id))void addCandidateChoice(picker.team,picker.role,id);
       return;
     }
-    const p=picker,slot=p.kind==='bans'?state.bans[p.team].indexOf(null):p.slot;
+    const p=picker;
+    const slot=p.kind==='ban'?p.slot:p.target?.slot??state.bans[p.team].indexOf(null);
     if(slot<0)return;
     if(p.kind==='ban')setPicker(null);
+    // Open starts at the clicked slot, then fills the remaining gaps.
+    else if(p.target)setPicker({kind:'bans',team:p.team});
     void change(s=>record(chooseBan(s,p.team,slot,id),`Banned ${names[id]}`));
   }
   const pickerPool=picker&&state?picker.kind==='candidates'?rolePool(state,picker.team,picker.role):picker.kind==='bans'?state.bans[picker.team].filter((id):id is string=>!!id):[]:[];
+  useEffect(()=>{
+    if(!state?.openDraft||picker?.kind!=='bans'||busy)return;
+    // Close if someone else has changed the slot since the catalogue opened.
+    if(picker.target?state.bans[picker.team][picker.target.slot]!==picker.target.id:pickerPool.length===5)
+      setPicker(null);
+  },[picker,pickerPool.length,state?.openDraft,state?.bans,busy]);
   const entryName=account?account.profile?.display_name??'':nickname;
   const needsPoolSetup=account?.profile?.onboarding_complete===false;
+  const pickerOrigin=useRef<HTMLElement|null>(null);
+  useEffect(()=>{
+    if(!picker&&pickerOrigin.current){
+      pickerOrigin.current.focus({preventScroll:true});
+      pickerOrigin.current=null;
+    }
+  },[picker]);
+  const live=room&&state?.phase==='live';
+  const me=state?.players.find(p=>p.id===uid);
   return (
-    <div className="app">
+    <div className={live?"app compact":"app"}>
       <header>
         <a className="brand" href="/">
           ◈{" "}
@@ -402,7 +427,23 @@ export default function App() {
             DRAFT<span className="gold">ROOM</span>
           </span>
         </a>
-        <span className="subtitle">LEAGUE OF LEGENDS TEAM DRAFT</span>
+        {live?<div className="session">
+          <h1 title={room.name}>{room.name}</h1>
+          {supabase&&<InvitationButton key={room.id} room={room} uid={uid} token={invite} onToken={setInvite}/>}
+          <BoardPopover className="board-roster" label={state.players.length+(state.players.length===1?' participant':' participants')}>
+            <Participants showRoles
+            players={state!.players}
+            hostId={room.host_id} uid={uid} busy={busy} onTransfer={id=>void handOver(id)} onObserve={()=>void takeRole(null)}
+            online={online}
+          />
+          </BoardPopover>
+          <span className="session-user" title={me?.name}>{me?.name}</span>
+          {host&&<b className="host-badge">HOST</b>}
+          {readOnly&&<span className="watching" title="Take a free role to participate">Observing</span>}
+          <button title="Leave this room personally; the others can continue" disabled={busy} onClick={() => void exitRoom()}>
+                Quit room
+              </button>
+        </div>:<span className="subtitle">LEAGUE OF LEGENDS TEAM DRAFT</span>}
         <div className="header-tools"><GuideLink/><span className="connection">
           <i className={supabase ? "dot" : "dot amber"} />
           {sync}
@@ -441,6 +482,7 @@ export default function App() {
         </main>
       ) : (
         <main>
+          {!live&&<>
           <div className="title-row">
             <div>
               <div className="eyebrow">
@@ -464,10 +506,6 @@ export default function App() {
                   Start draft →
                 </button>
               )}
-              {host&&state!.phase==='live'&&<button title="Clear all picks and bans, keeping roles, candidate lists and the current mode" disabled={busy} onClick={()=>void run(async()=>{
-                try{setRoom(await clearDraft(room));setPicker(null);setSwaps([]);setPickSwaps([]);}catch(e){setRoom(await readRoom(room.id));throw e;}
-              })}>Clear</button>}
-              {host&&state!.phase==='live'&&<button title="Return everyone to the lobby and clear picks, bans and draft history; keep roles, profiles and pools" disabled={busy} onClick={()=>void historyAction('lobby')}>Return to lobby</button>}
               <button title="Leave this room personally; the others can continue" disabled={busy} onClick={() => void exitRoom()}>
                 Quit room
               </button>
@@ -478,8 +516,9 @@ export default function App() {
             players={state!.players}
             hostId={room.host_id} uid={uid} busy={busy} onTransfer={id=>void handOver(id)} onObserve={()=>void takeRole(null)}
             online={online}
-          />{host&&state!.phase==='live'&&state!.openDraft&&<ScreenshotImport key={room.id} state={state!} version={room.version} busy={busy} onImport={screenshotImport}/>}</div>
+          /></div>
           {readOnly&&<p className="observer-notice" role="status">You are observing. Take an available role to participate.</p>}
+          </>}
           {state!.phase === "setup" ? (
             <SetupPage
               state={state!}
@@ -496,13 +535,25 @@ export default function App() {
               canImport={!!account||!supabase} importProfiles={(team,role)=>setScoutPicker({team,role})} removeProfile={(team,role)=>void loadScouting({team,role},null)}
             />
           ) : (
-            <DraftPage version={room.version}
+            <DraftPage onObserve={()=>void takeRole(null)}
+              tools={host&&<>
+                {state!.openDraft&&<ScreenshotImport key={room.id} state={state!} version={room.version} busy={busy} onImport={screenshotImport}/>}
+                <button title="Clear all picks and bans, keeping roles, candidate lists and the current mode" disabled={busy} onClick={()=>void run(async()=>{
+                try{setRoom(await clearDraft(room));setPicker(null);setSwaps([]);setPickSwaps([]);}catch(e){setRoom(await readRoom(room.id));throw e;}
+              })}>Clear</button>
+                <button title="Return everyone to the lobby and clear picks, bans and draft history; keep roles, profiles and pools" disabled={busy} onClick={()=>void historyAction('lobby')}>Return to lobby</button>
+              </>}
+              dataPanel={<RoomData key={room.id} room={room} host={host} busy={busy} onUpdate={()=>void refreshData()}/>}
+              version={room.version}
               state={state!}
               uid={uid}
               host={host} hostId={room.host_id} readOnly={readOnly}
               busy={busy}
               change={change}
-              setPicker={setPicker}
+              setPicker={next=>{
+                pickerOrigin.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+                setPicker(next);
+              }}
               undoCount={room.undo_count??0} redoCount={room.redo_count??0} onHistory={action=>void historyAction(action)}
               claimRole={role=>void takeRole(role)} onSavePool={account?role=>void savePersonal(role):undefined}
               onMove={championMove}
@@ -553,22 +604,28 @@ export default function App() {
       {picker && (
         <div className="modal-backdrop" onClick={() => setPicker(null)}>
           <section
-            className={picker.kind==='candidates'?'modal pool-picker':'modal'}
+            className={picker.kind==='candidates'?'modal pool-picker draft-catalogue':'modal draft-catalogue'}
+            onKeyDown={e=>{if(live&&e.key==='Escape'){e.stopPropagation();setPicker(null);}}}
             role="dialog" aria-modal="true" aria-label={picker.kind==='candidates'?'Edit candidates':'Choose champion'}
             onClick={e=>e.stopPropagation()}>
             <div className="section-heading">
-              <h2>{picker.kind==='candidates'?`${picker.team==='enemy'?'Enemy ':''}${roleName(picker.role)} candidates`:picker.kind==='bans'?`${picker.team==='ally'?'Ally':'Enemy'} bans (${pickerPool.length}/5)`:'Choose ban'}</h2>
+              <h2>{picker.kind==='candidates'?`${picker.team==='enemy'?'Enemy ':''}${roleName(picker.role)} candidates`:picker.kind==='bans'?picker.target?.id?`Replace ${names[picker.target.id]} ban`:`${picker.team==='ally'?'Ally':'Enemy'} bans (${pickerPool.length}/5)`:'Choose ban'}</h2>
               <button aria-label="Close" onClick={()=>setPicker(null)}>×</button>
             </div>
             {picker.kind!=='ban'&&<div className="pool-tiles">{pickerPool.map(id=><div className="pool-tile" key={id}>
               <Portrait id={id}/><button className="remove-champion" aria-label={`Remove ${names[id]} from ${picker.kind==='bans'?'bans':'pool'}`} disabled={busy}
-                onClick={()=>picker.kind==='candidates'?void updateCandidates(picker.team,picker.role,pickerPool.filter(c=>c!==id)):void change(s=>chooseBan(s,picker.team,s.bans[picker.team].indexOf(id),null))}>×</button>
+                onClick={()=>{
+                  if(picker.kind==='candidates')return void updateCandidates(picker.team,picker.role,pickerPool.filter(c=>c!==id));
+                  if(picker.target)setPicker({kind:'bans',team:picker.team});
+                  void change(s=>chooseBan(s,picker.team,s.bans[picker.team].indexOf(id),null));
+                }}>×</button>
             </div>)}</div>}
             <Search catalogue={state?.roleCatalogue} initialRole={picker.kind==='candidates'?picker.role:undefined}
               pinned={picker.kind==='candidates'?state?.picks[picker.team].filter(p=>p.role===picker.role).map(p=>p.championId):[]}
               selected={pickerPool}
-              blocked={picker.kind==='candidates'?new Set(pickerPool):state?.draftMode==='ranked'?new Set([...state.picks.ally,...state.picks.enemy].map(p=>p.championId).concat(state.bans[picker.team].filter((id):id is string=>!!id))):used}
-              disabled={busy||picker.kind==='bans'&&pickerPool.length===5}
+              blocked={picker.kind==='candidates'?new Set(pickerPool):state?.draftMode==='ranked'&&!state.openDraft?new Set([...state.picks.ally,...state.picks.enemy].map(p=>p.championId).concat(state.bans[picker.team].filter((id):id is string=>!!id))):used}
+              resetQueryAfterChoice={!!state?.openDraft&&picker.kind==='bans'}
+              disabled={busy||picker.kind==='bans'&&!picker.target&&pickerPool.length===5}
               onChoose={choose}
             />
           </section>

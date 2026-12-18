@@ -26,3 +26,13 @@ it('pins the selected champion first and sorts remaining consolidated scores, in
  s.dataset.pairs=[['58',-2,625],['164',2,625],['266',0,625],['41',10,10]].map(([id,delta2,games])=>({relation:'vs',candidateChampionId:String(id),candidateRole:'Top',otherChampionId:'122',otherRole:'Top',delta2:Number(delta2),games:Number(games)}));
  const list=candidates(['58','266','164','103','41'],'Top','ally',s);expect(list.map(c=>c.id)).toEqual(['58','164','41','103','266']);expect(list[1].blocked).toBe(true);expect(list[0].selected).toBe(true);expect(list[3]).toMatchObject({value:0,known:0});expect(list[4]).toMatchObject({value:0,known:1});
 });
+
+it('uses a neutral zero on the board for either sign below display precision',async()=>{
+ const {scoreTone,scoreLabel}=await import('../src/components/roomScore');
+ for(const value of [-.004,0,.004]){
+  expect(scoreLabel(value)).toBe('+0.00');
+  expect(scoreTone(value)).toBe('neutral');
+ }
+ expect(scoreTone(-.006)).toBe('negative');
+ expect(scoreTone(null)).toBe('muted');
+});

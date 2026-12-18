@@ -26,8 +26,9 @@ export function Search({
   blocked = new Set(),
   onChoose,
   disabled = false,
-  catalogue,pinned=[],initialRole,
+  catalogue,pinned=[],initialRole,resetQueryAfterChoice=false,
 }: {
+  resetQueryAfterChoice?:boolean;
   selected?: string[];
   disabled?: boolean;
   blocked?: Set<string>;
@@ -74,7 +75,7 @@ export function Search({
               className={
                 selected.includes(c.id) ? "champion selected" : "champion"
               }
-              onClick={() => onChoose(c.id)}
+              onClick={() => {onChoose(c.id);if(resetQueryAfterChoice)setQ("");}}
             >
               <Portrait id={c.id} />
               <span>{c.name}</span>

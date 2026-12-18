@@ -1,3 +1,4 @@
+import {useBoardPopover} from './BoardPopover';
 import {detailsLabel, suggestedMove, type CanMove} from '../domain/swapActions';
 import {SwapContext} from './SwapIndicator';
 import { useContext, useLayoutEffect, useRef, type ReactNode, useEffect, useMemo, useState } from 'react';
@@ -88,6 +89,8 @@ export default function SuggestedSwaps({state,base,children,version,canMove,onMo
   const {results,identity,status,failed,retry} = useSwaps(state,base);
   const label = results && detailsLabel(results.ally.all,results.enemy.all);
   const open = !!label && opened === identity;
+  const trigger=useRef<HTMLButtonElement>(null);
+  useBoardPopover(open,()=>{highlight(null);setOpened(undefined);},trigger,panel);
   const current = results?.[team];
   const full = expanded === identity;
   const rows = full ? current?.all : current?.frontier;
@@ -124,7 +127,7 @@ export default function SuggestedSwaps({state,base,children,version,canMove,onMo
   return <SwapContext.Provider value={{best,version,action,preview:preview && teams.some(t=>results?.[t].all.includes(preview)) ? preview : null,highlight,reveal}}>
   {failed && <div className="swap-retry" role="status">Could not load swap statistics. <button className="small-button" onClick={retry}>Retry</button></div>}
   {label && <div className={`swap-panel side-${state.side}`}>
-    <button type="button" className="swap-toggle small-button" aria-expanded={open}
+    <button type="button" ref={trigger} className="swap-toggle small-button" aria-expanded={open}
       aria-controls="suggested-swaps" onClick={toggle}>{label}</button>
     <div className="swap-content" id="suggested-swaps" ref={panel} hidden={!open}>
       <div className="swap-options" role="group" aria-label="Swap perspective">

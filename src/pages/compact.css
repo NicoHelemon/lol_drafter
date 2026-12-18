@@ -1,0 +1,329 @@
+.app.compact {
+ --gold:#f2ce87; --text:#edf2f9; --muted:#a2b4ca; --line:#28384d; --panel:#0d1522;
+ --pad:clamp(10px,2vw,44px); --gap:clamp(5px,1vh,12px);
+ --tile:clamp(34px,min(4.25vw,6.2vh),66px); --lock:calc(var(--tile)*1.18);
+ --spacing:clamp(4px,.38vw,8px); --counter:38px;
+ --header:clamp(44px,6.8vh,55px); --turn:clamp(40px,6.3vh,49px);
+ --summary:clamp(64px,10vh,110px); --foot:40px;
+ max-width:none;min-height:100dvh;background:#090f19;color:var(--text);
+ font:14px/1.35 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;
+}
+.compact main {padding:0}
+.compact .integrated-board {background:none;border:0;overflow:visible;position:relative}
+.compact header,.compact .session,.compact .turn-bar,.compact .header-tools {
+ display:flex;align-items:center;gap:clamp(6px,.8vw,16px);
+}
+.compact header {min-height:var(--header);height:auto;padding:5px var(--pad);background:var(--panel)}
+.compact .brand {font-size:clamp(14px,1.25vw,20px);gap:7px}
+.compact .session {min-width:0;flex:1}
+.compact .session h1,.compact .session-user {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.compact .session h1 {font-size:14px;color:var(--muted);font-weight:400;letter-spacing:0;margin-right:auto}
+.compact .session h1:before {content:"/";padding-right:12px}
+.compact .session-user {max-width:12vw}
+.compact .watching {color:var(--gold)}
+.compact :is(.session,.turn-bar,.candidate-settings,.board-pop) button {
+ font-size:13px;white-space:nowrap;padding:6px 10px;background:#182436;border:1px solid #344459;border-radius:6px;
+}
+.compact button:enabled:hover {border-color:var(--gold);color:var(--gold)}
+.compact .turn-bar {min-height:var(--turn);padding:4px var(--pad);border-bottom:1px solid #294762;background:linear-gradient(95deg,#152d47,#101927 62%)}
+.compact .turn-bar:has(.draft-progress.red) {background:linear-gradient(95deg,#41232f,#101927)}
+.compact .draft-progress {padding:0;background:none;border:0;flex:1;gap:15px;align-items:center;flex-direction:row}
+.compact .mode {font-size:11px;letter-spacing:1.35px;font-weight:650;text-transform:uppercase;color:var(--muted)}
+.compact .mode small {font-size:inherit;letter-spacing:0}
+.compact .draft-progress h3 {font-size:clamp(14px,1.23vw,18px);margin-right:auto}
+.compact .draft-progress .actions {gap:6px}
+.compact .screenshot-panel {display:block;padding:0;width:auto;background:none;border:0;align-self:center}
+.compact .screenshot-panel .board-flyout:not([hidden]) {display:grid;gap:12px}
+.compact .board-flyout,.compact .swap-content {
+ position:fixed;z-index:8;width:min(540px,100vw - 16px);overflow:auto;overscroll-behavior:contain;
+ background:#111c2b;color:var(--text);border:1px solid #3c506b;box-shadow:0 12px 26px #02081288;
+ padding:16px;border-radius:9px;font-size:13px;text-align:left;white-space:normal;
+}
+.compact .board-flyout[hidden],.compact .swap-content[hidden] {display:none}
+.compact .board-flyout .participants {width:100%;flex-wrap:wrap;padding:0;border:0}
+.compact .board-flyout .statistics-note,.compact .board-flyout .history {margin:0;padding:0}
+.compact .draft-move-hint,.compact .observe-drop {position:fixed;top:5px;left:50%;transform:translateX(-50%);background:#17283b;z-index:6}
+.compact .draft-move-hint {pointer-events:none}
+.compact .observe-drop {top:var(--header);border:1px dashed var(--gold);color:var(--gold)}
+.compact .draft-bans {
+ height:var(--summary);display:grid;grid-template-columns:1fr 24% 1fr;align-items:center;gap:1vw;
+ border:0;padding:0 var(--pad);
+}
+.compact .team-bans {padding:0;border:0;display:flex;gap:10px;align-items:center;flex-direction:row;min-width:0}
+.compact .team-bans.enemy {flex-direction:row-reverse;text-align:right;grid-column:3}
+.compact .team-summary {flex:1;gap:0}
+.compact .team-summary>div {display:block}
+.compact .team-summary b,.compact .team-bans>b {font-size:11px;letter-spacing:.4px;color:var(--turn-color)}
+.compact .team-summary strong {display:block;font-size:clamp(19px,1.7vw,28px);line-height:1.15}
+.compact .team-bans>b {color:var(--muted);font-weight:400;text-transform:uppercase}
+.compact .team-bans .bans {flex:none;width:calc(5 * clamp(24px,2.6vw,43px) + 16px);gap:4px;max-width:none}
+.compact .team-bans .bans>div>button:first-child {border-radius:4px;overflow:hidden;font-size:17px}
+.compact .bans img {filter:saturate(.58);width:100%;height:100%}
+.compact .bans button:has(img):after {content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 47%,#e58988 49%,#e58988 51%,transparent 53%)}
+.compact .draft-evaluation {grid-area:1/2;padding:0}
+.compact .advantage-track {height:6px}
+.compact .advantage-label {font-size:clamp(13px,1.17vw,18px);color:var(--advantage-color);gap:4px}
+.compact .advantage-note {display:none}
+.compact .swap-panel,.compact .swap-retry {position:absolute;top:calc(var(--turn) + var(--summary));left:50%;transform:translateX(-50%);margin:0;z-index:3}
+.compact .swap-panel {transform:none;z-index:auto;left:0;right:0;text-align:center;pointer-events:none}
+.compact .swap-panel>* {pointer-events:auto}
+.compact .swap-toggle {padding:4px 10px;font-size:12px}
+.compact .swap-content {width:min(650px,100vw - 16px)}
+.compact .board-row {display:grid;grid-template-columns:minmax(0,1fr) clamp(46px,5vw,68px) minmax(0,1fr)}
+@media(min-width:760px){
+ .compact :is(.swap-panel,.swap-retry) ~ .compact-rows {padding-top:calc(28px + var(--gap))}
+}
+.compact .compact-rows {
+ display:grid;grid-template-rows:repeat(5,minmax(calc(var(--tile) + 29px),1fr));gap:var(--gap);
+ min-height:calc(100dvh - var(--header) - var(--turn) - var(--summary) - var(--foot));
+ padding:var(--gap) var(--pad) 0;
+}
+.compact .integrated-board .board-row {padding:0;gap:0;min-height:0;border:0}
+.compact .board-row .draft-role-handle {grid-area:1/2;opacity:1;border:0;background:none;color:#aec0d7;gap:4px;padding:0;font-size:11px}
+.compact .board-row .draft-role-handle:enabled:hover {background:#152336;color:var(--gold)}
+.compact .draft-cell {
+ position:relative;flex-direction:row;--space:clamp(6px,.60vw,13px);display:flex;align-items:center;gap:var(--space);min-height:0;
+ padding:0 clamp(6px,.9vw,18px);border:1px solid var(--line)!important;border-radius:8px;
+ background:linear-gradient(100deg,#152336,#101a29);box-shadow:none;
+}
+.compact .side-blue .draft-cell.enemy,.compact .side-red .draft-cell.ally {background:linear-gradient(100deg,#211e2b,#151a27)}
+.compact .draft-cell:hover {border-color:#61748e!important}
+.compact .draft-cell.current-pick,.compact .current-bans {transform:none;z-index:auto;border-color:var(--turn-color)!important;box-shadow:inset 3px 0 var(--turn-color);animation:none}
+.compact .current-bans {border:0;box-shadow:none}
+.compact .current-bans .bans button:first-child:enabled {border-color:var(--turn-color);color:var(--turn-color)}
+.compact .draft-cell.role-drop-target,.compact .draft-role-handle.role-drop-target {outline:1px dashed var(--gold)}
+.compact .role-drop-over {outline:2px solid var(--gold)!important}
+.compact .primary-pick {position:relative;flex:none}
+.compact .empty-pick,.compact .primary-pick .tile-selected {width:var(--lock);height:var(--lock);border-radius:7px}
+.compact .empty-pick {background:#0c1725bd;border:1px dashed #58718d;display:grid;place-items:center}
+.compact .empty-pick img {width:52%;height:auto;opacity:.68}
+.compact .primary-pick .champion-choice {border:2px solid var(--gold)}
+.compact .primary-pick .tile-score {left:calc(100% + var(--space));width:max-content;bottom:0;font-size:clamp(12px,1vw,15px);text-align:left}
+.compact .primary-pick .remove-pick {position:absolute;right:-4px;top:-5px;width:19px;height:19px;line-height:16px;font-size:16px;padding:0;background:#111c2b;border-radius:50%;color:var(--text)}
+.compact .picked-mark {display:none}
+.compact .primary-pick .best-fit-mark {top:auto;bottom:0}
+.compact .board-seat {width:clamp(75px,6.9vw,135px);min-width:0;flex:none}
+.compact .seat-player {display:flex;align-items:center;gap:4px;font-size:clamp(11px,.91vw,14px);color:var(--muted)}
+.compact .seat-player span,.compact .identity-pick,.compact .pool-grid b {display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.compact .seat-player b,.compact .current-pick .primary-pick:has(.empty-pick)+.board-seat .identity-pick {color:var(--gold)}
+.compact .seat-player button {padding:0 3px;font-size:12px}
+.compact .identity-pick {font-size:clamp(13px,1.1vw,18px);color:var(--text);margin:1px 0}
+.compact .primary-pick:has(.tile-selected)+.board-seat {padding-bottom:clamp(17px,1.35vw,22px)}
+.compact .pick-pending-label {position:absolute;bottom:1px;left:10px;font-size:10px}
+.compact .draft-options {display:flex;flex:1;min-width:0;justify-content:flex-end;align-items:center;gap:var(--spacing);flex-wrap:nowrap;position:relative}
+.compact .pool-measure {position:absolute;width:var(--tile);height:var(--counter);visibility:hidden;pointer-events:none}
+.compact .pool-option {position:relative;flex:none}
+.compact .pool-option[data-divider]:before {content:"";position:absolute;right:calc(100% + var(--spacing)/2);width:1px;background:#59708e;top:0;bottom:0}
+.compact .draft-cell .draft-champion-tile:not(.tile-selected) {width:var(--tile);height:auto;animation:none}
+.compact .draft-champion-tile:not(.tile-selected) .champion-choice {width:100%;height:var(--tile);border-radius:6px;position:relative;overflow:visible}
+.compact .draft-champion-tile .champion-choice:hover {box-shadow:0 0 0 1px var(--gold)}
+.compact .draft-cell .draft-champion-tile .tile-score {background:none;padding:0;line-height:1.2;font-weight:650;text-shadow:none}
+.compact .draft-cell .draft-champion-tile:not(.tile-selected) .tile-score {display:block;position:static;margin-top:3px;font-size:clamp(11px,.9vw,14px);text-align:center}
+.compact .positive {color:#6ddaba}
+.compact .negative {color:#ff9096}
+.compact .automatic-mark,.compact .best-fit-mark {background:#101a29;color:var(--gold);border-radius:50%;font-size:12px;line-height:16px;width:16px;top:-5px;left:auto;right:-4px}
+.compact .automatic-mark {color:#abd4fa}
+.compact .draft-cell .board-add,.compact .pool-more {width:clamp(27px,2.2vw,36px);height:34px;flex:none;padding:0;font-size:20px;background:#101b2b;color:var(--muted);border:1px solid #344459}
+.compact .pool-more {width:var(--counter);font-size:13px;color:var(--gold);font-weight:bold;background:#252834}
+.compact .pool-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:14px 6px;text-align:center}
+.compact .pool-grid strong {grid-column:1/-1;text-align:left}
+.compact .pool-grid>div {min-width:0}
+.compact .pool-grid .draft-champion-tile {margin:0 auto 3px}
+.compact .pool-grid small {color:var(--muted)}
+.compact .candidate-settings {padding:4px var(--pad);min-height:var(--foot);gap:5px 14px;border:none;justify-content:start}
+.compact .room-data {margin:0 0 0 auto;gap:6px;font-size:11px}
+.compact .candidate-settings .board-pop {margin-left:auto}
+.compact .candidate-settings .board-pop>button {background:none;border:0;color:var(--muted);font-size:12px}
+.compact .candidate-settings .suggestion-legend {display:flex;gap:12px}
+body:has(.app.compact) .contribution-tooltip {background:#111c2b;border-color:#3c506b;font-family:"Segoe UI",Arial,sans-serif}
+.compact .modal {background:#111c2b;border-color:#3c506b}
+@media(max-width:1150px){
+ .app.compact {--pad:10px;--counter:34px}
+ .compact .team-bans>b,.compact .draft-progress kbd {display:none}
+ .compact .team-summary small {line-height:1.1}
+ .compact .turn-bar,.compact .session,.compact .draft-progress,.compact header,.compact .header-tools {gap:5px}
+ .compact :is(.session,.turn-bar,.candidate-settings,.board-pop) button {font-size:12px;padding:5px 7px}
+ .compact .brand {font-size:13px;letter-spacing:1.5px}
+ .compact .board-seat {width:72px}
+ .compact .draft-cell {padding:0 7px;--space:6px}
+ .compact .advantage-label {margin-bottom:5px}
+}
+@media(max-width:960px){
+ .compact .team-summary small {font-size:9px}
+ .compact .session h1:before {display:none}
+ .compact .draft-progress .mode {font-size:10px;letter-spacing:0}
+ .compact .room-data {font-size:10px}
+ .compact .candidate-settings {gap:3px 8px}
+ .compact .candidate-settings .suggestion-legend {gap:6px}
+ .compact .team-bans {gap:4px}
+ .compact .team-summary b {font-size:10px}
+ .compact .board-seat {width:65px}
+}
+@media(max-width:759px){
+ .app.compact {--pad:7px;--turn:auto;--summary:auto;--tile:38px;--lock:46px}
+ .compact header,.compact .session,.compact .turn-bar,.compact .candidate-settings {flex-wrap:wrap}
+ .compact .session {order:3;flex-basis:100%}
+ .compact .session-user {max-width:20vw}
+ .compact .draft-progress {flex-basis:100%;flex-wrap:wrap}
+ .compact .draft-bans {padding-block:10px;grid-template-columns:1fr 1fr;gap:6px}
+ .compact .team-bans.enemy {grid-column:2}
+ .compact .team-bans,.compact .team-bans.enemy {flex-direction:column;align-items:stretch}
+ .compact .team-summary>div {display:flex}
+ .compact .team-bans .bans {width:100%;max-width:200px}
+ .compact .enemy .bans {align-self:end}
+ .compact .draft-evaluation {grid-area:2/1/3/3}
+ .compact .swap-panel,.compact .swap-retry {position:static;transform:none}
+ .compact .compact-rows {min-height:auto;grid-template-rows:repeat(5,auto)}
+ .compact .integrated-board .board-row {grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr)}
+ .compact .board-row .draft-role-handle {font-size:10px}
+ .compact .draft-cell {display:grid;grid-template-columns:var(--lock) minmax(0,1fr) 28px;padding:9px 6px;gap:8px 5px}
+ .compact .board-seat {width:100%}
+ .compact .draft-options {grid-column:1/-1;justify-content:start}
+ .compact .draft-cell .board-add {grid-area:1/3}
+ .compact .draft-cell .pick-pending-label {bottom:-4px}
+ .compact .observe-drop {top:45px}
+}
+@media(max-width:470px){
+ .compact .draft-cell {grid-template-columns:var(--lock) minmax(0,1fr);padding:10px 5px}
+ .compact .draft-options {grid-row:2;grid-column:1/3;margin-right:30px}
+ .compact .draft-cell .board-add {grid-area:2/2;justify-self:end}
+ .compact .session h1 {flex-basis:100%}
+ .compact .team-summary small {font-size:9px}
+ .compact .seat-player {gap:1px}
+}
+.compact .seat-player .identity-name {flex:0 1 auto}
+.compact .team-bans .bans button:disabled:has(img) {opacity:1}
+.compact .draft-cell .draft-champion-tile {animation:none;box-shadow:none}
+.compact .board-seat {height:var(--lock);display:flex;flex-direction:column;justify-content:center}
+.compact .seat-player,.compact .identity-pick {flex:none}
+.compact .seat-player {min-width:0}
+@media(max-width:960px){
+ .compact .seat-player {font-size:10px}
+ .compact .identity-pick {font-size:12px}
+ .compact .primary-pick:has(.tile-selected)+.board-seat {padding-bottom:14px}
+ .compact .primary-pick .tile-score {font-size:11px}
+}
+.compact .participants .participant-role {color:var(--muted)}
+.compact .draft-cell .champion-choice:focus-visible {outline-offset:1px}
+.compact .team-bans.current-bans .bans button:first-child:enabled {box-shadow:inset 0 0 0 1px var(--turn-color)}
+.compact .draft-role-handle[draggable=true] {cursor:grab}
+/* A resize can paint once before ResizeObserver reconciles the visible list. */
+.compact .draft-options {overflow:clip;overflow-clip-margin:6px}
+
+.compact .draft-champion-tile:focus-visible {outline:2px solid var(--gold)}
+.compact .board-seat .save-personal {margin:0;line-height:14px}
+.compact .draft-cell .pool-more:focus-visible {outline-offset:1px}
+.compact .board-flyout .participants {margin:0}
+.compact .team-bans .bans button:focus-visible {outline-offset:1px}
+.compact .session .connection {max-width:12vw}
+.compact .header-tools .connection {max-width:13vw;overflow-wrap:anywhere}
+.compact .draft-cell .tile-unavailable .champion-choice {opacity:.42}
+.compact .draft-cell .tile-unavailable .champion-choice:after {
+ content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 48%,#fff 49%,#fff 51%,transparent 52%);
+}
+
+/* The catalogue is also used in the lobby. Scope this layout to live play. */
+.compact .draft-catalogue {
+ --art:clamp(48px,min(4vw,7.2vh),72px);
+ width:min(94vw,1360px);height:min(92dvh,1000px);max-height:96dvh;
+ padding:clamp(12px,1.4vw,24px);gap:10px;
+ display:grid;grid-template-columns:minmax(0,1fr) auto;
+ grid-template-rows:auto auto auto auto minmax(0,1fr) auto;
+ border-radius:10px;background:var(--panel);
+}
+.compact .draft-catalogue>* {grid-column:1/-1;min-width:0}
+.compact .draft-catalogue .section-heading {padding:0;border:0}
+.compact .draft-catalogue .section-heading h2 {font-size:18px}
+.compact .draft-catalogue .pool-tiles {grid-row:2;align-content:start;margin:0;gap:9px;max-height:clamp(52px,13dvh,120px);padding:5px}
+.compact .draft-catalogue .pool-tiles:empty {display:none}
+.compact .draft-catalogue .pool-tile,.compact .draft-catalogue .pool-tile .portrait {width:40px;height:40px;border-radius:5px}
+.compact .draft-catalogue .pool-tile .portrait {border:1px solid var(--gold)}
+.compact .draft-catalogue input {grid-column:1;grid-row:3;width:100%;background:#090f19;border-color:#344459}
+.compact .draft-catalogue .champion-filters {grid-column:2;grid-row:3;justify-self:end}
+.compact .draft-catalogue .champion-filters button {border-radius:6px}
+.compact .draft-catalogue .picker-filter-note {grid-row:4;font-size:12px}
+.compact .draft-catalogue .champion-grid {
+ grid-row:5;grid-template-columns:repeat(auto-fill,minmax(calc(var(--art) + 36px),1fr));
+ gap:6px;align-content:start;min-height:0;overscroll-behavior:contain;
+ scrollbar-color:#3c506b var(--panel);padding:4px;
+}
+.compact .draft-catalogue .champion {
+ background:#121f30;border:1px solid #25364b;border-radius:7px;gap:4px;
+ padding:8px 3px;min-width:0;font-size:12px;font-weight:600;
+}
+.compact .draft-catalogue .champion .portrait {width:var(--art);height:var(--art);border-radius:6px}
+.compact .draft-catalogue .champion span {overflow:hidden;max-width:100%;white-space:nowrap;text-overflow:ellipsis}
+.compact .draft-catalogue .champion small {font-size:11px;line-height:1.1}
+.compact .draft-catalogue .champion:enabled:hover {background:#1a2a40;border-color:var(--gold)}
+.compact .draft-catalogue .champion.selected {border-color:#bda16c;background:#292620;opacity:1;color:var(--gold)}
+.compact .draft-catalogue .champion.selected b {background:#141b26;border-radius:50%;width:19px;line-height:19px}
+.compact .draft-catalogue .champion:disabled:not(.selected) {filter:grayscale(1);opacity:.5}
+.compact .draft-catalogue .picker-provenance {grid-row:6;font-size:11px}
+@media(max-width:720px){
+ .compact .draft-catalogue {--art:44px;width:100%;height:96dvh;gap:6px;padding:10px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto}
+ .compact .draft-catalogue .champion-filters {grid-column:1;grid-row:4;justify-self:center}
+ .compact .draft-catalogue .picker-filter-note {grid-row:5;font-size:11px}
+ .compact .draft-catalogue .champion-grid {grid-row:6;grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
+ .compact .draft-catalogue .picker-provenance {grid-row:7}
+ .compact .draft-catalogue .champion-filters button {width:30px;padding:3px}
+ .compact .draft-catalogue .champion small {font-size:10px}
+}
+
+/* Portalled score card mirrors the board's fixed ally / role / enemy axis. */
+body:has(.app.compact) .contribution-tooltip {
+ --gold:#f2ce87;--muted:#a2b4ca;--text:#edf2f9;--line:#304158;
+ --ally:#80c3ff;--enemy:#ff989a;
+ width:clamp(334px,25vw,390px);font:12px/1.3 "Segoe UI",Arial,sans-serif;
+ font-variant-numeric:tabular-nums;padding:12px 14px;background:#0d1624;
+ box-shadow:0 6px 20px #03081166;
+}
+body:has(.app.compact) .contribution-tooltip.side-red {--ally:#ff989a;--enemy:#80c3ff}
+.contribution-tooltip .contribution-heading {margin-bottom:8px;font-size:15px}
+.contribution-tooltip .individual-score {gap:0}
+.contribution-tooltip .individual-score b {font-size:18px}
+.contribution-tooltip .positive {color:#6ddaba}
+.contribution-tooltip .negative {color:#ff9096}
+.contribution-tooltip .neutral {color:#d5e1ed}
+.contribution-tooltip .contribution-columns {font-size:10px;letter-spacing:.5px}
+.contribution-columns span:first-child {color:var(--ally)}
+.contribution-columns span:last-child {color:var(--enemy)}
+.contribution-tooltip .contribution-row {
+ grid-template-columns:1fr 24px 1fr;align-items:center;gap:6px;border:0;padding:2px 0;
+}
+.contribution-row>.role-image {width:20px;height:20px;justify-self:center}
+.contribution-row .contribution-cell {
+ padding:3px 7px 3px 3px;background:#172638;border-radius:5px;flex-direction:row;
+}
+.contribution-row .contribution-cell:last-child {flex-direction:row-reverse;padding:3px 3px 3px 7px}
+.contribution-row .contribution-cell b {margin:0 0 0 auto;font-size:13px}
+.contribution-row .contribution-cell:last-child b {margin:0 auto 0 0}
+.contribution-row .contribution-cell:has(.contribution-empty) {background:#111d2c;color:#8c9cb1}
+.contribution-row .contribution-empty {background:none;border:0}
+.contribution-row .contribution-cell .portrait,.contribution-row .contribution-empty {width:26px;height:26px}
+.contribution-tooltip .team-impact {margin-top:7px;gap:4px}
+.contribution-tooltip .team-impact>div {font-size:12px}
+.contribution-tooltip .team-comparison {padding:5px 7px;border-radius:5px;background:#172638}
+.contribution-tooltip .contribution-footer,.contribution-tooltip .contribution-footer span,.contribution-tooltip .team-impact small {font-size:10px}
+@media(max-height:720px){
+ .contribution-row .contribution-cell .portrait,.contribution-row .contribution-empty {height:22px;width:22px}
+ .contribution-tooltip .contribution-row {padding:1px 0}
+}
+
+/* Secondary controls and session feedback */
+.compact .board-flyout,.compact .swap-content,.compact .swap-confirm,.compact .swap-prompt .modal {
+ background:#0e1826;border:1px solid #354860;border-radius:8px;color:var(--text);
+ box-shadow:0 10px 24px #02081566;font-variant-numeric:tabular-nums;
+}
+.compact .history p {padding:8px 0;margin:0;border-bottom:1px solid var(--line);color:#d2ddeb}
+.compact .history strong,.compact .pool-grid strong,.compact .screenshot-panel-heading strong {font-size:15px;color:var(--gold)}
+.compact .board-flyout .participants {gap:12px;background:none}
+.compact .board-flyout .participant-chip {background:#162436;border-color:var(--line);gap:6px}
+.compact .board-flyout .observer-area,.compact .board-flyout .screenshot-drop-area {background:#111e30;border-color:#415772;border-radius:7px}
+.compact .pool-grid {grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
+.compact .pool-grid>div {padding:9px 3px 5px;border-radius:6px;background:#152235}
+.compact .pool-grid b {font-size:12px}
+.compact .pool-grid small {font-size:11px}
+.compact .swap-row {padding:10px 5px}
+.compact .swap-row:hover {background:#152235}
+.compact .swap-confirm,.compact .swap-prompt .modal {padding:18px}
+.compact .error {top:12px;bottom:auto;z-index:65;border-color:#ab5864;background:#40202c;color:#ffdee1;padding:10px 14px;max-width:min(540px,94vw);width:max-content}
