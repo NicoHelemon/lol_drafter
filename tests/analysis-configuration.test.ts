@@ -30,7 +30,7 @@ it('distinguishes a singleton composition, multiple candidates, explicit selecti
  expect(configurationSpace(input,f.catalogue,ids)).toMatchObject({kind:'unique',exactCount:1,picks:ROLES.map((role,i)=>({role,championId:selected[i]}))});
  team=editAnalysisPool(team,'Top',['58','43']);input=searchInput(team,[],undefined,7);expect(configurationSpace(input,f.catalogue,ids).kind).toBe('multiple');
  team.seats.Top.fixed='58';expect(configurationSpace(searchInput(team,[],undefined,7),f.catalogue,ids).kind).toBe('unique');
- team=editAnalysisPool(team,'Mid',[]);expect(configurationSpace(searchInput(team,[],undefined,7),f.catalogue,ids).kind).toBe('incomplete');
+ team=editAnalysisPool(team,'Mid',[]);expect(configurationSpace(searchInput(team,[],undefined,7),f.catalogue,ids).kind).toBe('incompatible'); // only one eligible Mid for both sides
 });
 it('uses global champion uniqueness and enemy pools to recognize unique and impossible allied compositions',()=>{
  const f=analysisFixture(),ids=new Set(champions.map(c=>c.id));const input=searchInput(base(),[],{Top:{kind:'pool',champions:['58','122']},Jungle:{kind:'fixed',championId:'122'},Mid:{kind:'fixed',championId:'84'},ADC:{kind:'fixed',championId:'51'},Support:{kind:'fixed',championId:'267'}},8);

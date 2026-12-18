@@ -1,12 +1,12 @@
 import {weightedQuantiles} from './weighted';
-import {ROLES,type Pick,type Role} from '../domain/types';
-import {AnalysisCorpus,hasLegalTeam,NoLegalTeamsError,prepareAnalysis,prepareEnemyPopulation,type AnalysisInput,type Coverage,type PreparedAnalysis} from './model';
+import {ROLES,type Pick,type Role,type RoleCatalogue} from '../domain/types';
+import {ANALYSIS_MIN_GAMES,AnalysisCorpus,hasLegalTeam,NoLegalTeamsError,prepareAnalysis,prepareEnemyPopulation,type AnalysisInput,type Coverage,type PreparedAnalysis} from './model';
 import {combinationBound,ExactAnalysis,EXACT_MAX_COMBINATIONS} from './exact';
 import {Simulation,type SimulationResult} from './simulation';
 import {seatPool,type AnalysisTeam} from './teams';
 
 export type Diversity='overall'|'balanced'|'high';
-export interface SearchInput {pools:Record<Role,string[]>;locks:Partial<Record<Role,string>>;bans:string[];enemy:AnalysisInput['enemy'];seed:number}
+export interface SearchInput {emptyProfiles?:Role[];pools:Record<Role,string[]>;locks:Partial<Record<Role,string>>;bans:string[];enemy:AnalysisInput['enemy'];seed:number}
 export interface SearchMetrics {mean:number;standardDeviation:number;q10:number;median:number;q90:number;worst10Average:number;favorable:number;N:number;method:'exact'|'monte-carlo';standardError:number;coverage:SimulationResult['coverage'];contributions:SimulationResult['contributions']}
 export interface CompositionRecommendation extends SearchMetrics {picks:Pick[];id:string}
 export interface SearchResult {recommendations:CompositionRecommendation[];explored:number;feasible:number;finalists:number;exact:boolean;seed:number;stages:{phase:string;candidates:number;scenarios:number;ms:number}[];conditionalFallbacks:number;initialScenarios:number;warnings:string[]}
@@ -18,11 +18,15 @@ const SCALE=2/45;
 const defaults:SearchHooks={check:()=>{},yield:()=>new Promise(resolve=>setTimeout(resolve,0)),progress:()=>{}};
 const numeric=(a:string,b:string)=>Number(a)-Number(b);
 export function searchInput(team:AnalysisTeam,bans:string[],enemy:AnalysisInput['enemy'],seed:number):SearchInput {
- return {pools:Object.fromEntries(ROLES.map(r=>[r,[...seatPool(team.seats[r],r)]])) as SearchInput['pools'],locks:Object.fromEntries(ROLES.flatMap(r=>team.seats[r].fixed!==undefined?[[r,team.seats[r].fixed]]:[])),bans:[...bans],enemy,seed};
+ const emptyProfiles=ROLES.filter(r=>team.seats[r].player&&!team.seats[r].fixed&&!seatPool(team.seats[r],r).length);
+ return {emptyProfiles,pools:Object.fromEntries(ROLES.map(r=>[r,[...seatPool(team.seats[r],r)]])) as SearchInput['pools'],locks:Object.fromEntries(ROLES.flatMap(r=>team.seats[r].fixed!==undefined?[[r,team.seats[r].fixed]]:[])),bans:[...bans],enemy,seed};
 }
-/** Selections, profile identities and unused secondary pools are not search constraints. */
+// Decide anonymity before exclusions. An exhausted custom pool must stay empty.
+export function anonymousAlly(input:SearchInput,role:Role){
+ return !input.locks[role] && !input.pools[role].length && !input.emptyProfiles?.includes(role);
+}
 export function searchKey(snapshot:string|undefined,input:SearchInput){
- return JSON.stringify([snapshot,input.seed,[...input.bans].sort(numeric),ROLES.map(r=>input.locks[r]!==undefined?['fixed',input.locks[r]]:['pool',[...new Set(input.pools[r])].sort(numeric)]),ROLES.map(r=>{const p=input.enemy?.[r];return !p||p.kind==='general'?['general']:p.kind==='fixed'?['fixed',p.championId]:['pool',[...new Set(p.champions)].sort(numeric)];})]);
+ return JSON.stringify([snapshot,input.seed,[...input.bans].sort(numeric),ROLES.map(r=>input.locks[r]!==undefined?['fixed',input.locks[r]]:anonymousAlly(input,r)?['general']:['pool',[...new Set(input.pools[r])].sort(numeric)]),ROLES.map(r=>{const p=input.enemy?.[r];return !p||p.kind==='general'?['general']:p.kind==='fixed'?['fixed',p.championId]:['pool',[...new Set(p.champions)].sort(numeric)];})]);
 }
 export function searchPools(input:SearchInput){
  const fixed=ROLES.flatMap(r=>input.enemy?.[r]?.kind==='fixed'?[input.enemy[r].championId]:[]),blocked=new Set([...input.bans,...fixed]);
@@ -39,10 +43,12 @@ export function validatePoolInput(input:SearchInput,ids:Set<string>){
  if(new Set(fixed).size!==fixed.length||fixed.some(id=>!ids.has(id)||input.bans.includes(id)||locks.some(p=>p.championId===id)))throw Error('Fixed enemies conflict with a ban, a lock or another fixed enemy');
  for(const r of ROLES){const p=input.enemy?.[r];if(!p)continue;if(!['general','pool','fixed'].includes(p.kind)||p.kind==='pool'&&(!Array.isArray(p.champions)||!p.champions.length||p.champions.some(id=>!ids.has(id))||new Set(p.champions).size!==p.champions.length))throw Error('Every custom enemy pool needs different valid champions');}
  if(!Number.isInteger(input.seed)||input.seed<0||input.seed>0xffffffff)throw Error('Use a whole seed between 0 and 4294967295');
- const pools=searchPools(input);if(pools.some(p=>!p.length))throw Error('Each unlocked allied role needs an available candidate pool');
+ if(input.emptyProfiles?.length)throw Error('Add candidates to the imported allied profile or remove it.');
+ const pools=searchPools(input);if(pools.some((p,r)=>!p.length&&!anonymousAlly(input,ROLES[r])))throw Error('Each unlocked allied role needs an available candidate pool');
 }
 export function validateSearchInput(input:SearchInput,ids:Set<string>){
  validatePoolInput(input,ids);
+ if(ROLES.some(r=>anonymousAlly(input,r)))throw Error('Best compositions requires five custom allied pools.');
  if(searchBound(input)>MAX_SEARCH_CARTESIAN)throw Error('This search is too large. Lock picks or reduce pools; no candidates were truncated.');
 }
 export function championDistance(a:Pick[],b:Pick[]){const ids=new Set(a.map(p=>p.championId));return 5-b.filter(p=>ids.has(p.championId)).length;}
@@ -177,4 +183,12 @@ export async function findBestCompositions(data:AnalysisCorpus,input:SearchInput
  return {recommendations,explored:s.count,feasible:s.feasible,finalists:recommendations.length,exact,seed:input.seed,stages,conditionalFallbacks,initialScenarios:initialN,warnings};
 }
 /** Loading needs every supplied ally-role row, including exotic locked picks. */
-export function searchLoadingInput(input:SearchInput):AnalysisInput{return {picks:ROLES.flatMap(role=>[...new Set([...input.pools[role],...(input.locks[role]?[input.locks[role]!]:[])])].map(championId=>({role,championId}))),bans:input.bans,enemy:input.enemy,seed:input.seed};}
+export function searchLoadingInput(input:SearchInput,catalogue?:RoleCatalogue):AnalysisInput{
+ const picks=ROLES.flatMap(role=>{
+  const ids=anonymousAlly(input,role)
+   ? catalogue?.entries.filter(e=>e.role===role&&e.games>=ANALYSIS_MIN_GAMES).map(e=>e.championId)??[]
+   : [...new Set([...input.pools[role],...(input.locks[role]?[input.locks[role]!]:[])])];
+  return ids.map(championId=>({role,championId}));
+ });
+ return {picks,bans:input.bans,enemy:input.enemy,seed:input.seed};
+}

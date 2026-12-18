@@ -5,7 +5,7 @@ import {analyzePool,preparePool} from '../src/analysis/pool';
 import {ExactAnalysis} from '../src/analysis/exact';
 import {Simulation} from '../src/analysis/simulation';
 import {enemyDiagnostics,scenarioMasses} from '../src/analysis/enemies';
-import {validateSearchInput,type SearchInput} from '../src/analysis/search';
+import {searchLoadingInput,validateSearchInput,type SearchInput} from '../src/analysis/search';
 import {configurationSpace} from '../src/analysis/configuration';
 import {analysisFixture} from './fixtures/analysis-state';
 
@@ -176,3 +176,102 @@ it('matches forced picks in independent Monte Carlo samples with overlapping poo
   expect(Math.abs(pick.mean!-fixed.mean)).toBeLessThan(5*se+1e-12);
  }
 },15000);
+
+function popular(size=3){
+ const entries=ROLES.flatMap((role,r)=>Array.from({length:size},(_,i)=>({
+  role,championId:ids[r*size+i],games:5000*(i+1),pickPercent:0,lanePercent:.1
+ })));
+ entries.push({role:'Top',championId:'54',games:4999,pickPercent:0,lanePercent:99});
+ const data=new AnalysisCorpus(ids,{...context,catalogue:{...context.catalogue,entries}});
+ data.loadCompact({with:Float64Array.from({length},(_,i)=>i%7-3),vs:Float64Array.from({length},(_,i)=>i%13-6),
+  withMask:new Uint8Array(length).fill(3),vsMask:new Uint8Array(length).fill(1)});
+ return data;
+}
+function anonymous(){
+ const i=input(ROLES.map(()=>[]));i.enemy=undefined;return i;
+}
+it('conditions all ten popularity-weighted roles together with symmetric exact marginals and impacts',async()=>{
+ const data=popular(),i=anonymous(),p=preparePool(data,i);
+ expect(configurationSpace(i,data.context.catalogue,new Set(ids)).kind).toBe('partial');
+ expect(()=>validateSearchInput(i,new Set(ids))).toThrow();
+ expect(p.joint[0].map(x=>x.weight)).toEqual([5000,10000,15000]);
+ const r=await analyzePool(p,42,noop),d=await enemyDiagnostics(r,p,noop);
+ expect(r.method).toBe('exact');expect(r.N).toBe(6**5);
+ expect(r.mean).toBeCloseTo(0,11);expect(r.favorable).toBeCloseTo(r.unfavorable,11);
+ for(const x of d.alliedPicks!){
+  const y=d.threats.find(t=>t.championId===x.championId&&t.role===x.role)!;
+  expect(x.appearance).toBeCloseTo(y.appearance,11);
+  expect(x.impact).toBeCloseTo(-y.impact!,11);
+ }
+});
+it('uses symmetric game weights in simulation and repeats the same accepted matchups',async()=>{
+ const data=popular(5),p=preparePool(data,anonymous());
+ const r=await analyzePool(p,42,noop),again=await analyzePool(p,42,noop);
+ expect(r.method).toBe('monte-carlo');
+ expect(r.N).toBe(100000);
+ expect(Buffer.from(r.allyTeams!.buffer).equals(Buffer.from(again.allyTeams!.buffer))).toBe(true);
+ expect(Math.abs(r.mean)).toBeLessThan(5*r.standardDeviation/Math.sqrt(r.N));
+ expect(Math.abs(r.favorable-r.unfavorable)).toBeLessThan(5/Math.sqrt(r.N));
+ const d=await enemyDiagnostics(r,p,noop);
+ for(const x of d.alliedPicks!){
+  const y=d.threats.find(t=>t.championId===x.championId&&t.role===x.role)!;
+  const w=1+c.championIndex(x.championId)%5;
+  // Each role pair has total legal mass 15² - (1²+...+5²).
+  const expected=w*(15-w)/170;
+  for(const pick of [x,y])expect(Math.abs(pick.appearance-expected)).toBeLessThan(5*Math.sqrt(expected*(1-expected)/r.N));
+  const se=(pick:typeof x,side:Uint16Array)=>{
+   let ss=0;
+   for(let k=0;k<r.N;k++)if(side[5*k+ROLES.indexOf(pick.role)]===c.championIndex(pick.championId))ss+=(r.scores[k]-pick.mean!)**2;
+   return Math.sqrt(ss/(pick.count*(pick.count-1)));
+  };
+  expect(Math.abs(x.impact!+y.impact!)).toBeLessThan(5*(se(x,r.allyTeams!)+se(y,r.teams)+2*r.standardDeviation/Math.sqrt(r.N)));
+ }
+},15000);
+it('matches conditional means and effective frequencies of a solo pool including a sub-threshold pick',async()=>{
+ const data=popular(),i=anonymous();i.pools.Top=['1','54'];
+ const p=preparePool(data,i),r=await analyzePool(p,42,noop),d=await enemyDiagnostics(r,p,noop);
+ for(const id of i.pools.Top){
+  const row=d.alliedPicks!.find(t=>t.championId===id)!;
+  expect(row.appearance).toBeCloseTo(id==='1'?5/11:6/11,11);
+  const fixed=await analyzePool(preparePool(data,{...i,locks:{Top:id}}),42,noop);
+  expect(fixed.mean).toBeCloseTo(row.mean!,11);
+ }
+});
+it('handles partial flexes, bans, imposed picks and a single remaining anonymous ally',async()=>{
+ const data=popular(),i=anonymous();
+ i.pools.Top=['1','54','122'];i.pools.Jungle=['122','4','5'];i.bans=['1','5'];
+ i.locks.Mid='86';i.enemy={Support:{kind:'fixed',championId:'267'}};
+ const r=await analyzePool(preparePool(data,i),42,noop);
+ for(let k=0;k<r.N;k++){
+  const picks=[...r.allyTeams!.subarray(k*5,k*5+5),...r.teams.subarray(k*5,k*5+5)].map(j=>data.ids[j]);
+  if(new Set(picks).size!==10||picks.some(id=>i.bans.includes(id))||picks[2]!=='86'||picks[9]!=='267'||
+    !i.pools.Top.includes(picks[0])||!i.pools.Jungle.includes(picks[1]))throw Error('illegal partial draft');
+ }
+ i.locks={...i.locks,Top:'54',Jungle:'122',ADC:'51'};
+ expect(configurationSpace(i,data.context.catalogue,new Set(ids)).kind).toBe('partial');
+ expect(preparePool(data,i).joint.slice(0,5).map(xs=>xs.length)).toEqual([1,1,1,1,3]);
+});
+
+it('loads general ally rows even opposite a custom role, without reviving exhausted pools',()=>{
+ const data=popular(),i=anonymous();
+ i.enemy={Top:{kind:'fixed',championId:'122'}};
+ const keys=data.keys(searchLoadingInput(i,data.context.catalogue));
+ expect(keys).toEqual(expect.arrayContaining(['1:Top','2:Top','3:Top','122:Top']));
+ expect(keys).not.toContain('54:Top');
+ i.pools.Top=['122','54'];i.bans=['54'];
+ expect(configurationSpace(i,data.context.catalogue,new Set(ids)).kind).toBe('incompatible');
+ expect(()=>preparePool(data,i)).toThrow(/available candidate/);
+});
+
+it('keeps the pool path even when all anonymous roles have only one legal choice',async()=>{
+ const data=popular(2),i=anonymous();
+ // One selected Top and nine anonymous slots, then one anonymous ally.
+ i.locks.Top='1';
+ const first=await analyzePool(preparePool(data,i),42,noop);
+ expect(first.N).toBe(16);
+ i.locks={Top:'1',Jungle:'3',Mid:'5',ADC:'7'};
+ i.enemy={Support:{kind:'fixed',championId:'9'}};
+ expect(configurationSpace(i,data.context.catalogue,new Set(ids)).kind).toBe('partial');
+ const last=await analyzePool(preparePool(data,i),42,noop);
+ expect(last.method).toBe('exact');expect(last.N).toBe(1);
+});

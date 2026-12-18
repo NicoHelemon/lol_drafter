@@ -1,6 +1,6 @@
 import {ROLES} from '../domain/types';
-import {AnalysisCorpus, ANALYSIS_SAMPLES, hasLegalTeam, NoLegalTeamsError, prepareEnemyPopulation, SamplingLimitError, type PoolChoice} from './model';
-import {searchPools, validatePoolInput, type SearchInput} from './search';
+import {AnalysisCorpus, ANALYSIS_SAMPLES, hasLegalTeam, NoLegalTeamsError, prepareRolePopulation, prepareEnemyPopulation, SamplingLimitError, type PoolChoice} from './model';
+import {anonymousAlly, searchPools, validatePoolInput, type SearchInput} from './search';
 import {coverage, describeWeightedScores} from './exact';
 import {describeScores, type SimulationResult} from './simulation';
 
@@ -8,11 +8,14 @@ export const POOL_EXACT_LIMIT = 100_000;
 
 export function preparePool(data: AnalysisCorpus, input: SearchInput) {
   validatePoolInput(input, new Set(data.ids));
-  const allies = searchPools(input).map((ids,r) => ids.map(id => ({
-    champion: data.championIndex(id), key: data.keyIndex(id, ROLES[r]), weight: 1
-  })));
+  const sources = Object.fromEntries(searchPools(input).map((champions,r)=>{
+    const role=ROLES[r];
+    if (anonymousAlly(input,role)) return [role,{kind:'general'}];
+    return [role, champions.length===1 ? {kind:'fixed',championId:champions[0]} : {kind:'pool',champions}];
+  }));
+  const allies = prepareRolePopulation(data,new Set(input.bans),sources,'ally');
   const enemy = prepareEnemyPopulation(data, new Set(input.bans), input.enemy);
-  const joint = [...allies, ...enemy.pools];
+  const joint = [...allies.pools, ...enemy.pools];
   if (!hasLegalTeam(joint)) throw new NoLegalTeamsError('No legal matchup exists across the ten roles.');
   const bound = joint.reduce((n,p) => n*p.length, 1);
   const pairs = [];
@@ -28,7 +31,7 @@ export function preparePool(data: AnalysisCorpus, input: SearchInput) {
     }));
     pairs.push({r,s,width,group,values,directions});
   }
-  return {...enemy, ids:data.ids, joint, bound, pairs};
+  return {...enemy, ids:data.ids, joint, bound, pairs, allies};
 }
 type Prepared = ReturnType<typeof preparePool>;
 
@@ -90,8 +93,9 @@ export async function analyzePool(p:Prepared, seed:number,
     return ((t^t>>>14)>>>0)/4294967296;
   }
   function pick(r:number,pool:PoolChoice[]){
-    if(r<5) return Math.floor(random()*pool.length);
-    const u=random(), cdf=p.cdf[r-5];
+    // Keep the original uniform mapping and random stream for custom allies.
+    if(r<5 && p.allies.population[r].source) return Math.floor(random()*pool.length);
+    const u=random(), cdf=r<5?p.allies.cdf[r]:p.cdf[r-5];
     let lo=0,hi=cdf.length-1;
     while(lo<hi){const mid=(lo+hi)>>>1;if(cdf[mid]>u)hi=mid;else lo=mid+1;}
     return lo;
@@ -136,6 +140,6 @@ export async function analyzePool(p:Prepared, seed:number,
   const acceptance=exact?mass/p.joint.reduce((n,pool)=>n*pool.reduce((s,x)=>s+x.weight,0),1):N/attempts;
   return {...stats,method:exact?'exact':'monte-carlo',N,seed,attempts,rejects:attempts-N,acceptance,directDraws,
     championIds:p.ids, teams:teams.subarray(0,5*N),allyTeams:allyTeams.subarray(0,5*N),scores:values,weights:normalized,
-    contributions:{allies,matchups,enemies,sum:allies+matchups+enemies},population:p.population,
+    contributions:{allies,matchups,enemies,sum:allies+matchups+enemies},population:p.population,allyPopulation:p.allies.population,
     coverage:{allies:coverage(counts[0],mass),matchups:coverage(counts[1],mass),enemies:coverage(counts[2],mass),overall:coverage(overall,mass)}};
 }

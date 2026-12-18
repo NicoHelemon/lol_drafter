@@ -1,8 +1,8 @@
 # Draftroom — contexte du projet
 
 Point d’entrée pour reprendre le développement sans l’historique des conversations.
-Base de la 3B : **`47da6f1`**, après fusion de la PR #4 (3A).
-Ce document inclut les changements de la branche 3B.
+Base de la 3B bis après fusion de la PR #5 (3B et Allied picks) — **`931759a`**.
+Ce document inclut les changements de la branche 3B bis.
 Cette passation ne constitue pas une nouvelle vérification distante du schéma,
 de la fraîcheur des statistiques ou du déploiement.
 
@@ -278,11 +278,13 @@ et indice ne sont pas des winrates prédits.
   d’origine et cinq pools éditables : pas d’aplatissement irréversible.
 - **Ici `+` ajoute sans sélectionner.** Un candidat doré est imposé ; recliquer le
   libère. Pas de bouton Lock distinct. Clear selections garde profils, pools et bans.
-- Adversaire vierge/manuellement vide : général ; pool multiple : uniforme ;
+- Carte vierge ou vidée manuellement sans profil, dans chaque camp : général ; pool multiple : uniforme ;
   singleton : fixe ; sélection dorée prioritaire. Profil importé vide : incomplet.
   Pool épuisé par exclusions : invalide, jamais remplacé silencieusement par général.
-- Une action contextuelle : Analyze s’il reste une seule composition alliée légale,
-  Find best compositions s’il y en a plusieurs ; désactivée si incomplète/impossible.
+- Un rôle allié anonyme suffit pour ouvrir directement Analyze pools.
+  Si les cinq postes sont personnalisés, Analyze composition pour une seule
+  composition légale, Find best compositions pour plusieurs. Les profils vides
+  et incompatibilités désactivent le calcul.
   Matching sur les dix postes ; bornes combinatoires distinguées des effectifs exacts.
 - Recherche par **espérance**, rôles fixes : facteurs/adversaires communs,
   conditionnement propre à chaque A, présélection, raffinement, finale exacte ou
@@ -306,14 +308,17 @@ Algorithme détaillé : [implémentation 2B](analysis/find-best-compositions.md)
 
 **3A** — Sous l’histogramme individuel, y compris depuis View details, [Enemy threats et Worst enemy compositions](analysis/enemy-threats.md) exploitent les scénarios déjà évalués. Le seuil de 200 apparitions concerne uniquement le classement des menaces en simulation.
 
-**3B** — [Pool analysis](analysis/pool-analysis.md) est le second onglet de Find
-best compositions. Calcul au premier accès sur les dix rôles, indépendant du
+**3B / 3B bis** — [Pool analysis](analysis/pool-analysis.md) est accessible
+directement avec des alliés anonymes ou comme second onglet de Find best
+compositions. Calcul au premier accès sur les dix rôles, indépendant du
 classement. Normaliser globalement le produit des poids sur les confrontations
 légales. Exact jusqu’à 100 000 combinaisons, sinon 100 000 scénarios acceptés.
 Champion insights présente Allied picks (Impact décroissant, meilleurs 10 %)
 et Enemy threats (Impact croissant, pires 10 %) sur ces mêmes confrontations.
-Worst matchups conserve les deux camps. Les limites
-de recherche 2B ne bloquent pas cette distribution.
+En analyse partielle, Allied picks privilégie le seul rôle personnalisé variable
+ou Custom pools s’il y en a plusieurs. All roles reste accessible.
+Worst matchups conserve les deux camps. Les limites de recherche 2B ne
+bloquent pas cette distribution.
 
 ## 6. Décisions structurantes
 
@@ -390,7 +395,7 @@ refuse une référence tronquée insuffisante. Ne pas relancer de collecte ou gr
 ## 8. Développement futur et dette connue
 
 **Livré/validé :** 1A simulation, 1B compact, 2A imports/populations mixtes,
-2B recherche/diversité, 3A menaces individuelles. La 3B est en revue.
+2B recherche/diversité, 3A menaces individuelles et 3B analyse conjointe. La 3B bis est en revue.
 Cette passation n’autorise pas implicitement une nouvelle étape fonctionnelle.
 
 **Direction anticipée, non implémentée :** permutations joueur–rôle des deux équipes.

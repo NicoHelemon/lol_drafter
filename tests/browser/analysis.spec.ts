@@ -337,3 +337,82 @@ test('an edit during joint evaluation cancels the job and invalidates both tabs'
  await page.waitForTimeout(250);
  await expect(page.getByRole('region',{name:'Pool analysis results'})).toHaveCount(0);
 });
+
+test('anonymous, solo and duo pools bypass ranking and focus variable custom roles',async({page})=>{
+ test.setTimeout(90000);
+ const server=await backend(page);server.large=true;
+ await page.addInitScript(()=>{
+  const Base=Worker;
+  window.Worker=class extends Base {
+   postMessage(message:{type:string}){
+    if(message.type==='search')document.body.dataset.ranked='true';
+    super.postMessage(message);
+   }
+  };
+ });
+ await page.goto('/analysis');
+ const btn=(name:string)=>page.getByRole('button',{name,exact:true});
+ const result=page.getByRole('region',{name:'Pool analysis results'});
+ const filter=result.getByLabel('Filter allied picks by role');
+ const run=async()=>{
+  await btn('Analyze pools').click();
+  await expect(result).toBeVisible({timeout:30000});
+  await expect(page.getByRole('tab',{name:'Best compositions'})).toHaveCount(0);
+  await expect(page.locator('body')).not.toHaveAttribute('data-ranked','true');
+ };
+ await expect(page.getByText('Champions are weighted by their Solo Queue pick rate.',{exact:true})).toHaveCount(10);
+ await run();await expect(filter).toHaveValue('all');
+ await addCandidate(page,'ally','Top','Darius');
+ await expect(result).toHaveCount(0);
+ await addCandidate(page,'ally','Top','Garen');
+ await run();await expect(filter).toHaveValue('Top');
+ const rows=result.locator('.enemy-threats tbody tr');
+ await expect(rows).toHaveCount(2);
+ await expect(result.locator('.enemy-threats')).toContainText('Darius');
+ await filter.selectOption('Jungle');await expect(rows).toHaveCount(5);
+ await result.getByRole('tab',{name:'Enemy threats'}).click();
+ await expect(result.getByLabel('Filter threats by role')).toHaveValue('all');
+ await addCandidate(page,'ally','Jungle','Darius');await addCandidate(page,'ally','Jungle','Lee Sin');
+ await run();await expect(filter).toHaveValue('custom');await expect(rows).toHaveCount(4);
+ await result.screenshot({path:'test-results/duo-desktop.png'});
+ await page.setViewportSize({width:390,height:844});
+ await expect(result.getByRole('region',{name:'Worst matchups'})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await result.getByRole('region',{name:'Champion insights'}).screenshot({path:'test-results/duo-mobile.png'});
+ await btn('Pick Darius Top ally').click();
+ await run();await expect(filter).toHaveValue('all'); // Jungle now has only one legal pick.
+ await btn('Clear ally selections').click();await expect(result).toHaveCount(0);
+ await expect(btn('Analyze pools')).toBeEnabled();
+});
+
+test('empty imported allies stay incomplete and the primary action follows the last manual candidate',async({page})=>{
+ const server=await backend(page);server.large=true;
+ server.players=[{id:'empty',name:'Empty profile',main_role:'Mid',rank:null,version:1,role_pools:{Top:[],Jungle:[],Mid:['13'],ADC:[],Support:[]}}];
+ await page.goto('/analysis');
+ const btn=(name:string)=>page.getByRole('button',{name,exact:true});
+ await btn('Import ally Top player').click();await btn('Empty profile Mid').click();
+ await expect(page.locator('.analysis-run .primary')).toBeDisabled();
+ await expect(page.getByText(/remove the imported allied profile/)).toBeVisible();
+ await btn('Remove ally Top player').click();await expect(btn('Analyze pools')).toBeEnabled();
+ await example(page);await expect(btn('Analyze composition')).toBeEnabled();
+ await btn('Remove Renekton from ally Top pool').click();await expect(btn('Analyze pools')).toBeEnabled();
+ await addCandidate(page,'ally','Top','Darius');await expect(btn('Analyze composition')).toBeEnabled();
+ await addCandidate(page,'ally','Top','Garen');await expect(btn('Find best compositions')).toBeEnabled();
+ await btn('Pick Garen Top ally').click();await expect(btn('Analyze composition')).toBeEnabled();
+ await btn('Clear ally selections').click();await expect(btn('Find best compositions')).toBeEnabled();
+ await btn('Remove Darius from ally Top pool').click();await btn('Remove Garen from ally Top pool').click();
+ await expect(btn('Analyze pools')).toBeEnabled();
+ await expect(page.getByRole('article',{name:'Top ally configuration'})).toContainText('Solo Queue pick rate');
+});
+
+test('removing the last pick during partial simulation cancels stale results',async({page})=>{
+ const server=await backend(page);server.large=true;
+ await page.goto('/analysis');await addCandidate(page,'ally','Top','Darius',true);
+ await page.evaluate(()=>{(window as unknown as {samplingInterrupt:string}).samplingInterrupt='Remove Darius from ally Top pool';});
+ const run=page.getByRole('button',{name:'Analyze pools',exact:true});
+ await run.click();
+ await expect.poll(()=>page.evaluate(()=>(window as unknown as {interruptedAt?:number}).interruptedAt)).toBeDefined();
+ await expect(run).toBeEnabled();
+ await page.waitForTimeout(500);
+ await expect(page.getByRole('region',{name:'Pool analysis results'})).toHaveCount(0);
+});
