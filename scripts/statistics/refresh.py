@@ -29,6 +29,8 @@ def validate_refresh(manifest, previous, now=None):
         raise ValueError('Daily export must meet the latest 06:00 Europe/Zurich target; current snapshot preserved')
     if metadata['fictional'] or any(manifest['coverage'].get(r, 0) <= 0 for r in ('vs', 'with')):
         raise ValueError('Fresh real Against and Synergy observations are required')
+    if not manifest.get('roleCatalogueSha256'):
+        raise ValueError('Daily publication requires a verified role catalogue')
     if not previous:
         return
     if metadata.get('context') != previous.get('context') or metadata['source'] != previous['source']:

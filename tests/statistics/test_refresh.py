@@ -12,13 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts/statistics
 import refresh
 import maintenance
 from pipeline import build, verify
-from test_pipeline import fixture
+from test_pipeline import fixture, publication_fixture
 
 
 def manifest():
     return dict(metadata=dict(fictional=False, importedAt=datetime.now(timezone.utc).isoformat(),
                              source='test', context={'windowDays':14}),
-                shards={str(i):{} for i in range(10)}, pairCount=100, coverage={'vs':60,'with':40})
+                roleCatalogueSha256='b'*64, shards={str(i):{} for i in range(10)}, pairCount=100, coverage={'vs':60,'with':40})
 
 
 def previous():
@@ -55,9 +55,18 @@ class RefreshTests(unittest.TestCase):
                 if case == 'context': m['metadata']['context']['windowDays'] = 30
                 with self.assertRaises(ValueError): refresh.validate_refresh(m,previous())
 
+    def test_export_without_catalogue_stops_before_publisher(self):
+        data = fixture()
+        data.update(fictional=False, importedAt=datetime.now(timezone.utc).isoformat())
+        with tempfile.TemporaryDirectory() as folder, patch.object(refresh, 'publish') as publish:
+            m = build(data, folder)
+            with self.assertRaisesRegex(ValueError, 'verified role catalogue'):
+                refresh.publish_refresh(Path(folder) / m['metadata']['snapshotId'], None)
+            publish.assert_not_called()
+
     def test_verified_real_flagged_test_data_preserves_small_game_counts_and_publishes_then_checks_health(self):
         # Artificial values; false flag exercises isolated publishing, never a remote service.
-        data = fixture(); data['fictional'] = False
+        data = publication_fixture()
         data['importedAt'] = datetime.now(timezone.utc).isoformat()
         data['pairs'][0]['games'] = 1
         with tempfile.TemporaryDirectory() as folder:

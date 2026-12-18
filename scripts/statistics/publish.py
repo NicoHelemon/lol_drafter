@@ -6,10 +6,12 @@ This is an offline administrative command; it is never included in the frontend.
 import argparse
 import json
 import os
+from itertools import combinations
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
-from pipeline import encoded, verify
+from pipeline import ROLES, digest, encoded, verify
+from role_catalogue import validate as validate_catalogue
 from calibration import context_key, fit, reusable, summarize
 
 
@@ -30,6 +32,29 @@ def query(sql):
         return json.load(response)
 
 
+def publication_catalogue(directory, manifest):
+    """Legacy snapshots remain readable, but only usable catalogues can go live."""
+    if not manifest.get('roleCatalogueSha256'):
+        raise ValueError('Publication requires a verified role catalogue')
+    raw = (Path(directory) / 'role-catalogue.json').read_bytes()
+    if digest(raw) != manifest['roleCatalogueSha256']:
+        raise ValueError('Corrupt role catalogue')
+    catalogue = validate_catalogue(json.loads(raw))
+    if catalogue.get('fictional', False) is not False or catalogue['context'] != manifest['metadata']['context']:
+        raise ValueError('Publication requires a real role catalogue matching the snapshot context')
+    # Hall's condition on the 31 non-empty role subsets. General population
+    # must admit a distinct champion per role before user picks and bans.
+    eligible = {role: set() for role in ROLES}
+    for row in catalogue['entries']:
+        if row['games'] >= 5000:
+            eligible[row['role']].add(row['championId'])
+    for size in range(1, len(ROLES) + 1):
+        for roles in combinations(ROLES, size):
+            if len(set().union(*(eligible[r] for r in roles))) < size:
+                raise ValueError(f'Role catalogue cannot form a legal general population for {roles}')
+    return catalogue
+
+
 def publish(directory, execute=query, max_batch_bytes=900_000, progress=None, artifact_publish=None):
     manifest, groups = verify(directory)  # No remote changes before full validation.
     metadata = manifest['metadata']
@@ -37,6 +62,8 @@ def publish(directory, execute=query, max_batch_bytes=900_000, progress=None, ar
         raise ValueError('Refusing to promote fictional statistics to the shared daily source')
     if not all(manifest['coverage'].get(relation, 0) for relation in ('vs', 'with')):
         raise ValueError('Against and Synergy observations are required for promotion')
+    catalogue = publication_catalogue(directory, manifest)
+    catalogue_sql_value = literal(encoded(catalogue).decode())
     sid = literal(metadata['snapshotId'])
     meta = literal(encoded(metadata).decode())
     rows = execute(f"select metadata,ready from public.statistics_snapshots where id={sid}")
@@ -53,14 +80,6 @@ def publish(directory, execute=query, max_batch_bytes=900_000, progress=None, ar
           order by (c.model->>'fittedAt')::timestamptz desc limit 1""")
         model = previous[0]['model'] if previous and reusable(previous[0]['model'], metadata) else fit(*summarize(groups), metadata)
     model_sql = literal(encoded(model).decode())
-    catalogue_sql=''
-    if manifest.get('roleCatalogueSha256'):
-        catalogue=literal((Path(directory)/'role-catalogue.json').read_text())
-        catalogue_sql=f"""insert into public.statistics_role_catalogues(snapshot_id,catalogue) values({sid},{catalogue}::jsonb) on conflict do nothing;
-          do $catalogue$ begin
-            if (select catalogue from public.statistics_role_catalogues where snapshot_id={sid}) is distinct from {catalogue}::jsonb
-            then raise exception 'Role catalogue conflict';end if;
-          end $catalogue$;"""
     if not ready:
         execute(f"insert into public.statistics_snapshots(id,metadata) values({sid},{meta}::jsonb) on conflict do nothing")
         prefix = "insert into public.statistics_shards(snapshot_id,candidate_key,pairs) values"
@@ -114,12 +133,19 @@ def publish(directory, execute=query, max_batch_bytes=900_000, progress=None, ar
         if (select model from public.statistics_calibrations where snapshot_id={sid}) is distinct from {model_sql}::jsonb
         then raise exception 'Calibration conflict';end if;
       end $model$;
-      {catalogue_sql}
+      insert into public.statistics_role_catalogues(snapshot_id,catalogue)
+        values({sid},{catalogue_sql_value}::jsonb) on conflict do nothing;
+      do $catalogue$ begin
+        if (select catalogue from public.statistics_role_catalogues where snapshot_id={sid})
+            is distinct from {catalogue_sql_value}::jsonb
+        then raise exception 'Role catalogue conflict';end if;
+      end $catalogue$;
       update public.statistics_snapshots set ready=true where id={sid} and not ready;
       insert into public.statistics_current(singleton,snapshot_id) values(true,{sid})
         on conflict(singleton) do update set snapshot_id=excluded.snapshot_id;
       commit;""")
-    result = {'snapshotId': metadata['snapshotId'], 'shards': len(groups), 'pairs': manifest['pairCount'], 'calibration':model}
+    result = {'snapshotId': metadata['snapshotId'], 'shards': len(groups), 'pairs': manifest['pairCount'], 'calibration':model,
+              'catalogueEntries': len(catalogue['entries'])}
     if artifact_publish is not None:
         try:
             result['analysisArtifact'] = artifact_publish(directory, manifest, groups, model)
