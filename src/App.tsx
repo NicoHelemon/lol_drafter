@@ -68,7 +68,7 @@ import {
 export type Picker =
   | {kind:'candidates';team:Team;role:Role}
   | {kind:'ban';team:Team;slot:number}
-  | {kind:'bans';team:Team};
+  | {kind:'bans';team:Team;target?:{slot:number;id:string|null}};
 const ScoutingLibrary=lazy(()=>import('./components/ScoutingLibrary').then(m=>({default:m.ScoutingLibrary})));
 const ScoutImportPicker=lazy(()=>import('./components/ScoutingLibrary').then(m=>({default:m.ScoutImportPicker})));
 export default function App() {
@@ -392,12 +392,21 @@ export default function App() {
       if(!pool.includes(id))void addCandidateChoice(picker.team,picker.role,id);
       return;
     }
-    const p=picker,slot=p.kind==='bans'?state.bans[p.team].indexOf(null):p.slot;
+    const p=picker;
+    const slot=p.kind==='ban'?p.slot:p.target?.slot??state.bans[p.team].indexOf(null);
     if(slot<0)return;
     if(p.kind==='ban')setPicker(null);
+    // Open starts at the clicked slot, then fills the remaining gaps.
+    else if(p.target)setPicker({kind:'bans',team:p.team});
     void change(s=>record(chooseBan(s,p.team,slot,id),`Banned ${names[id]}`));
   }
   const pickerPool=picker&&state?picker.kind==='candidates'?rolePool(state,picker.team,picker.role):picker.kind==='bans'?state.bans[picker.team].filter((id):id is string=>!!id):[]:[];
+  useEffect(()=>{
+    if(!state?.openDraft||picker?.kind!=='bans'||busy)return;
+    // Close if someone else has changed the slot since the catalogue opened.
+    if(picker.target?state.bans[picker.team][picker.target.slot]!==picker.target.id:pickerPool.length===5)
+      setPicker(null);
+  },[picker,pickerPool.length,state?.openDraft,state?.bans,busy]);
   const entryName=account?account.profile?.display_name??'':nickname;
   const needsPoolSetup=account?.profile?.onboarding_complete===false;
   const pickerOrigin=useRef<HTMLElement|null>(null);
@@ -595,23 +604,28 @@ export default function App() {
       {picker && (
         <div className="modal-backdrop" onClick={() => setPicker(null)}>
           <section
-            className={picker.kind==='candidates'?'modal pool-picker':'modal'}
+            className={picker.kind==='candidates'?'modal pool-picker draft-catalogue':'modal draft-catalogue'}
             onKeyDown={e=>{if(live&&e.key==='Escape'){e.stopPropagation();setPicker(null);}}}
             role="dialog" aria-modal="true" aria-label={picker.kind==='candidates'?'Edit candidates':'Choose champion'}
             onClick={e=>e.stopPropagation()}>
             <div className="section-heading">
-              <h2>{picker.kind==='candidates'?`${picker.team==='enemy'?'Enemy ':''}${roleName(picker.role)} candidates`:picker.kind==='bans'?`${picker.team==='ally'?'Ally':'Enemy'} bans (${pickerPool.length}/5)`:'Choose ban'}</h2>
+              <h2>{picker.kind==='candidates'?`${picker.team==='enemy'?'Enemy ':''}${roleName(picker.role)} candidates`:picker.kind==='bans'?picker.target?.id?`Replace ${names[picker.target.id]} ban`:`${picker.team==='ally'?'Ally':'Enemy'} bans (${pickerPool.length}/5)`:'Choose ban'}</h2>
               <button aria-label="Close" onClick={()=>setPicker(null)}>×</button>
             </div>
             {picker.kind!=='ban'&&<div className="pool-tiles">{pickerPool.map(id=><div className="pool-tile" key={id}>
               <Portrait id={id}/><button className="remove-champion" aria-label={`Remove ${names[id]} from ${picker.kind==='bans'?'bans':'pool'}`} disabled={busy}
-                onClick={()=>picker.kind==='candidates'?void updateCandidates(picker.team,picker.role,pickerPool.filter(c=>c!==id)):void change(s=>chooseBan(s,picker.team,s.bans[picker.team].indexOf(id),null))}>×</button>
+                onClick={()=>{
+                  if(picker.kind==='candidates')return void updateCandidates(picker.team,picker.role,pickerPool.filter(c=>c!==id));
+                  if(picker.target)setPicker({kind:'bans',team:picker.team});
+                  void change(s=>chooseBan(s,picker.team,s.bans[picker.team].indexOf(id),null));
+                }}>×</button>
             </div>)}</div>}
             <Search catalogue={state?.roleCatalogue} initialRole={picker.kind==='candidates'?picker.role:undefined}
               pinned={picker.kind==='candidates'?state?.picks[picker.team].filter(p=>p.role===picker.role).map(p=>p.championId):[]}
               selected={pickerPool}
-              blocked={picker.kind==='candidates'?new Set(pickerPool):state?.draftMode==='ranked'?new Set([...state.picks.ally,...state.picks.enemy].map(p=>p.championId).concat(state.bans[picker.team].filter((id):id is string=>!!id))):used}
-              disabled={busy||picker.kind==='bans'&&pickerPool.length===5}
+              blocked={picker.kind==='candidates'?new Set(pickerPool):state?.draftMode==='ranked'&&!state.openDraft?new Set([...state.picks.ally,...state.picks.enemy].map(p=>p.championId).concat(state.bans[picker.team].filter((id):id is string=>!!id))):used}
+              resetQueryAfterChoice={!!state?.openDraft&&picker.kind==='bans'}
+              disabled={busy||picker.kind==='bans'&&!picker.target&&pickerPool.length===5}
               onChoose={choose}
             />
           </section>

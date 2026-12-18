@@ -1,4 +1,4 @@
-import {useLayoutEffect,useRef,useState,type ReactNode} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {useBoardPopover} from './BoardPopover';
 import {names} from './Champions';
 import type {candidates} from '../domain/candidates';
@@ -28,9 +28,29 @@ export default function CompactPool({options,explicit,bestFits,label,render,onCl
 }){
  const items=arrangePool(options,explicit,bestFits);
  const row=useRef<HTMLDivElement>(null),button=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
- const [limit,setLimit]=useState(0),[open,setOpen]=useState(false);
+ const [limit,setLimit]=useState(0),[mode,setMode]=useState<'closed'|'hover'|'pinned'>('closed');
+ const open=mode!=='closed';
+ const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+ const cancel=()=>clearTimeout(timer.current);
+ useEffect(()=>cancel,[]);
  const hidden=items.length-limit;
- function close(){setOpen(false);onClose();}
+ function close(){cancel();setMode('closed');onClose();}
+ function enter(e:React.PointerEvent){
+  cancel();
+  if(mode!=='closed'||e.pointerType!=='mouse'||e.buttons)return;
+  function reveal(){
+   if(document.querySelector('.pool-grid[data-mode="hover"]')){timer.current=setTimeout(reveal,120);return;}
+   // Never displace an explicitly opened panel or interrupt a drag.
+   if(!button.current?.matches(':hover')||document.querySelector('.board-flyout:not([hidden]),.swap-content:not([hidden]),[role="dialog"]'))return;
+   setMode('hover');
+  }
+  timer.current=setTimeout(reveal,150);
+ }
+ function leave(){
+  cancel();
+  if(mode==='hover')timer.current=setTimeout(close,240);
+ }
+ function pin(){cancel();setMode('pinned');}
  useBoardPopover(open,close,button,panel);
  useLayoutEffect(()=>{
   const node=row.current!,measure=node.querySelector<HTMLElement>('.pool-measure')!;
@@ -49,9 +69,11 @@ export default function CompactPool({options,explicit,bestFits,label,render,onCl
   {items.slice(0,limit).map(({option,source},i)=><div className="pool-option" key={option.id}
    data-divider={i>0&&source!=='Pool'&&items[i-1].source==='Pool'||undefined}>{render(option)}</div>)}
   {(hidden>0||open)&&<button ref={button} className="pool-more" aria-expanded={open}
-    aria-label={`Expand ${label} pool, ${hidden} more`} title={`View all ${label} candidates and suggestions`}
-    onClick={()=>open?close():setOpen(true)}>{hidden>0?'+'+hidden:'×'}</button>}
-  {open&&<div ref={panel} className="board-flyout pool-grid" role="region" aria-label={label+' pool'}>
+    aria-label={`Expand ${label} pool, ${hidden} more`}
+    onPointerEnter={enter} onPointerLeave={leave}
+    onClick={()=>mode==='pinned'?close():pin()}>{hidden>0?'+'+hidden:'×'}</button>}
+  {open&&<div ref={panel} data-mode={mode} onPointerEnter={cancel} onPointerLeave={leave} onFocusCapture={pin}
+    className="board-flyout pool-grid" role="region" aria-label={label+' pool'}>
     <strong>{label} alternatives</strong>
     {items.map(({option,source})=><div key={option.id} title={names[option.id]}>
      {render(option,()=>{close();button.current?.focus({preventScroll:true});})}

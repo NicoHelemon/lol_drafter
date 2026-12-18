@@ -74,3 +74,54 @@ test('empty draft returns without confirmation',async({page})=>{
  await page.getByRole('button',{name:'Return to lobby'}).click();
  await expect(page.getByRole('button',{name:/Start draft/})).toBeVisible();
 });
+
+test('hover crosses into the grid, leaves, then click keeps the pool open',async({page})=>{
+ await board(page);
+ const more=page.locator('.pool-more').first(),grid=page.locator('.pool-grid');
+ await more.hover();
+ await expect(grid).toBeVisible();
+ await grid.locator('.champion-choice:enabled').first().hover();
+ await expect(page.getByRole('tooltip')).toBeVisible();
+ await page.locator('.brand').hover();
+ await expect(grid).toHaveCount(0);
+ await more.hover();
+ await expect(grid).toBeVisible();
+ await more.click();
+ await page.locator('.brand').hover();
+ await page.waitForTimeout(350);
+ await expect(grid).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(grid).toHaveCount(0);
+ await expect(more).toBeFocused();
+});
+
+test('enemy suggestions use the visible pool even when better statistical fits are hidden',async({page})=>{
+ const s=initialState('local-player','Host','tournament');
+ s.phase='live';s.openDraft=true;
+ s.picks={ally:[{role:'Top',championId:'266'}],enemy:[{role:'Mid',championId:'105'}]};
+ const ids=['86','122','54','157','24','126','74','67'];
+ s.roleCatalogue!.entries=ids.map((championId,i)=>({championId,role:'Top',lanePercent:100,games:30000-i*1000,pickPercent:10-i}));
+ s.dataset.pairs=ids.flatMap((candidateChampionId,i)=>[
+  {candidateChampionId,candidateRole:'Top',otherRole:'Top',otherChampionId:'266',relation:'vs',games:10000,delta2:i},
+  {candidateChampionId,candidateRole:'Top',otherRole:'Mid',otherChampionId:'105',relation:'with',games:10000,delta2:i}
+ ]);
+ await page.goto('/');
+ await page.evaluate(state=>{
+  const r={id:'flex',slug:'flex',name:'Flex',host_id:'local-player',version:0,state};
+  localStorage.setItem('draftroom-demo',JSON.stringify(r));
+  localStorage.setItem('draftroom-current',r.slug);
+ },s);
+ await page.goto('/rooms/flex/draft');
+ const top=page.getByRole('region',{name:'Top enemy picks'});
+ const malphite=top.getByRole('button',{name:'Pick Malphite Top enemy'});
+ await expect(top.locator('[data-best-fit]')).toHaveCount(3);
+ await expect(malphite).toHaveCount(0);
+ await page.getByRole('checkbox',{name:'Show best fits'}).uncheck();
+ await malphite.hover();
+ const tip=page.getByRole('tooltip');
+ await expect(tip.locator('.contribution-row > .role-image')).toHaveCount(5);
+ await expect(tip.locator('.contribution-row').first().locator('.contribution-cell').first()).toHaveAttribute('aria-label',/Against Top Aatrox/);
+ await malphite.click();
+ await expect(malphite).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('alert')).toHaveCount(0);
+});

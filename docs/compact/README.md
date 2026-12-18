@@ -28,12 +28,20 @@ Les quatrième et cinquième picks bleus peuvent occuper Top et Support. Le rôl
 
 ## Pool et catalogue
 
-Le compteur développe les alternatives du rôle en conservant les membres indisponibles. Le + indépendant ouvre le catalogue et permet de modifier la liste. Cliquer sur le portrait choisi en Open le désélectionne.
+Le survol de +N dévoile les alternatives du rôle, y compris les champions indisponibles. Un clic fixe la liste. Au clavier ou sur écran tactile, activer directement +N. Le + indépendant ouvre le catalogue et permet de modifier la liste. Cliquer sur le portrait choisi en Open le désélectionne.
 
 ![Grand pool](pool.webp)
 ![Catalogue du Top](catalogue.webp)
 
+En Open, le premier ban s’applique à la case choisie, puis chaque clic remplit une case libre de la même équipe. La fenêtre se ferme au cinquième ban. Undo annule un seul choix.
+
+![Saisie des bans](bans.webp)
+
 ## Inspection et collaboration
+
+Les cinq rôles restent au centre de la matrice, même en draft partielle. Les alliés restent à gauche et les adversaires à droite. With et Against indiquent la relation avec le champion survolé.
+
+![Malphite proposé en Top adverse, Best Fits désactivé](malphite.webp)
 
 ![Contributions individuelles et impact collectif](tooltip.webp)
 ![Échange suggéré entre Jayce et Akali](swaps.webp)

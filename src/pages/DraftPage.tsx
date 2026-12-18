@@ -101,7 +101,7 @@ export default function DraftPage({ onObserve,tools,dataPanel,version,state, uid
         {(['ally','enemy'] as Team[]).map(team => <section className={`team-bans ${team}${state.draftMode&&!state.openDraft&&state.bans[team].some((_,i)=>canBan(state,team,i))?' current-bans':''}`}  aria-label={team === 'ally' ? 'Ally bans' : 'Enemy bans'} key={team}>
           <TeamSummary team={team} state={state} result={evaluation[team]}/><b>Bans</b><div className="bans">
             {state.bans[team].map((id, slot) => <div key={slot}>
-              <button title={id?names[id]:undefined} aria-label={`Ban ${slot + 1} ${team}`} disabled={busy||readOnly||!canBan(state,team,slot)} onClick={() => setPicker(state.draftMode==='ranked'?{kind:'bans',team}:{kind:'ban',team,slot})}>
+              <button title={id?names[id]:undefined} aria-label={`Ban ${slot + 1} ${team}`} disabled={busy||readOnly||!canBan(state,team,slot)} onClick={() => setPicker(state.openDraft?{kind:'bans',team,target:{slot,id}}:state.draftMode==='ranked'?{kind:'bans',team}:{kind:'ban',team,slot})}>
                 {id ? <Portrait id={id} /> : <span>+</span>}
               </button>
               {id&&state.openDraft && <button className="remove-ban" aria-label={`Remove ban ${names[id]}`} disabled={busy||readOnly||!canBan(state,team,slot)} onClick={() => void change(s => {
@@ -149,7 +149,7 @@ export default function DraftPage({ onObserve,tools,dataPanel,version,state, uid
                 active={activeTooltip===tooltipKey}
                 onActivate={()=>setActiveTooltip(tooltipKey)}
                 onDeactivate={()=>setActiveTooltip(old=>old===tooltipKey ? null : old)}
-                onPick={() => {close?.();setActiveTooltip(null);void change(s=>toggleRoleCandidate(s,team,role,option.id));}}
+                onPick={() => {close?.();setActiveTooltip(null);void change(s=>toggleRoleCandidate(s,team,role,option.id,showBestFits));}}
                 onDragStart={e => start(e,team,role,option.id)} onDragEnd={() => {setDragged(null);setOver(null);}} dragging={!!dragged||!!roleDrag} />;
           };
           return <section key={team} className={`draft-cell ${team}${player?.id === uid ? ' mine' : ''}${available ? ' drop-available' : ''}${over === key ? ' drop-over' : ''}${pending ? ' transfer-pending' : ''}${state.draftMode&&!state.openDraft&&editable?' current-pick':''}${roleAvailable?' role-drop-target':''}${roleAvailable&&roleOver===role?' role-drop-over':''}`}

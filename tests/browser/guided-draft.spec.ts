@@ -148,3 +148,29 @@ test('dropping your role into the observers area clears its candidates while kee
 test('the lobby mode menu supports keyboard selection with short explanations',async({page})=>{
  await create(page,'ranked');const trigger=page.getByRole('button',{name:'Draft mode',exact:true});await trigger.focus();await page.keyboard.press('ArrowDown');await expect(page.getByRole('option',{name:'Ranked draft',exact:true})).toBeFocused();await page.keyboard.press('Home');await expect(page.getByRole('option',{name:'Open draft',exact:true})).toBeFocused();await page.keyboard.press('Enter');await expect(trigger).toContainText('Open draft');await expect(trigger).toHaveAttribute('title',/in any order/);await expect(page.locator('.lobby-mode>small')).toHaveClass('sr-only');await expect(page.getByRole('button',{name:'Import enemy team',exact:true})).toBeVisible();mkdirSync(folder,{recursive:true});await trigger.click();await page.screenshot({path:folder+'/lobby-mode-menu.png',fullPage:true});
 });
+
+test('Open keeps bans together from the chosen slot, closes on five and undoes only the last ban',async({page})=>{
+ await create(page,'open');
+ await page.getByRole('button',{name:'Start draft'}).click();
+ await page.getByRole('button',{name:'Ban 3 enemy'}).click();
+ const dialog=page.getByRole('dialog');
+ for(const name of ['Aatrox','Ahri','Akali','Akshan','Alistar']){
+  const query=dialog.getByRole('textbox',{name:'Search champions'});
+  await query.fill(name);
+  await dialog.getByRole('button',{name,exact:true}).click();
+  if(name!=='Alistar'){
+   await expect(query).toHaveValue('');
+   await expect(dialog.getByRole('button',{name,exact:true})).toBeDisabled();
+  }
+ }
+ await expect(dialog).toHaveCount(0);
+ const full=(await state(page)).bans.enemy;
+ expect(full[2]).toBe('266');
+ expect(full.filter(Boolean)).toHaveLength(5);
+ await page.getByRole('button',{name:'Undo',exact:true}).click();
+ expect((await state(page)).bans.enemy).toEqual([...full.slice(0,4),null]);
+ await page.getByRole('button',{name:'Ban 1 ally'}).click();
+ await expect(dialog.getByRole('button',{name:'Ahri',exact:true})).toBeDisabled();
+ await page.keyboard.press('Escape');
+ await expect(dialog).toHaveCount(0);
+});

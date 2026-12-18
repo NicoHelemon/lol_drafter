@@ -1,4 +1,4 @@
-import {scoreLabel} from '../domain/candidates';
+import {scoreLabel} from './roomScore';
 import type {teamAdvantage} from '../domain/teamScore';
 
 export default function TeamAdvantage({result,side}:{result:ReturnType<typeof teamAdvantage>;side:'blue'|'red'}){

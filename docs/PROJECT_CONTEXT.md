@@ -259,7 +259,11 @@ et indice ne sont pas des winrates prédits.
   de cinq options ; les compléments ne deviennent pas des candidats personnels/picks.
 - Plateau Compact expérimental, limité à la phase live. Les cinq lignes comparent
   les deux équipes. Le côté de carte définit leur couleur. Le compteur +N
-  développe les alternatives du rôle, le bouton + ouvre le catalogue.
+  affiche les alternatives au survol et les épingle au clic. Le bouton + ouvre
+  le catalogue. En Open, les bans se saisissent en série pour une même équipe,
+  avec un historique par choix. La matrice de contributions garde les cinq
+  rôles au centre. La validation des suggestions utilise le même réglage
+  Show best fits que la liste affichée.
   CompactPool mesure la place disponible et privilégie les candidats explicites
   disponibles, puis les suggestions externes, puis les choix indisponibles.
   Le pick est isolé à gauche. Les panneaux et le réglage Best Fits sont locaux.
