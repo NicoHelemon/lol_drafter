@@ -62,13 +62,42 @@ fractionnaire reprennent les conventions individuelles. La dispersion concerne
 les deux équipes, sans mesurer l’incertitude des Delta 2. P(D > 0) ne prédit
 pas le taux de victoire.
 
-[Enemy threats](enemy-threats.md) conserve le partage proportionnel des ex æquo,
-le seuil de 200 observations uniquement en simulation et les statuts distincts.
-La faisabilité d’un pick non vu se teste sur les dix rôles. Impact est une
-association qui inclut les changements de compositions alliées compatibles.
+### Champion insights
+
+Un seul tableau permet de consulter les deux camps dans Pool analysis.
+**Allied picks** est sélectionné par défaut, par Impact décroissant.
+**Enemy threats** commence par les impacts les plus négatifs. Les tris,
+filtres par rôle et limites de lignes sont indépendants. Cinq lignes sont
+visibles initialement. Aucune action dans ce tableau ne sollicite le Worker.
+Analyze composition et View details gardent uniquement [Enemy threats](enemy-threats.md).
+
+Pour chaque champion-rôle C, [le Worker](../../src/analysis/enemies.ts)
+reprend les mêmes scores bruts D et les mêmes poids w (1 en simulation).
+Si M est la masse totale et m la masse contenant C, Appearance vaut m/M.
+La moyenne conditionnelle est la somme des wD contenant C divisée par m.
+Impact soustrait la moyenne globale à cette moyenne conditionnelle. Imposer
+C sur son rôle, toutes choses égales par ailleurs, conserve les mêmes poids
+relatifs entre confrontations compatibles. La moyenne obtenue est donc
+cette espérance conditionnelle. Les contraintes sur les autres champions
+peuvent changer, ce qui exclut une interprétation causale ou stratégique.
+
+Pour Best 10% presence, prendre la masse B strictement au-dessus de Q90 et
+la masse E à Q90. Appliquer à chaque ex æquo la fraction
+f = (M/10 − B)/E, bornée entre 0 et 1 pour les erreurs d’arrondi.
+La présence vaut (B_C + f E_C)/(M/10), où les indices C restreignent les
+sommes aux confrontations contenant C. Le Lift divise cette présence par
+Appearance. Le même calcul utilise les scores strictement sous Q10 côté
+adverse. Les quatre identités par rôle se vérifient avant filtrage.
+
+Le classement de chaque camp écarte les picks garantis (Impact nul),
+impossibles, réalisables non observés et ceux sous 200 observations en
+Monte-Carlo. En exact, toute masse positive variable est classée.
+La faisabilité d’un pick non vu se teste sur les dix rôles.
 Les deux buffers d’indices ont le même ordre que les scores et masses. Les
 sommes de masses et scores pondérés par rôle sont additives par champion dans
 chaque camp grâce à l’unicité. Aucune suggestion de ban.
+
+### Worst matchups
 
 Worst matchups trie le score brut croissant, puis les identifiants par rôle
 allié et adverse. Seules les dix affectations identiques sont dédupliquées
@@ -78,7 +107,28 @@ La distance vaut 10 moins les deux tailles d’intersection de champions calcul�
 séparément par camp, sans tenir compte des permutations internes. Cinq lignes
 initiales, au plus 50. En simulation il s’agit des pires cas observés.
 
-## Mesures locales
+### Coût supplémentaire de la vue alliée
+
+Comparaison locale avec 75e26c5 sur le même artefact et les mêmes scénarios
+(graine 42), médiane de 18 différences de temps avec ordre alterné après
+échauffement. Les points de reprise du Worker sont remplacés par des promesses
+immédiates. Le volume est celui des lignes alliées sérialisées par V8, hors
+tas temporaire et rendu. Les résultats adverses et les listes Worst matchups
+sérialisés sont identiques avant et après sur les trois cas.
+
+| Pools | Scénarios | Temps ajouté | Octets ajoutés |
+| --- | ---: | ---: | ---: |
+| 3 par rôle des deux côtés | 7 776 exacts | 0,25 ms | 2 184 |
+| 5 par rôle des deux côtés | 100 000 simulés | 3,31 ms | 3 660 |
+| 10 alliés par rôle contre le général | 100 000 simulés | 2,56 ms | 7 307 |
+
+Un parcours supplémentaire de cinq positions par scénario suffit.
+Les accumulateurs temporaires occupent cinq lignes par champion du catalogue.
+Aucun buffer de scénarios supplémentaire. Les tests comparent les deux camps
+par symétrie et confrontent les moyennes conditionnelles à des picks imposés,
+en exact puis sur trois exemples simulés avec cinq erreurs types combinées.
+
+## Mesures locales avant Allied picks
 
 Artefact réel du 17 décembre 2026, snapshot b293f5ac, Node, corpus déjà chargé,
 sans rendu ni pauses du Worker. Candidats les plus joués par rôle, identiques

@@ -19,6 +19,7 @@ export interface Threat {
 }
 export interface EnemyDiagnostics {
   threats: Threat[];
+  alliedPicks?: Threat[];
   // Indices into the original transferable scenario buffers.
   worst: Record<Diversity, number[]>;
 }
@@ -26,45 +27,47 @@ export interface EnemyDiagnostics {
 // These sufficient statistics are additive across roles for a given champion
 // because the five champions in a legal draw are distinct.
 function emptyMass() {
-  return {count: 0, mass: 0, scoreSum: 0, below: 0, tied: 0};
+  return {count: 0, mass: 0, scoreSum: 0, strictTail: 0, tied: 0};
 }
 
 type Population = Pick<PreparedAnalysis,'pools'> & {joint?: PreparedAnalysis['pools']};
 
 // Both sides use aligned indices. Dropping the role offset aggregates a
 // champion once per matchup even if the champion flexes across roles.
-export function scenarioMasses(result: SimulationResult, teams: Uint16Array, byRole=true) {
-  const {championIds: ids, scores, weights, q10, N} = result;
+export function scenarioMasses(result: SimulationResult, teams: Uint16Array, byRole=true, upper=false) {
+  const {championIds: ids, scores, weights, N} = result;
+  const boundary = upper ? result.q90 : result.q10;
   const rows = Array.from({length: (byRole ? 5 : 1) * ids.length}, emptyMass);
   const total = emptyMass();
   for (let i = 0; i < N; i++) {
     const score = scores[i], w = weights?.[i] ?? 1;
-    const below = score < q10 ? w : 0, tied = score === q10 ? w : 0;
+    const strictTail = (upper ? score > boundary : score < boundary) ? w : 0, tied = score === boundary ? w : 0;
     total.mass += w;
-    total.below += below;
+    total.strictTail += strictTail;
     total.tied += tied;
     for (let r = 0; r < 5; r++) {
       const a = rows[(byRole ? r * ids.length : 0) + teams[i * 5 + r]];
       a.count++;
       a.mass += w;
       a.scoreSum += w * score;
-      a.below += below;
+      a.strictTail += strictTail;
       a.tied += tied;
     }
   }
   return {rows,total};
 }
 
-function summarize(result: SimulationResult, prepared: Population) {
+function summarize(result: SimulationResult, prepared: Population, side: 'ally' | 'enemy') {
   const {championIds: ids, N} = result;
-  const {rows,total} = scenarioMasses(result,result.teams);
+  const allied = side === 'ally';
+  const {rows,total} = scenarioMasses(result, allied ? result.allyTeams! : result.teams, true, allied);
   const roles = prepared.joint ?? prepared.pools;
-  const offset = roles.length - 5;
-  // Every atom at Q10 receives the same fraction of its own probability.
+  const offset = allied ? 0 : roles.length - 5;
+  // Every atom at the boundary receives the same fraction of its own probability.
   const tail = total.mass / 10;
-  const fraction = Math.max(0, Math.min(1, (tail - total.below) / total.tied));
+  const fraction = Math.max(0, Math.min(1, (tail - total.strictTail) / total.tied));
   const threats: Threat[] = [];
-  prepared.pools.forEach((pool, r) => {
+  roles.slice(offset,offset+5).forEach((pool, r) => {
     // An unobserved option can be legal even when the sample only showed
     // one champion. Prove feasibility by forcing that edge in the matching.
     const possible = pool.filter(p => rows[r * ids.length + p.champion].count ||
@@ -76,7 +79,7 @@ function summarize(result: SimulationResult, prepared: Population) {
         : !a.count ? 'unseen'
         : result.method === 'monte-carlo' && a.count < MIN_APPEARANCES ? 'rare' : 'ranked';
       const appearance = a.mass / total.mass;
-      const presence = status === 'fixed' ? 1 : Math.min(1, (a.below + fraction * a.tied) / tail);
+      const presence = status === 'fixed' ? 1 : Math.min(1, (a.strictTail + fraction * a.tied) / tail);
       const mean = a.count === N ? result.mean : a.mass ? a.scoreSum / a.mass : null;
       threats.push({championId: ids[p.champion], role: ROLES[r], status, count: a.count,
         appearance, presence, mean, impact: mean === null ? null : mean - result.mean,
@@ -141,9 +144,11 @@ function orderedIndices({teams, allyTeams, scores}: SimulationResult) {
 
 export async function enemyDiagnostics(result: SimulationResult, prepared: Population,
   checkpoint: () => Promise<void>): Promise<EnemyDiagnostics> {
-  const threats = summarize(result, prepared);
+  const threats = summarize(result, prepared, 'enemy');
   await checkpoint();
   const {teams, allyTeams, scores} = result;
+  const alliedPicks = allyTeams && prepared.joint ? summarize(result, prepared, 'ally') : undefined;
+  if (alliedPicks) await checkpoint();
   const next = orderedIndices(result);
   await checkpoint();
   const worst: EnemyDiagnostics['worst'] = {overall: [], balanced: [], high: []};
@@ -168,5 +173,5 @@ export async function enemyDiagnostics(result: SimulationResult, prepared: Popul
     }
     if (worst.high.length === WORST_LIMIT && worst.balanced.length === WORST_LIMIT) break;
   }
-  return {threats, worst};
+  return {threats, alliedPicks, worst};
 }

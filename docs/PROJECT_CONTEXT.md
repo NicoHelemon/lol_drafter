@@ -310,7 +310,9 @@ Algorithme détaillé : [implémentation 2B](analysis/find-best-compositions.md)
 best compositions. Calcul au premier accès sur les dix rôles, indépendant du
 classement. Normaliser globalement le produit des poids sur les confrontations
 légales. Exact jusqu’à 100 000 combinaisons, sinon 100 000 scénarios acceptés.
-Enemy threats global et Worst matchups conservent les deux camps. Les limites
+Champion insights présente Allied picks (Impact décroissant, meilleurs 10 %)
+et Enemy threats (Impact croissant, pires 10 %) sur ces mêmes confrontations.
+Worst matchups conserve les deux camps. Les limites
 de recherche 2B ne bloquent pas cette distribution.
 
 ## 6. Décisions structurantes

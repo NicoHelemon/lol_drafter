@@ -139,3 +139,6 @@
  .matchup-list strong{min-width:40px}
  .matchup-rank{min-width:18px}
 }
+.analysis-tabs.insight-tabs{margin:8px 0 12px;gap:6px}
+.insight-tabs button{font-size:13px;padding:10px 12px}
+.ally-positive{color:#74cfaf}

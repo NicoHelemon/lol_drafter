@@ -159,6 +159,7 @@ test('keeps details independent, sorts headers, and explicitly selects a recomme
  await table.getByRole('button',{name:'View details',exact:true}).first().click();await expect(page.getByRole('region',{name:'Composition analysis results'})).toBeVisible();await expect(page.locator('.setup-team.ally .tile-selected')).toHaveCount(0);
  await expect(page.getByRole('region',{name:'Enemy threats'})).toBeVisible();
  await expect(page.getByRole('region',{name:'Worst enemy compositions'})).toBeVisible();
+ await expect(page.getByRole('tab',{name:'Allied picks'})).toHaveCount(0);
  await page.getByRole('button',{name:'Back to recommendations'}).click();await expect(table.locator('tr')).toHaveCount(25);await expect(region.locator('.recommendation-table th').nth(3)).toHaveAttribute('aria-sort','descending');
  const requests=server.artifactRequests;await table.getByRole('button',{name:'View details',exact:true}).first().click();await expect(page.getByRole('region',{name:'Composition analysis results'})).toBeVisible();expect(server.artifactRequests).toBe(requests);await page.getByRole('button',{name:'Back to recommendations'}).click();
  await page.getByLabel('Recommendation diversity').selectOption('high');await expect(region).toContainText('4 recommendations');await expect(region).toContainText('meet this diversity level');
@@ -208,6 +209,7 @@ test('uses the role filter by default, allows exotic additions, and never falls 
 test('enemy panels use the original distribution, filter locally and reset with the analysis',async({page})=>{
  const server=await backend(page);
  await page.goto('/analysis');await example(page);await analyze(page);
+ await expect(page.getByRole('tab',{name:'Allied picks'})).toHaveCount(0);
  const threats=page.getByRole('region',{name:'Enemy threats'});
  const worst=page.getByRole('region',{name:'Worst enemy compositions'});
  const requests=server.shards;
@@ -240,6 +242,7 @@ test('enemy panels use the original distribution, filter locally and reset with 
 test('Monte Carlo enemy panels expand independently on mobile',async({page})=>{
  const server=await backend(page);server.large=true;
  await page.goto('/analysis');await example(page);await analyze(page);
+ await expect(page.getByRole('tab',{name:'Allied picks'})).toHaveCount(0);
  const threats=page.getByRole('region',{name:'Enemy threats'});
  const worst=page.getByRole('region',{name:'Worst enemy compositions'});
  await expect(worst).toContainText('100,000 simulated draws');
@@ -264,7 +267,35 @@ test('pool analysis uses both teams and survives tab changes without a new job',
  await pool.click();
  const results=page.getByRole('region',{name:'Pool analysis results'});
  await expect(results.locator('.analysis-metrics b')).toHaveCount(5);
- await expect(results.getByRole('region',{name:'Enemy threats'})).toBeVisible();
+ const insights=results.getByRole('region',{name:'Champion insights'});
+ const allied=insights.getByRole('tab',{name:'Allied picks'}), enemies=insights.getByRole('tab',{name:'Enemy threats'});
+ const impact=insights.getByRole('button',{name:'Sort by Impact'});
+ const rows=insights.locator('tbody tr');
+ await expect(allied).toHaveAttribute('aria-selected','true');
+ await expect(insights.getByRole('button',{name:'Sort by Best 10% presence'})).toBeVisible();
+ await expect(insights.locator('th').last()).toHaveAttribute('aria-sort','descending');
+ await expect(rows).toHaveCount(5);
+ await insights.getByRole('button',{name:'Show more'}).click();
+ await expect(rows).toHaveCount(10);
+ const values=await rows.locator('strong').evaluateAll(xs=>xs.map(x=>Number(x.textContent)));
+ expect(values).toEqual([...values].sort((a,b)=>b-a));
+ await expect(insights.locator('.ally-positive').first()).toBeVisible();
+ await expect(insights.locator('.enemy-negative').first()).toBeVisible();
+ await insights.screenshot({path:'test-results/insights-desktop.png'});
+ await impact.click();
+ await insights.getByLabel('Filter allied picks by role').selectOption('Mid');
+ await expect(rows).toHaveCount(2);
+ await enemies.click();
+ await expect(insights.getByLabel('Filter threats by role')).toHaveValue('all');
+ await expect(insights.locator('th').last()).toHaveAttribute('aria-sort','ascending');
+ await expect(insights.getByRole('button',{name:'Sort by Worst 10% presence'})).toBeVisible();
+ await impact.click();
+ await enemies.press('ArrowLeft');
+ await expect(allied).toHaveAttribute('aria-selected','true');
+ await expect(insights.getByLabel('Filter allied picks by role')).toHaveValue('Mid');
+ await expect(insights.locator('th').last()).toHaveAttribute('aria-sort','ascending');
+ await enemies.click();
+ await expect(insights.locator('th').last()).toHaveAttribute('aria-sort','descending');
  const worst=results.getByRole('region',{name:'Worst matchups'});
  await expect(worst.locator('li').first().locator('.portrait')).toHaveCount(10);
  await worst.getByRole('combobox').selectOption('overall');
@@ -275,6 +306,7 @@ test('pool analysis uses both teams and survives tab changes without a new job',
  await best.click();await expect(page.getByLabel('Recommendation diversity')).toHaveValue('high');
  await page.getByRole('button',{name:'View details'}).first().click();
  await expect(page.getByRole('region',{name:'Worst enemy compositions'})).toBeVisible();
+ await expect(page.getByRole('tab',{name:'Allied picks'})).toHaveCount(0);
  await page.getByRole('button',{name:'Back to recommendations'}).click();await pool.click();
  await expect(results.getByLabel('Filter threats by role')).toHaveValue('Top');
  expect(await results.locator('.analysis-diagnostics').innerText()).toEqual(details);
@@ -284,6 +316,11 @@ test('pool analysis uses both teams and survives tab changes without a new job',
  await page.setViewportSize({width:390,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await worst.screenshot({path:'test-results/pool-mobile.png'});
+ await allied.click();
+ await insights.getByLabel('Filter allied picks by role').selectOption('all');
+ await expect(rows).toHaveCount(5);
+ await insights.screenshot({path:'test-results/insights-mobile.png'});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.getByRole('button',{name:'Remove Karma from ally Top pool'}).click();
  await expect(pool).toHaveCount(0);await expect(results).toHaveCount(0);
 });
