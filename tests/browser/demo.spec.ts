@@ -168,6 +168,7 @@ test("full-width draft integrates pool candidates, score overlays and disabled p
   await expect(top.locator('[data-champion="122"]')).toHaveClass(
     /tile-unavailable/,
   );
+  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await page.getByLabel("Remove ban Darius").click();
   await expect(
     top.getByRole("button", { name: "Pick Darius Top ally", exact: true }),

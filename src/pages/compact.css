@@ -325,7 +325,6 @@ body:has(.app.compact) .contribution-tooltip.side-red {--ally:#ff989a;--enemy:#8
 .compact .pool-grid>div {padding:9px 3px 5px;border-radius:6px;background:#152235}
 .compact .pool-grid b {font-size:12px}
 .compact .pool-grid small {font-size:11px}
-.compact .swap-content {width:min(760px,100vw - 16px)}
 .compact .swap-row {padding:10px 5px}
 .compact .swap-row:hover {background:#152235}
 .compact .swap-confirm,.compact .swap-prompt .modal {padding:18px}
