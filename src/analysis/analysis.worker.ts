@@ -1,5 +1,6 @@
+import {preparePool,analyzePool} from './pool';
 import {enemyDiagnostics} from './enemies';
-import {findBestCompositions,validateSearchInput,searchLoadingInput} from './search';
+import {findBestCompositions,validatePoolInput,validateSearchInput,searchLoadingInput} from './search';
 import {champions} from '../data/provider';
 import {AnalysisCorpus,NoLegalTeamsError,SamplingLimitError,prepareAnalysis,validateAnalysisInput,type RawShard} from './model';
 import {Simulation} from './simulation';
@@ -18,10 +19,10 @@ scope.onmessage=event=>{
 async function run(job:Exclude<AnalysisWorkerRequest,{type:'cancel'}>,signal:AbortSignal){
  const start=performance.now(),send=(m:AnalysisWorkerMessage,transfer?:Transferable[])=>{if(active===job.id&&!signal.aborted)scope.postMessage(m,transfer);},check=()=>{if(signal.aborted||active!==job.id)throw new DOMException('Analysis cancelled','AbortError');};
  try{
-  if(job.type==='search')validateSearchInput(job.input,new Set(ids));else validateAnalysisInput(job.input,new Set(ids));
+  if(job.type==='run')validateAnalysisInput(job.input,new Set(ids));else if(job.type==='search')validateSearchInput(job.input,new Set(ids));else validatePoolInput(job.input,new Set(ids));
   const fingerprint=canonical(job.context);if(!corpus||fingerprint!==contextFingerprint){corpus=new AnalysisCorpus(ids,job.context);contextFingerprint=fingerprint;}
   const data=corpus,sid=job.context.metadata.snapshotId!;if(!/^[a-f0-9]{64}$/.test(sid))throw Error('Invalid statistics snapshot');
-  const keys=data.keys(job.type==='search'?searchLoadingInput(job.input):job.input),loading:LoadingDiagnostics={memoryRows:keys.filter(k=>data.has(k)).length,diskRows:0,downloadedRows:0,downloadBytes:0,persistentCache:true,source:data.isCompact?'compact-memory':'raw',artifactRequests:0,artifactBytes:0,artifactDecodedBytes:0};
+  const keys=data.keys(job.type!=='run'?searchLoadingInput(job.input):job.input),loading:LoadingDiagnostics={memoryRows:keys.filter(k=>data.has(k)).length,diskRows:0,downloadedRows:0,downloadBytes:0,persistentCache:true,source:data.isCompact?'compact-memory':'raw',artifactRequests:0,artifactBytes:0,artifactDecodedBytes:0};
   let remaining=keys.filter(k=>!data.has(k));send({type:'progress',id:job.id,phase:'loading',done:keys.length-remaining.length,total:keys.length});
   if(remaining.length){
    const disk=await cache.readArtifact(sid,data.signature);check();
@@ -63,11 +64,29 @@ async function run(job:Exclude<AnalysisWorkerRequest,{type:'cancel'}>,signal:Abo
    const result=await findBestCompositions(data,job.input,{check,yield:tick,progress:(phase,done,total)=>send({type:'progress',id:job.id,phase,done,total})});check();const finished=performance.now();
    send({type:'search-result',id:job.id,result,loading,timings:{loadingMs:loaded-start,preparationMs:0,simulationMs:finished-loaded,statisticsMs:0,totalMs:finished-start}});return;
   }
-  const prepared=prepareAnalysis(data,job.input),ready=performance.now();
-  const simulation=combinationBound(prepared)<=EXACT_MAX_COMBINATIONS?new ExactAnalysis(prepared,job.input.seed):new Simulation(prepared,job.input.seed);while(!simulation.done){check();simulation.step();send({type:'progress',id:job.id,phase:'simulating',done:simulation.accepted,total:simulation instanceof ExactAnalysis?simulation.limit:simulation.N});await tick();}
-  check();const sampled=performance.now(),result=simulation.finish();
-  const enemies=await enemyDiagnostics(result,prepared,async()=>{await tick();check();});
+  const checkpoint=async()=>{await tick();check();};
+  async function evaluate(){
+   if(job.type==='pool'){
+    const prepared=preparePool(data,job.input),ready=performance.now();
+    const result=await analyzePool(prepared,job.input.seed,async(done,total)=>{
+     send({type:'progress',id:job.id,phase:'simulating',done,total});await checkpoint();
+    });
+    return {prepared,ready,result,sampled:performance.now()};
+   }
+   if(job.type!=='run')throw Error('Unexpected job');
+   const prepared=prepareAnalysis(data,job.input),ready=performance.now();
+   const simulation=combinationBound(prepared)<=EXACT_MAX_COMBINATIONS?new ExactAnalysis(prepared,job.input.seed):new Simulation(prepared,job.input.seed);
+   while(!simulation.done){
+    check();simulation.step();
+    send({type:'progress',id:job.id,phase:'simulating',done:simulation.accepted,total:simulation instanceof ExactAnalysis?simulation.limit:simulation.N});
+    await checkpoint();
+   }
+   const sampled=performance.now(),result=simulation.finish();
+   return {prepared,ready,sampled,result};
+  }
+  const {prepared,ready,sampled,result}=await evaluate();
+  const enemies=await enemyDiagnostics(result,prepared,checkpoint);
   const finished=performance.now();check();
-  send({type:'result',id:job.id,result,enemies,loading,timings:{loadingMs:loaded-start,preparationMs:ready-loaded,simulationMs:sampled-ready,statisticsMs:finished-sampled,totalMs:finished-start}},[result.teams.buffer,result.scores.buffer,...(result.weights?[result.weights.buffer]:[])]);
+  send({type:'result',id:job.id,result,enemies,loading,timings:{loadingMs:loaded-start,preparationMs:ready-loaded,simulationMs:sampled-ready,statisticsMs:finished-sampled,totalMs:finished-start}},[result.teams.buffer,result.scores.buffer,...(result.allyTeams?[result.allyTeams.buffer]:[]),...(result.weights?[result.weights.buffer]:[])]);
  }catch(error){if(signal.aborted||active!==job.id)return;controller?.abort();const message=error instanceof Error?error.message:'Analysis could not be completed. Retry.';scope.postMessage({type:'error',id:job.id,message,kind:error instanceof NoLegalTeamsError?'population':error instanceof SamplingLimitError?'sampling':'data'});}
 }

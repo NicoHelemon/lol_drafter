@@ -21,6 +21,7 @@ function coverage(counts:ArrayLike<number>,total:number):Coverage{return {missin
 export interface SimulationResult extends ReturnType<typeof describeScores> {
  method:'monte-carlo'|'exact';weights?:Float64Array;
  N:number;seed:number;attempts:number;rejects:number;acceptance:number;
+ allyTeams?:Uint16Array;directDraws?:number;
  championIds:string[];teams:Uint16Array;scores:Float64Array;
  contributions:{allies:number;matchups:number;enemies:number;sum:number};
  coverage:{allies:Coverage;matchups:Coverage;enemies:Coverage;overall:Coverage};

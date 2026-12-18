@@ -63,7 +63,7 @@ export interface PoolChoice {champion:number;key:number;weight:number}
 export function hasLegalTeam(pools:PoolChoice[][]){
  const owners=new Map<number,number>();
  function match(role:number,seen:Set<number>):boolean {for(const p of pools[role]){if(p.weight<=0||seen.has(p.champion))continue;seen.add(p.champion);const owner=owners.get(p.champion);if(owner===undefined||match(owner,seen)){owners.set(p.champion,role);return true;}}return false;}
- return pools.length===5&&pools.every((_,r)=>match(r,new Set()));
+ return (pools.length===5||pools.length===10)&&pools.every((_,r)=>match(r,new Set()));
 }
 export function validateAnalysisInput(input:AnalysisInput,ids:Set<string>){
  if(input.picks.length!==5||new Set(input.picks.map(p=>p.role)).size!==5||input.picks.some(p=>!ROLES.includes(p.role)||!ids.has(p.championId))||new Set(input.picks.map(p=>p.championId)).size!==5)throw Error('Choose five different allies, one per role');

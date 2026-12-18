@@ -18,7 +18,7 @@ export function describeWeightedScores(scores:Float64Array,weights:Float64Array)
  let variance=0;for(let i=0;i<scores.length;i++)variance+=weights[i]/total*(scores[i]-mean)**2;
  return {mean,variance,standardDeviation:Math.sqrt(variance),...weightedQuantiles(scores,weights),favorable,neutral,unfavorable:Math.max(0,1-favorable-neutral),histogram:[...bins.values()].sort((a,b)=>a.index-b.index)};
 }
-function coverage(counts:Float64Array,mass:number):Coverage {
+export function coverage(counts:Float64Array,mass:number):Coverage {
  const missing=counts[0]/mass,one=counts[1]/mass,two=counts[2]/mass,total=missing+one+two;return {missing,one,two,total,knownFraction:(one+two)/total};
 }
 /** Chunkable exhaustive traversal; weights are conditioned on global champion uniqueness. */

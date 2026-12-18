@@ -2,7 +2,7 @@
 import {ROLES,type Pick,type RoleCatalogue} from '../domain/types';
 import {ANALYSIS_MIN_GAMES,type AnalysisInput} from './model';
 import {selectionMessage} from './presentation';
-import {searchPools,validateSearchInput,type SearchInput} from './search';
+import {searchPools,validatePoolInput,type SearchInput} from './search';
 import {seatPool,type AnalysisTeam} from './teams';
 export function enemyPopulation(team:AnalysisTeam):AnalysisInput['enemy']{
  return Object.fromEntries(ROLES.map(role=>{const seat=team.seats[role],pool=seatPool(seat,role);return [role,seat.fixed?{kind:'fixed',championId:seat.fixed}:pool.length===1?{kind:'fixed',championId:pool[0]}:pool.length||seat.player?{kind:'pool',champions:[...pool]}:{kind:'general'}];}));
@@ -22,7 +22,7 @@ export function configurationSpace(input:SearchInput,catalogue:RoleCatalogue|und
  if(missing.length)return {kind:'incomplete',message:`Add allied candidates for ${missing.map(r=>r==='ADC'?'Bottom':r).join(', ')}.`,upperBound:0};
  for(const role of ROLES){const p=input.enemy?.[role];if(p?.kind==='pool'&&!p.champions.length)return {kind:'incomplete',message:`The imported ${role==='ADC'?'Bottom':role} enemy pool is empty. Add candidates or remove the profile to use the general population.`,upperBound:0};}
  const pools=searchPools(input),upperBound=pools.reduce((n,p)=>n*p.length,1);
- try{validateSearchInput(input,ids);}catch(e){return {kind:'incompatible',message:e instanceof Error?selectionMessage(e.message):'Incompatible selections and pools.',upperBound};}
+ try{validatePoolInput(input,ids);}catch(e){return {kind:'incompatible',message:e instanceof Error?selectionMessage(e.message):'Incompatible selections and pools.',upperBound};}
  const blocked=new Set(input.bans),enemy=ROLES.map(role=>{const p=input.enemy?.[role];return [...new Set(!p||p.kind==='general'?catalogue?.entries.filter(e=>e.role===role&&e.games>=ANALYSIS_MIN_GAMES).map(e=>e.championId)??[]:p.kind==='fixed'?[p.championId]:p.champions)].filter(id=>!blocked.has(id));});
  const lists=catalogue?[...pools,...enemy]:pools,first=matching(lists);
  if(!first)return {kind:'incompatible',message:'No legal composition. Selections, pools and bans cannot form teams with different champions.',upperBound};

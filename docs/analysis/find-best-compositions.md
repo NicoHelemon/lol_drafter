@@ -1,4 +1,5 @@
 # Find best compositions — étape 2B
+Voir aussi [Pool analysis](pool-analysis.md), seconde perspective indépendante du classement.
 
 Recherche locale dans le Worker d’Analyze composition. Aucun changement des Rooms, de la collecte, de la calibration ou du schéma Supabase.
 
