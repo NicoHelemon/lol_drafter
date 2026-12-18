@@ -106,7 +106,7 @@ function Insights({data,result,openBans,...actions}:Props) {
         <tbody>{rows.slice(0,limit).map(t => <tr key={t.role+t.championId}>
           <td><span className="enemy-name"><Portrait id={t.championId}/>{names[t.championId]}</span></td>
           <td><span className="enemy-name"><RoleIcon role={t.role}/>{roleName(t.role)}</span></td>
-          <td>{percent(t.appearance)}{sampled && <small>{t.count.toLocaleString('en-US')} draws</small>}</td>
+          <td>{percent(t.appearance)}{sampled && <small>{t.count.toLocaleString('en-US')} {result.symmetric?'weighted draws':'draws'}</small>}</td>
           <td>{percent(t.presence)}<small>Lift {t.lift!.toFixed(2)}×</small></td>
           <td><strong className={t.impact! <= -.0005 ? 'enemy-negative' : allied && t.impact! >= .0005 ? 'ally-positive' : ''}>{score(t.impact!)}</strong><small>Mean {score(t.mean!)}</small></td>
         </tr>)}</tbody>
@@ -116,7 +116,7 @@ function Insights({data,result,openBans,...actions}:Props) {
     <p className="analysis-interpretation">
       {!rows.length && (allied?'No variable allied picks to rank for this filter. ':'No variable threats to rank. ')}
       {count('fixed') > 0 && `Guaranteed picks excluded (${count('fixed')}). Their impact is zero by construction, regardless of strength. `}
-      {sampled && `At least ${MIN_APPEARANCES} draws required per champion and role. ${count('rare')} below threshold · ${count('unseen')} possible but unseen. `}
+      {sampled && `At least ${MIN_APPEARANCES} ${result.symmetric?'weighted draws':'draws'} required per champion and role. ${count('rare')} below threshold · ${count('unseen')} possible but unseen. `}
       {count('impossible') > 0 && `${count('impossible')} incompatible with champion uniqueness.`}
     </p>
     </>}

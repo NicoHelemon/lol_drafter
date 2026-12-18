@@ -1,3 +1,5 @@
+import {symmetricPools} from './bans';
+import {describeSymmetric} from './symmetric';
 import {ROLES} from '../domain/types';
 import {AnalysisCorpus, ANALYSIS_SAMPLES, hasLegalTeam, NoLegalTeamsError, prepareRolePopulation, prepareEnemyPopulation, SamplingLimitError, type PoolChoice} from './model';
 import {anonymousAlly, searchPools, validatePoolInput, type SearchInput} from './search';
@@ -134,11 +136,17 @@ export async function analyzePool(p:Prepared, seed:number,
   await checkpoint(limit,limit);
   const values=scores.subarray(0,N), normalized=weights?.subarray(0,N);
   if(normalized) for(let i=0;i<N;i++) normalized[i]/=mass;
-  const stats=normalized?describeWeightedScores(values,normalized):describeScores(values);
+  const symmetric=symmetricPools(p.joint);
+  if(symmetric){
+    sums[0]=sums[2]=(sums[0]+sums[2])/2;
+    sums[1]=0;
+    for(let i=0;i<3;i++) counts[0][i]=counts[2][i]=(counts[0][i]+counts[2][i])/2;
+  }
+  const stats=symmetric?describeSymmetric(values,normalized):normalized?describeWeightedScores(values,normalized):describeScores(values);
   const [allies,matchups,enemies]=[sums[0],sums[1],-sums[2]].map(v=>v/mass*2/45);
   const overall=Float64Array.from(counts[0],(v,i)=>v+counts[1][i]+counts[2][i]);
   const acceptance=exact?mass/p.joint.reduce((n,pool)=>n*pool.reduce((s,x)=>s+x.weight,0),1):N/attempts;
-  return {...stats,method:exact?'exact':'monte-carlo',N,seed,attempts,rejects:attempts-N,acceptance,directDraws,
+  return {...stats,...(symmetric?{symmetric:true}:{}),method:exact?'exact':'monte-carlo',N,seed,attempts,rejects:attempts-N,acceptance,directDraws,
     championIds:p.ids, teams:teams.subarray(0,5*N),allyTeams:allyTeams.subarray(0,5*N),scores:values,weights:normalized,
     contributions:{allies,matchups,enemies,sum:allies+matchups+enemies},population:p.population,allyPopulation:p.allies.population,
     coverage:{allies:coverage(counts[0],mass),matchups:coverage(counts[1],mass),enemies:coverage(counts[2],mass),overall:coverage(overall,mass)}};

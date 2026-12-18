@@ -1,4 +1,4 @@
-import {banEffects,rankBans,symmetricPools,type BanDiagnostics} from './bans';
+import {banEffects,rankBans,type BanDiagnostics} from './bans';
 import {ROLES, type Role} from '../domain/types';
 import {hasLegalTeam, type PreparedAnalysis} from './model';
 import type {SimulationResult} from './simulation';
@@ -65,6 +65,22 @@ function summarize(result: SimulationResult, prepared: Population, side: 'ally' 
   const {championIds: ids, N} = result;
   const allied = side === 'ally';
   const {rows,total} = scenarioMasses(result, allied ? result.allyTeams! : result.teams, true, allied);
+  if(result.symmetric){
+    // Enemy appearances in the mirror are the original allied appearances.
+    // The upper tail becomes the lower tail, including its boundary ties.
+    const mirror=scenarioMasses(result,result.allyTeams!,true,true);
+    total.strictTail=(total.strictTail+mirror.total.strictTail)/2;
+    total.tied=(total.tied+mirror.total.tied)/2;
+    rows.forEach((row,i)=>{
+      const other=mirror.rows[i];
+      row.count=(row.count+other.count)/2;
+      row.mass=(row.mass+other.mass)/2;
+      row.scoreSum=(row.scoreSum-other.scoreSum)/2;
+      row.squares=(row.squares+other.squares)/2;
+      row.strictTail=(row.strictTail+other.strictTail)/2;
+      row.tied=(row.tied+other.tied)/2;
+    });
+  }
   const roles = prepared.joint ?? prepared.pools;
   const offset = allied ? 0 : roles.length - 5;
   // Every atom at the boundary receives the same fraction of its own probability.
@@ -151,9 +167,9 @@ export async function enemyDiagnostics(result: SimulationResult, prepared: Popul
   const enemy = summarize(result, prepared, 'enemy');
   await checkpoint();
   const {teams, allyTeams, scores} = result;
-  const allied = allyTeams && prepared.joint ? summarize(result, prepared, 'ally') : undefined;
+  const allied = !result.symmetric && allyTeams && prepared.joint ? summarize(result, prepared, 'ally') : undefined;
   if (allied) await checkpoint();
-  const symmetric = symmetricPools(prepared.joint);
+  const symmetric = !!result.symmetric;
   const suggestions = symmetric ? [] : rankBans(
     banEffects(result,enemy.total.mass,enemy.rows,allied?.rows),result.method==='monte-carlo');
 
@@ -181,5 +197,8 @@ export async function enemyDiagnostics(result: SimulationResult, prepared: Popul
     }
     if (worst.high.length === WORST_LIMIT && worst.balanced.length === WORST_LIMIT) break;
   }
-  return {threats:enemy.threats, alliedPicks:allied?.threats, bans:{symmetric,suggestions}, worst};
+  const alliedPicks=result.symmetric?enemy.threats.map(t=>({...t,
+    mean:t.mean===null?null:-t.mean||0,impact:t.impact===null?null:-t.impact||0
+  })):allied?.threats;
+  return {threats:enemy.threats, alliedPicks, bans:{symmetric,suggestions}, worst};
 }

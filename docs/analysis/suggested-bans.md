@@ -33,7 +33,8 @@ exacts ne subissent aucun seuil d’effectif. La tolérance de positivité est 1
 Si les listes ordonnées par rôle sont identiques et leurs poids proportionnels,
 échanger les camps conserve la distribution et inverse D, même après exclusion
 bilatérale. Le gain global théorique est nul. On court-circuite le classement
-sans altérer les statistiques empiriques de la distribution d’origine.
+et les autres diagnostics utilisent les [agrégats miroirs](pool-analysis.md#symétrie-des-camps).
+Les mesures ci-dessous précèdent cette symétrisation.
 
 ## Bruit de simulation
 

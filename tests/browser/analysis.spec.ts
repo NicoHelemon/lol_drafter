@@ -362,7 +362,18 @@ test('anonymous, solo and duo pools bypass ranking and focus variable custom rol
  };
  await expect(page.getByText('Champions are weighted by their Solo Queue pick rate.',{exact:true})).toHaveCount(10);
  await run();await expect(filter).toHaveValue('all');
- await result.getByRole('tab',{name:'Suggested bans'}).click();await expect(result.getByText(/identical options/)).toBeVisible();
+ const visiblePicks=()=>result.locator('.enemy-threats tbody tr').evaluateAll(rows=>rows.map(row=>({
+  pick:row.children[0].textContent,role:row.children[1].textContent,
+  appearance:row.children[2].textContent,presence:row.children[3].textContent,
+  magnitude:Math.abs(Number(row.querySelector('strong')?.textContent))
+ })));
+ const allied=await visiblePicks();
+ expect(allied).toHaveLength(5);
+ await result.getByRole('tab',{name:'Enemy threats'}).click();
+ expect(await visiblePicks()).toEqual(allied);
+ await expect(result.locator('.analysis-metrics b').first()).toHaveText('+0.000');
+ await expect(result).toContainText('100,000 simulated draws');
+ await result.getByRole('tab',{name:'Suggested bans'}).click();await expect(result.getByRole('status').filter({hasText:/identical options/})).toBeVisible();
  await addCandidate(page,'ally','Top','Darius');
  await expect(result).toHaveCount(0);
  await addCandidate(page,'ally','Top','Garen');

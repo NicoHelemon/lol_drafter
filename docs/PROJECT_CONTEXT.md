@@ -326,7 +326,10 @@ confondus avant filtrage. Classer par le minimum des gains global et adverse.
 La moyenne après ban utilise toujours le gain global. En simulation, exiger
 100 apparitions adverses, 100 confrontations restantes et deux gains dépassant
 chacun 2,5 erreurs types appariées. Une symétrie structurelle exclut toute
-suggestion. Ban modifie la liste commune, invalide le classement 2B et relance
+suggestion. À pools identiques et poids proportionnels par rôle, les
+[agrégats miroirs](analysis/pool-analysis.md#symétrie-des-camps) garantissent
+des impacts opposés et des classements identiques. Les 100 000 tirages
+indépendants conservent leur poids total. Ban modifie la liste commune, invalide le classement 2B et relance
 seulement la distribution active. Les Rooms restent inchangées.
 
 ## 6. Décisions structurantes
@@ -404,7 +407,7 @@ refuse une référence tronquée insuffisante. Ne pas relancer de collecte ou gr
 ## 8. Développement futur et dette connue
 
 **Livré/validé :** 1A simulation, 1B compact, 2A imports/populations mixtes,
-2B recherche/diversité, 3A menaces individuelles et 3B analyse conjointe avec rôles anonymes (3B bis). La 3C est en revue.
+2B recherche/diversité, 3A menaces individuelles et 3B analyse conjointe avec rôles anonymes (3B bis). La 3C couvre les bans individuels et la symétrisation des diagnostics.
 Cette passation n’autorise pas implicitement une nouvelle étape fonctionnelle.
 
 **Direction anticipée, non implémentée :** permutations joueur–rôle des deux équipes.
