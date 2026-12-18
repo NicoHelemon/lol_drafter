@@ -77,10 +77,10 @@ export interface PreparedAnalysis {
  synergies:{r:number;s:number;width:number;values:Float64Array;directions:Uint8Array}[];
  population:{role:Role;observed:number;eligible:number;available:number;retainedFraction:number;source?:EnemyRolePopulation['kind']}[];
 }
-export function prepareAnalysis(corpus:AnalysisCorpus,input:AnalysisInput):PreparedAnalysis {
- validateAnalysisInput(input,new Set(corpus.ids));const context=corpus.context,blocked=new Set([...input.picks.map(p=>p.championId),...input.bans]);
+export function prepareEnemyPopulation(corpus:AnalysisCorpus,blocked:Set<string>,enemy:AnalysisInput['enemy']){
+ const context=corpus.context;
  const population:PreparedAnalysis['population']=ROLES.map(role=>{const all=context.catalogue.entries.filter(e=>e.role===role),eligible=all.filter(e=>e.games>=ANALYSIS_MIN_GAMES),total=all.reduce((s,e)=>s+e.games,0);return {role,observed:all.length,eligible:eligible.length,available:eligible.filter(e=>!blocked.has(e.championId)).length,retainedFraction:total?eligible.reduce((s,e)=>s+e.games,0)/total:0};});
- const pools=ROLES.map((role,r)=>{const source=input.enemy?.[role];
+ const pools=ROLES.map((role,r)=>{const source=enemy?.[role];
   if(!source||source.kind==='general')return context.catalogue.entries.filter(e=>e.role===role&&e.games>=ANALYSIS_MIN_GAMES&&!blocked.has(e.championId)).sort((a,b)=>Number(a.championId)-Number(b.championId)).map(e=>({champion:corpus.championIndex(e.championId),key:corpus.keyIndex(e.championId,role),weight:e.games}));
   const choices=source.kind==='fixed'?[source.championId]:source.champions,available=choices.filter(id=>!blocked.has(id)).sort((a,b)=>Number(a)-Number(b));
   population[r]={role,source:source.kind,observed:choices.length,eligible:choices.length,available:available.length,retainedFraction:1};
@@ -88,6 +88,11 @@ export function prepareAnalysis(corpus:AnalysisCorpus,input:AnalysisInput):Prepa
  });
  if(!hasLegalTeam(pools))throw new NoLegalTeamsError('No legal enemy team remains. Check the allies, bans and role population.');
  const cdf=pools.map(pool=>{const total=pool.reduce((s,p)=>s+p.weight,0);let n=0;const c=Float64Array.from(pool,p=>n+=p.weight/total);c[c.length-1]=1;return c;});
+ return {pools,cdf,population};
+}
+export function prepareAnalysis(corpus:AnalysisCorpus,input:AnalysisInput):PreparedAnalysis {
+ validateAnalysisInput(input,new Set(corpus.ids));const blocked=new Set([...input.picks.map(p=>p.championId),...input.bans]);
+ const {pools,cdf,population}=prepareEnemyPopulation(corpus,blocked,input.enemy);
  const allies=ROLES.map(role=>{const p=input.picks.find(p=>p.role===role)!;return corpus.keyIndex(p.championId,p.role);}),allyCoverage=new Uint8Array(3);let ally=0;
  for(let i=0;i<5;i++)for(let j=i+1;j<5;j++){const x=corpus.interaction(allies[i],allies[j],'with');ally+=x.value??0;allyCoverage[x.directions]++;}
  const crossCoverage:Uint8Array[]=[];

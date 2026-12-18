@@ -1,0 +1,3078 @@
+{
+  "snapshot": "b293f5acadc2129e9b5696ec5690aa9f41ad8e9c01b431d853c36b8c9902b773",
+  "sourceCommit": "66152bc92c0aa734327368084928df2c258b5f23",
+  "seeds": [
+    20261217,
+    42,
+    71232
+  ],
+  "alliedCompositions": 31744,
+  "enemyCompositions": 3000,
+  "referencePrefixLength": 50,
+  "productionSelector": "src/analysis/search.ts:diverseRecommendations",
+  "newSimulations": 0,
+  "newScoreCalculations": 0,
+  "sources": {
+    "reference": {
+      "file": "scout-wide-8-exact-reference.json",
+      "sha256": "c8c2935618697f6454a16c945d26da063f4decb33fac6117c818d9591796d0f4"
+    },
+    "search": {
+      "file": "chromium-search.json",
+      "sha256": "c0f106453270425bf46e31bf82d857c4755847ca5ec7aa2b725c395feab7b3e1"
+    }
+  },
+  "comparisons": [
+    {
+      "mode": "overall",
+      "seed": 20261217,
+      "referenceCount": 5,
+      "actualCount": 5,
+      "overlap": 5,
+      "orderIdentical": true,
+      "maximumReferenceRank": 5,
+      "minimumChampionDistance": 1,
+      "referenceMeanSumMinusActualMeanSum": 0,
+      "retention": {
+        "refining": 5,
+        "finalizing": 5
+      },
+      "reference": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290443,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:104:517:804:111",
+          "mean": 0.5017650292640947,
+          "referenceRank": 2,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428033,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "121",
+              "role": "Jungle",
+              "name": "Kha'Zix"
+            },
+            {
+              "championId": "112",
+              "role": "Mid",
+              "name": "Viktor"
+            },
+            {
+              "championId": "498",
+              "role": "ADC",
+              "name": "Xayah"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:104:517:804:111",
+          "mean": 0.496718089736814,
+          "referenceRank": 4,
+          "picks": [
+            {
+              "championId": "266",
+              "role": "Top",
+              "name": "Aatrox"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:104:517:498:53",
+          "mean": 0.49024866083456103,
+          "referenceRank": 5,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "498",
+              "role": "ADC",
+              "name": "Xayah"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        }
+      ],
+      "progressive": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290502,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:104:517:804:111",
+          "mean": 0.5017650292640998,
+          "referenceRank": 2,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428683,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "121",
+              "name": "Kha'Zix"
+            },
+            {
+              "role": "Mid",
+              "championId": "112",
+              "name": "Viktor"
+            },
+            {
+              "role": "ADC",
+              "championId": "498",
+              "name": "Xayah"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:104:517:804:111",
+          "mean": 0.4967180897368196,
+          "referenceRank": 4,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "266",
+              "name": "Aatrox"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:104:517:498:53",
+          "mean": 0.49024866083456636,
+          "referenceRank": 5,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "498",
+              "name": "Xayah"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "overall",
+      "seed": 42,
+      "referenceCount": 5,
+      "actualCount": 5,
+      "overlap": 5,
+      "orderIdentical": true,
+      "maximumReferenceRank": 5,
+      "minimumChampionDistance": 1,
+      "referenceMeanSumMinusActualMeanSum": 0,
+      "retention": {
+        "refining": 5,
+        "finalizing": 5
+      },
+      "reference": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290443,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:104:517:804:111",
+          "mean": 0.5017650292640947,
+          "referenceRank": 2,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428033,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "121",
+              "role": "Jungle",
+              "name": "Kha'Zix"
+            },
+            {
+              "championId": "112",
+              "role": "Mid",
+              "name": "Viktor"
+            },
+            {
+              "championId": "498",
+              "role": "ADC",
+              "name": "Xayah"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:104:517:804:111",
+          "mean": 0.496718089736814,
+          "referenceRank": 4,
+          "picks": [
+            {
+              "championId": "266",
+              "role": "Top",
+              "name": "Aatrox"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:104:517:498:53",
+          "mean": 0.49024866083456103,
+          "referenceRank": 5,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "498",
+              "role": "ADC",
+              "name": "Xayah"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        }
+      ],
+      "progressive": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290502,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:104:517:804:111",
+          "mean": 0.5017650292640998,
+          "referenceRank": 2,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428683,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "121",
+              "name": "Kha'Zix"
+            },
+            {
+              "role": "Mid",
+              "championId": "112",
+              "name": "Viktor"
+            },
+            {
+              "role": "ADC",
+              "championId": "498",
+              "name": "Xayah"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:104:517:804:111",
+          "mean": 0.4967180897368196,
+          "referenceRank": 4,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "266",
+              "name": "Aatrox"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:104:517:498:53",
+          "mean": 0.49024866083456636,
+          "referenceRank": 5,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "498",
+              "name": "Xayah"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "overall",
+      "seed": 71232,
+      "referenceCount": 5,
+      "actualCount": 5,
+      "overlap": 5,
+      "orderIdentical": true,
+      "maximumReferenceRank": 5,
+      "minimumChampionDistance": 1,
+      "referenceMeanSumMinusActualMeanSum": 0,
+      "retention": {
+        "refining": 5,
+        "finalizing": 5
+      },
+      "reference": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290443,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:104:517:804:111",
+          "mean": 0.5017650292640947,
+          "referenceRank": 2,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428033,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "121",
+              "role": "Jungle",
+              "name": "Kha'Zix"
+            },
+            {
+              "championId": "112",
+              "role": "Mid",
+              "name": "Viktor"
+            },
+            {
+              "championId": "498",
+              "role": "ADC",
+              "name": "Xayah"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:104:517:804:111",
+          "mean": 0.496718089736814,
+          "referenceRank": 4,
+          "picks": [
+            {
+              "championId": "266",
+              "role": "Top",
+              "name": "Aatrox"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:104:517:498:53",
+          "mean": 0.49024866083456103,
+          "referenceRank": 5,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "498",
+              "role": "ADC",
+              "name": "Xayah"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        }
+      ],
+      "progressive": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290502,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:104:517:804:111",
+          "mean": 0.5017650292640998,
+          "referenceRank": 2,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428683,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "121",
+              "name": "Kha'Zix"
+            },
+            {
+              "role": "Mid",
+              "championId": "112",
+              "name": "Viktor"
+            },
+            {
+              "role": "ADC",
+              "championId": "498",
+              "name": "Xayah"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:104:517:804:111",
+          "mean": 0.4967180897368196,
+          "referenceRank": 4,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "266",
+              "name": "Aatrox"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:104:517:498:53",
+          "mean": 0.49024866083456636,
+          "referenceRank": 5,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "498",
+              "name": "Xayah"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "balanced",
+      "seed": 20261217,
+      "referenceCount": 5,
+      "actualCount": 5,
+      "overlap": 5,
+      "orderIdentical": true,
+      "maximumReferenceRank": 9,
+      "minimumChampionDistance": 2,
+      "referenceMeanSumMinusActualMeanSum": 0,
+      "retention": {
+        "refining": 5,
+        "finalizing": 5
+      },
+      "reference": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290443,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428033,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "121",
+              "role": "Jungle",
+              "name": "Kha'Zix"
+            },
+            {
+              "championId": "112",
+              "role": "Mid",
+              "name": "Viktor"
+            },
+            {
+              "championId": "498",
+              "role": "ADC",
+              "name": "Xayah"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:104:517:804:111",
+          "mean": 0.496718089736814,
+          "referenceRank": 4,
+          "picks": [
+            {
+              "championId": "266",
+              "role": "Top",
+              "name": "Aatrox"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:59:103:804:53",
+          "mean": 0.4811669791781177,
+          "referenceRank": 8,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "59",
+              "role": "Jungle",
+              "name": "Jarvan IV"
+            },
+            {
+              "championId": "103",
+              "role": "Mid",
+              "name": "Ahri"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:64:517:804:12",
+          "mean": 0.47930454737323064,
+          "referenceRank": 9,
+          "picks": [
+            {
+              "championId": "266",
+              "role": "Top",
+              "name": "Aatrox"
+            },
+            {
+              "championId": "64",
+              "role": "Jungle",
+              "name": "Lee Sin"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "12",
+              "role": "Support",
+              "name": "Alistar"
+            }
+          ]
+        }
+      ],
+      "progressive": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290502,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428683,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "121",
+              "name": "Kha'Zix"
+            },
+            {
+              "role": "Mid",
+              "championId": "112",
+              "name": "Viktor"
+            },
+            {
+              "role": "ADC",
+              "championId": "498",
+              "name": "Xayah"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:104:517:804:111",
+          "mean": 0.4967180897368196,
+          "referenceRank": 4,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "266",
+              "name": "Aatrox"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:59:103:804:53",
+          "mean": 0.48116697917812196,
+          "referenceRank": 8,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "59",
+              "name": "Jarvan IV"
+            },
+            {
+              "role": "Mid",
+              "championId": "103",
+              "name": "Ahri"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:64:517:804:12",
+          "mean": 0.4793045473732363,
+          "referenceRank": 9,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "266",
+              "name": "Aatrox"
+            },
+            {
+              "role": "Jungle",
+              "championId": "64",
+              "name": "Lee Sin"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "12",
+              "name": "Alistar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "balanced",
+      "seed": 42,
+      "referenceCount": 5,
+      "actualCount": 5,
+      "overlap": 5,
+      "orderIdentical": true,
+      "maximumReferenceRank": 9,
+      "minimumChampionDistance": 2,
+      "referenceMeanSumMinusActualMeanSum": 0,
+      "retention": {
+        "refining": 5,
+        "finalizing": 5
+      },
+      "reference": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290443,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428033,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "121",
+              "role": "Jungle",
+              "name": "Kha'Zix"
+            },
+            {
+              "championId": "112",
+              "role": "Mid",
+              "name": "Viktor"
+            },
+            {
+              "championId": "498",
+              "role": "ADC",
+              "name": "Xayah"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:104:517:804:111",
+          "mean": 0.496718089736814,
+          "referenceRank": 4,
+          "picks": [
+            {
+              "championId": "266",
+              "role": "Top",
+              "name": "Aatrox"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:59:103:804:53",
+          "mean": 0.4811669791781177,
+          "referenceRank": 8,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "59",
+              "role": "Jungle",
+              "name": "Jarvan IV"
+            },
+            {
+              "championId": "103",
+              "role": "Mid",
+              "name": "Ahri"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:64:517:804:12",
+          "mean": 0.47930454737323064,
+          "referenceRank": 9,
+          "picks": [
+            {
+              "championId": "266",
+              "role": "Top",
+              "name": "Aatrox"
+            },
+            {
+              "championId": "64",
+              "role": "Jungle",
+              "name": "Lee Sin"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "12",
+              "role": "Support",
+              "name": "Alistar"
+            }
+          ]
+        }
+      ],
+      "progressive": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290502,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428683,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "121",
+              "name": "Kha'Zix"
+            },
+            {
+              "role": "Mid",
+              "championId": "112",
+              "name": "Viktor"
+            },
+            {
+              "role": "ADC",
+              "championId": "498",
+              "name": "Xayah"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:104:517:804:111",
+          "mean": 0.4967180897368196,
+          "referenceRank": 4,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "266",
+              "name": "Aatrox"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:59:103:804:53",
+          "mean": 0.48116697917812196,
+          "referenceRank": 8,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "59",
+              "name": "Jarvan IV"
+            },
+            {
+              "role": "Mid",
+              "championId": "103",
+              "name": "Ahri"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:64:517:804:12",
+          "mean": 0.4793045473732363,
+          "referenceRank": 9,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "266",
+              "name": "Aatrox"
+            },
+            {
+              "role": "Jungle",
+              "championId": "64",
+              "name": "Lee Sin"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "12",
+              "name": "Alistar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "balanced",
+      "seed": 71232,
+      "referenceCount": 5,
+      "actualCount": 5,
+      "overlap": 5,
+      "orderIdentical": true,
+      "maximumReferenceRank": 9,
+      "minimumChampionDistance": 2,
+      "referenceMeanSumMinusActualMeanSum": 0,
+      "retention": {
+        "refining": 5,
+        "finalizing": 5
+      },
+      "reference": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290443,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428033,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "121",
+              "role": "Jungle",
+              "name": "Kha'Zix"
+            },
+            {
+              "championId": "112",
+              "role": "Mid",
+              "name": "Viktor"
+            },
+            {
+              "championId": "498",
+              "role": "ADC",
+              "name": "Xayah"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:104:517:804:111",
+          "mean": 0.496718089736814,
+          "referenceRank": 4,
+          "picks": [
+            {
+              "championId": "266",
+              "role": "Top",
+              "name": "Aatrox"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:59:103:804:53",
+          "mean": 0.4811669791781177,
+          "referenceRank": 8,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "59",
+              "role": "Jungle",
+              "name": "Jarvan IV"
+            },
+            {
+              "championId": "103",
+              "role": "Mid",
+              "name": "Ahri"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:64:517:804:12",
+          "mean": 0.47930454737323064,
+          "referenceRank": 9,
+          "picks": [
+            {
+              "championId": "266",
+              "role": "Top",
+              "name": "Aatrox"
+            },
+            {
+              "championId": "64",
+              "role": "Jungle",
+              "name": "Lee Sin"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "12",
+              "role": "Support",
+              "name": "Alistar"
+            }
+          ]
+        }
+      ],
+      "progressive": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290502,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428683,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "121",
+              "name": "Kha'Zix"
+            },
+            {
+              "role": "Mid",
+              "championId": "112",
+              "name": "Viktor"
+            },
+            {
+              "role": "ADC",
+              "championId": "498",
+              "name": "Xayah"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:104:517:804:111",
+          "mean": 0.4967180897368196,
+          "referenceRank": 4,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "266",
+              "name": "Aatrox"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "54:59:103:804:53",
+          "mean": 0.48116697917812196,
+          "referenceRank": 8,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "59",
+              "name": "Jarvan IV"
+            },
+            {
+              "role": "Mid",
+              "championId": "103",
+              "name": "Ahri"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:64:517:804:12",
+          "mean": 0.4793045473732363,
+          "referenceRank": 9,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "266",
+              "name": "Aatrox"
+            },
+            {
+              "role": "Jungle",
+              "championId": "64",
+              "name": "Lee Sin"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "12",
+              "name": "Alistar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "high",
+      "seed": 20261217,
+      "referenceCount": 5,
+      "actualCount": 5,
+      "overlap": 5,
+      "orderIdentical": true,
+      "maximumReferenceRank": 13,
+      "minimumChampionDistance": 3,
+      "referenceMeanSumMinusActualMeanSum": 0,
+      "retention": {
+        "refining": 5,
+        "finalizing": 5
+      },
+      "reference": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290443,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428033,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "121",
+              "role": "Jungle",
+              "name": "Kha'Zix"
+            },
+            {
+              "championId": "112",
+              "role": "Mid",
+              "name": "Viktor"
+            },
+            {
+              "championId": "498",
+              "role": "ADC",
+              "name": "Xayah"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:64:517:804:111",
+          "mean": 0.4880501247975576,
+          "referenceRank": 6,
+          "picks": [
+            {
+              "championId": "266",
+              "role": "Top",
+              "name": "Aatrox"
+            },
+            {
+              "championId": "64",
+              "role": "Jungle",
+              "name": "Lee Sin"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "24:59:103:804:53",
+          "mean": 0.476552935291088,
+          "referenceRank": 12,
+          "picks": [
+            {
+              "championId": "24",
+              "role": "Top",
+              "name": "Jax"
+            },
+            {
+              "championId": "59",
+              "role": "Jungle",
+              "name": "Jarvan IV"
+            },
+            {
+              "championId": "103",
+              "role": "Mid",
+              "name": "Ahri"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:64:112:236:111",
+          "mean": 0.4757009001302812,
+          "referenceRank": 13,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "64",
+              "role": "Jungle",
+              "name": "Lee Sin"
+            },
+            {
+              "championId": "112",
+              "role": "Mid",
+              "name": "Viktor"
+            },
+            {
+              "championId": "236",
+              "role": "ADC",
+              "name": "Lucian"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        }
+      ],
+      "progressive": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290502,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428683,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "121",
+              "name": "Kha'Zix"
+            },
+            {
+              "role": "Mid",
+              "championId": "112",
+              "name": "Viktor"
+            },
+            {
+              "role": "ADC",
+              "championId": "498",
+              "name": "Xayah"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:64:517:804:111",
+          "mean": 0.48805012479756255,
+          "referenceRank": 6,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "266",
+              "name": "Aatrox"
+            },
+            {
+              "role": "Jungle",
+              "championId": "64",
+              "name": "Lee Sin"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "24:59:103:804:53",
+          "mean": 0.4765529352910941,
+          "referenceRank": 12,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "24",
+              "name": "Jax"
+            },
+            {
+              "role": "Jungle",
+              "championId": "59",
+              "name": "Jarvan IV"
+            },
+            {
+              "role": "Mid",
+              "championId": "103",
+              "name": "Ahri"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:64:112:236:111",
+          "mean": 0.4757009001302874,
+          "referenceRank": 13,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "64",
+              "name": "Lee Sin"
+            },
+            {
+              "role": "Mid",
+              "championId": "112",
+              "name": "Viktor"
+            },
+            {
+              "role": "ADC",
+              "championId": "236",
+              "name": "Lucian"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "high",
+      "seed": 42,
+      "referenceCount": 5,
+      "actualCount": 5,
+      "overlap": 5,
+      "orderIdentical": true,
+      "maximumReferenceRank": 13,
+      "minimumChampionDistance": 3,
+      "referenceMeanSumMinusActualMeanSum": 0,
+      "retention": {
+        "refining": 5,
+        "finalizing": 5
+      },
+      "reference": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290443,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428033,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "121",
+              "role": "Jungle",
+              "name": "Kha'Zix"
+            },
+            {
+              "championId": "112",
+              "role": "Mid",
+              "name": "Viktor"
+            },
+            {
+              "championId": "498",
+              "role": "ADC",
+              "name": "Xayah"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:64:517:804:111",
+          "mean": 0.4880501247975576,
+          "referenceRank": 6,
+          "picks": [
+            {
+              "championId": "266",
+              "role": "Top",
+              "name": "Aatrox"
+            },
+            {
+              "championId": "64",
+              "role": "Jungle",
+              "name": "Lee Sin"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "24:59:103:804:53",
+          "mean": 0.476552935291088,
+          "referenceRank": 12,
+          "picks": [
+            {
+              "championId": "24",
+              "role": "Top",
+              "name": "Jax"
+            },
+            {
+              "championId": "59",
+              "role": "Jungle",
+              "name": "Jarvan IV"
+            },
+            {
+              "championId": "103",
+              "role": "Mid",
+              "name": "Ahri"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:64:112:236:111",
+          "mean": 0.4757009001302812,
+          "referenceRank": 13,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "64",
+              "role": "Jungle",
+              "name": "Lee Sin"
+            },
+            {
+              "championId": "112",
+              "role": "Mid",
+              "name": "Viktor"
+            },
+            {
+              "championId": "236",
+              "role": "ADC",
+              "name": "Lucian"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        }
+      ],
+      "progressive": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290502,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428683,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "121",
+              "name": "Kha'Zix"
+            },
+            {
+              "role": "Mid",
+              "championId": "112",
+              "name": "Viktor"
+            },
+            {
+              "role": "ADC",
+              "championId": "498",
+              "name": "Xayah"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:64:517:804:111",
+          "mean": 0.48805012479756255,
+          "referenceRank": 6,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "266",
+              "name": "Aatrox"
+            },
+            {
+              "role": "Jungle",
+              "championId": "64",
+              "name": "Lee Sin"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "24:59:103:804:53",
+          "mean": 0.4765529352910941,
+          "referenceRank": 12,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "24",
+              "name": "Jax"
+            },
+            {
+              "role": "Jungle",
+              "championId": "59",
+              "name": "Jarvan IV"
+            },
+            {
+              "role": "Mid",
+              "championId": "103",
+              "name": "Ahri"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:64:112:236:111",
+          "mean": 0.4757009001302874,
+          "referenceRank": 13,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "64",
+              "name": "Lee Sin"
+            },
+            {
+              "role": "Mid",
+              "championId": "112",
+              "name": "Viktor"
+            },
+            {
+              "role": "ADC",
+              "championId": "236",
+              "name": "Lucian"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "high",
+      "seed": 71232,
+      "referenceCount": 5,
+      "actualCount": 5,
+      "overlap": 5,
+      "orderIdentical": true,
+      "maximumReferenceRank": 13,
+      "minimumChampionDistance": 3,
+      "referenceMeanSumMinusActualMeanSum": 0,
+      "retention": {
+        "refining": 5,
+        "finalizing": 5
+      },
+      "reference": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290443,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "104",
+              "role": "Jungle",
+              "name": "Graves"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428033,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "121",
+              "role": "Jungle",
+              "name": "Kha'Zix"
+            },
+            {
+              "championId": "112",
+              "role": "Mid",
+              "name": "Viktor"
+            },
+            {
+              "championId": "498",
+              "role": "ADC",
+              "name": "Xayah"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:64:517:804:111",
+          "mean": 0.4880501247975576,
+          "referenceRank": 6,
+          "picks": [
+            {
+              "championId": "266",
+              "role": "Top",
+              "name": "Aatrox"
+            },
+            {
+              "championId": "64",
+              "role": "Jungle",
+              "name": "Lee Sin"
+            },
+            {
+              "championId": "517",
+              "role": "Mid",
+              "name": "Sylas"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "24:59:103:804:53",
+          "mean": 0.476552935291088,
+          "referenceRank": 12,
+          "picks": [
+            {
+              "championId": "24",
+              "role": "Top",
+              "name": "Jax"
+            },
+            {
+              "championId": "59",
+              "role": "Jungle",
+              "name": "Jarvan IV"
+            },
+            {
+              "championId": "103",
+              "role": "Mid",
+              "name": "Ahri"
+            },
+            {
+              "championId": "804",
+              "role": "ADC",
+              "name": "Yunara"
+            },
+            {
+              "championId": "53",
+              "role": "Support",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:64:112:236:111",
+          "mean": 0.4757009001302812,
+          "referenceRank": 13,
+          "picks": [
+            {
+              "championId": "54",
+              "role": "Top",
+              "name": "Malphite"
+            },
+            {
+              "championId": "64",
+              "role": "Jungle",
+              "name": "Lee Sin"
+            },
+            {
+              "championId": "112",
+              "role": "Mid",
+              "name": "Viktor"
+            },
+            {
+              "championId": "236",
+              "role": "ADC",
+              "name": "Lucian"
+            },
+            {
+              "championId": "111",
+              "role": "Support",
+              "name": "Nautilus"
+            }
+          ]
+        }
+      ],
+      "progressive": [
+        {
+          "id": "54:104:517:804:53",
+          "mean": 0.5232334959290502,
+          "referenceRank": 1,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "104",
+              "name": "Graves"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:121:112:498:53",
+          "mean": 0.49765035891428683,
+          "referenceRank": 3,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "121",
+              "name": "Kha'Zix"
+            },
+            {
+              "role": "Mid",
+              "championId": "112",
+              "name": "Viktor"
+            },
+            {
+              "role": "ADC",
+              "championId": "498",
+              "name": "Xayah"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "266:64:517:804:111",
+          "mean": 0.48805012479756255,
+          "referenceRank": 6,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "266",
+              "name": "Aatrox"
+            },
+            {
+              "role": "Jungle",
+              "championId": "64",
+              "name": "Lee Sin"
+            },
+            {
+              "role": "Mid",
+              "championId": "517",
+              "name": "Sylas"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        },
+        {
+          "id": "24:59:103:804:53",
+          "mean": 0.4765529352910941,
+          "referenceRank": 12,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "24",
+              "name": "Jax"
+            },
+            {
+              "role": "Jungle",
+              "championId": "59",
+              "name": "Jarvan IV"
+            },
+            {
+              "role": "Mid",
+              "championId": "103",
+              "name": "Ahri"
+            },
+            {
+              "role": "ADC",
+              "championId": "804",
+              "name": "Yunara"
+            },
+            {
+              "role": "Support",
+              "championId": "53",
+              "name": "Blitzcrank"
+            }
+          ]
+        },
+        {
+          "id": "54:64:112:236:111",
+          "mean": 0.4757009001302874,
+          "referenceRank": 13,
+          "picks": [
+            {
+              "role": "Top",
+              "championId": "54",
+              "name": "Malphite"
+            },
+            {
+              "role": "Jungle",
+              "championId": "64",
+              "name": "Lee Sin"
+            },
+            {
+              "role": "Mid",
+              "championId": "112",
+              "name": "Viktor"
+            },
+            {
+              "role": "ADC",
+              "championId": "236",
+              "name": "Lucian"
+            },
+            {
+              "role": "Support",
+              "championId": "111",
+              "name": "Nautilus"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
