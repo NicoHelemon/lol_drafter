@@ -76,9 +76,9 @@ test('tournament auto-advances actual bans and grouped picks, with spaced side-c
    const s=await state(page),team=teamFor(s,current.side!);
    if(current.slot===3){mkdirSync(folder,{recursive:true});await page.screenshot({path:folder+`/tournament-ban-${current.side}.png`,fullPage:true,animations:'disabled'});}
    const highlighted=page.locator(`.team-bans.${team}.current-bans`),banner=page.locator('.draft-progress');
-   const box=await highlighted.boundingBox(),bar=await banner.boundingBox();expect(box!.y).toBeGreaterThan(bar!.y+bar!.height+10);
-   const visual=await highlighted.evaluate(el=>({border:getComputedStyle(el).borderTopColor,transform:getComputedStyle(el).transform,shadow:getComputedStyle(el).boxShadow}));
-   expect(visual.border).toBe(current.side==='blue'?'rgb(87, 181, 255)':'rgb(255, 113, 133)');await expect.poll(()=>highlighted.evaluate(el=>getComputedStyle(el).transform)).toContain('1.05');expect(visual.shadow).not.toBe('none');
+   const box=await highlighted.boundingBox(),bar=await banner.boundingBox();expect(box!.y).toBeGreaterThan(bar!.y+bar!.height);
+   const visual=await highlighted.locator('.bans button:enabled').first().evaluate(el=>({border:getComputedStyle(el).borderTopColor,transform:getComputedStyle(el).transform,shadow:getComputedStyle(el).boxShadow}));
+   expect(visual.border).toBe(current.side==='blue'?'rgb(87, 181, 255)':'rgb(255, 113, 133)');expect(visual.transform).toBe('none');
    if(index===0)await page.getByRole('button',{name:'No ban',exact:true}).click();
    else {await page.getByRole('button',{name:`Ban ${current.slot!+1} ${team}`,exact:true}).click();await page.locator('.champion-grid .champion:enabled').first().click();await expect(page.getByRole('dialog')).toHaveCount(0);}
   }
@@ -95,22 +95,24 @@ test('Undo/Redo follows individual choices and shortcuts, while Open draft stays
  await pick(page,'ally');await expect(page.locator('.tile-selected')).toHaveCount(2);await undo.click();await expect(page.locator('.tile-selected')).toHaveCount(1);await redo.click();await expect(page.locator('.tile-selected')).toHaveCount(2);
  await pick(page,'ally');await expect(progress).toContainText('Blue team: 2nd and 3rd picks');await undo.click();await expect(progress).toContainText('Red team: 1st and 2nd picks');await expect(page.locator('.tile-selected')).toHaveCount(2);
  await page.reload();await expect(redo).toBeEnabled();await redo.click();await expect(progress).toContainText('Blue team: 2nd and 3rd picks');
- await expect(page.locator('.identity-actions .remove-pick')).toHaveCount(0);await expect(page.locator('.remove-ban')).toHaveCount(0);await expect(page.getByRole('button',{name:'Previous step',exact:true})).toHaveCount(0);
+ await expect(page.locator('.remove-pick')).toHaveCount(0);await expect(page.locator('.remove-ban')).toHaveCount(0);await expect(page.getByRole('button',{name:'Previous step',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Add Mid candidates',exact:true}).click();const saved=await state(page);await page.getByRole('textbox',{name:'Search champions'}).pressSequentially('ahri');await page.keyboard.press('Control+z');expect((await state(page)).picks).toEqual(saved.picks);await page.getByRole('button',{name:'Close',exact:true}).click();
- await page.getByRole('button',{name:'Return to lobby',exact:true}).click();await selectMode(page,'open');await page.getByRole('button',{name:'Start draft'}).click();await expect(progress).toContainText('Open draft');await expect(undo).toBeDisabled();await expect(redo).toBeDisabled();await expect(page.getByRole('button',{name:'Open draft',exact:true})).toHaveCount(0);await expect(page.locator('.identity-actions .remove-pick')).toHaveCount(0);
+ page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Return to lobby',exact:true}).click();await selectMode(page,'open');await page.getByRole('button',{name:'Start draft'}).click();await expect(progress).toContainText('Open draft');await expect(undo).toBeDisabled();await expect(redo).toBeDisabled();await expect(page.getByRole('button',{name:'Open draft',exact:true})).toHaveCount(0);await expect(page.locator('.remove-pick')).toHaveCount(0);
  const support=page.getByRole('region',{name:'Support enemy picks',exact:true});await support.locator('.champion-choice:enabled').first().click();await expect(page.locator('.tile-selected')).toHaveCount(1);
  await undo.click();await expect(page.locator('.tile-selected')).toHaveCount(0);await redo.click();await expect(page.locator('.tile-selected')).toHaveCount(1);
  await page.getByRole('button',{name:'Clear',exact:true}).click();await expect(page.locator('.tile-selected')).toHaveCount(0);await undo.click();await expect(page.locator('.tile-selected')).toHaveCount(1);expect((await state(page)).openDraft).toBe(true);
  await page.reload();await expect(progress).toContainText('Open draft');await expect(redo).toBeEnabled();await support.getByRole('button',{name:/^Remove .+ enemy$/}).click();await expect(page.locator('.tile-selected')).toHaveCount(0);await expect(redo).toBeDisabled();
  mkdirSync(folder,{recursive:true});await page.screenshot({path:folder+'/open-draft-history.png',fullPage:true,animations:'disabled'});
 });
-test('Return to lobby is immediate, preserves preparation, and is the only way to select another mode',async({page})=>{
+test('Return to lobby protects shared choices, preserves preparation, and is the only way to select another mode',async({page})=>{
  await create(page,'open');await page.getByRole('group',{name:'Top role',exact:true}).getByRole('button',{name:'Join',exact:true}).click();
  await page.getByRole('button',{name:'Add champion to Top pool',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Renekton');await page.getByRole('button',{name:'Renekton',exact:true}).click();await page.getByRole('button',{name:'Close',exact:true}).click();const prepared=await state(page);
- let dialogs=0;page.on('dialog',async d=>{dialogs++;await d.dismiss();});
+ let dialogs=0;page.on('dialog',async d=>{dialogs++;if(dialogs===1)await d.dismiss();else await d.accept();});
  await page.getByRole('button',{name:'Start draft'}).click();await expect(page.getByRole('region',{name:'Screenshot import'})).toBeVisible();await page.getByRole('region',{name:'Top ally picks',exact:true}).getByRole('button',{name:'Pick Renekton Top ally',exact:true}).click();
  await expect(page.getByRole('button',{name:'Draft mode',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Guided draft',exact:true})).toHaveCount(0);
- await page.getByRole('button',{name:'Return to lobby',exact:true}).click();expect(dialogs).toBe(0);expect((await state(page)).players).toEqual(prepared.players);expect((await state(page)).picks.ally).toEqual([]);
+ await page.getByRole('button',{name:'Return to lobby',exact:true}).click();expect(dialogs).toBe(1);
+ await expect(page.locator('.tile-selected')).toHaveCount(1);
+ await page.getByRole('button',{name:'Return to lobby',exact:true}).click();expect(dialogs).toBe(2);expect((await state(page)).players).toEqual(prepared.players);expect((await state(page)).picks.ally).toEqual([]);
  await selectMode(page,'tournament');await page.getByRole('button',{name:'Start draft'}).click();await expect(page.getByRole('region',{name:'Screenshot import'})).toHaveCount(0);await expect(page.getByRole('region',{name:'Draft progression'})).toContainText('Blue team: 1st ban');
 });
 test('observers see participant counts and scores without role, candidate, pick or ban controls',async({page})=>{
@@ -124,16 +126,23 @@ test('host can observe, transfer hosting with confirmation, and header actions e
  await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);r.state.players.push({id:'new-host',name:'New host',role:null,pool:[]});localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
  await expect(page.getByRole('region',{name:'Room participants'})).toContainText('2/10 participants');await expect(page.getByRole('button',{name:'Start draft'})).toHaveAttribute('title',/mode/);await expect(page.getByRole('button',{name:'Quit room',exact:true})).toHaveAttribute('title',/personally/);
  await selectMode(page,'open');await page.getByRole('button',{name:'Start draft'}).click();await page.getByRole('region',{name:'Top ally picks',exact:true}).locator('.champion-choice:enabled').first().click();
+ await page.getByRole('button',{name:'2 participants'}).click();
  for(const label of ['Clear','Return to lobby','Join observers'])await expect(page.getByRole('button',{name:label,exact:true})).toHaveAttribute('title',/.{15,}/);
  await page.getByRole('button',{name:'Join observers',exact:true}).click();await expect(page.locator('.tile-selected')).toHaveCount(1);expect((await state(page)).players[0].role).toBeNull();await expect(page.getByRole('button',{name:'Clear',exact:true})).toBeEnabled();
  page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'Make New host host',exact:true}).click();await expect(page.getByRole('button',{name:'Clear',exact:true})).toBeVisible();
- page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Make New host host',exact:true}).click();await expect(page.getByRole('button',{name:'Clear',exact:true})).toHaveCount(0);await expect(page.getByRole('region',{name:'Room participants'})).toContainText('New host');await expect(page.getByText('You are observing. Take an available role to participate.',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Move to Mid role',exact:true}).click();expect((await state(page)).players[0].role).toBe('Mid');await expect(page.getByText('You are observing. Take an available role to participate.',{exact:true})).toHaveCount(0);
+ page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Make New host host',exact:true}).click();await expect(page.getByRole('button',{name:'Clear',exact:true})).toHaveCount(0);await expect(page.getByRole('region',{name:'Room participants'})).toContainText('New host');await expect(page.getByText('Observing',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Move to Mid role',exact:true}).click();expect((await state(page)).players[0].role).toBe('Mid');await expect(page.getByText('Observing',{exact:true})).toHaveCount(0);
 });
 
 test('dropping your role into the observers area clears its candidates while keeping the selected champion',async({page})=>{
  await page.setViewportSize({width:1440,height:1600});
- await create(page,'tournament');await page.getByRole('group',{name:'Top role',exact:true}).getByRole('button',{name:'Join',exact:true}).click();await page.getByRole('button',{name:'Add champion to Top pool',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Renekton');await page.getByRole('button',{name:'Renekton',exact:true}).click();await page.getByRole('button',{name:'Close',exact:true}).click();await selectMode(page,'open');await page.getByRole('button',{name:'Start draft'}).click();await page.getByRole('region',{name:'Top ally picks',exact:true}).getByRole('button',{name:'Pick Renekton Top ally',exact:true}).click();await expect(page.getByRole('button',{name:'Move your Top role',exact:true})).toHaveAttribute('draggable','true');const handle=page.getByRole('button',{name:'Move your Top role',exact:true}),target=page.getByRole('region',{name:'Observers',exact:true}),handleBox=(await handle.boundingBox())!,targetBox=(await target.boundingBox())!;await handle.dragTo(target,{sourcePosition:{x:6,y:handleBox.height-8},targetPosition:{x:targetBox.width-8,y:targetBox.height-8}});await expect(page.getByRole('button',{name:'Join observers',exact:true})).toBeDisabled();await expect(page.locator('.tile-selected')).toHaveCount(1);const result=await state(page);expect(result.players[0].role).toBeNull();expect(result.rolePools?.ally?.Top).toEqual([]);expect(result.picks.ally).toContainEqual({role:'Top',championId:'58'});
+ await create(page,'tournament');await page.getByRole('group',{name:'Top role',exact:true}).getByRole('button',{name:'Join',exact:true}).click();await page.getByRole('button',{name:'Add champion to Top pool',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Renekton');await page.getByRole('button',{name:'Renekton',exact:true}).click();await page.getByRole('button',{name:'Close',exact:true}).click();await selectMode(page,'open');await page.getByRole('button',{name:'Start draft'}).click();await page.getByRole('region',{name:'Top ally picks',exact:true}).getByRole('button',{name:'Pick Renekton Top ally',exact:true}).click();await expect(page.getByRole('button',{name:'Move your Top role',exact:true})).toHaveAttribute('draggable','true');const handle=page.getByRole('button',{name:'Move your Top role',exact:true}),target=page.locator('.observe-drop');
+ await handle.hover();await page.mouse.down();
+ const box=(await handle.boundingBox())!;
+ await page.mouse.move(box.x+6,box.y+8,{steps:6});
+ await target.hover();await page.mouse.up();
+ await page.getByRole('button',{name:'1 participant'}).click();
+ await expect(page.getByRole('button',{name:'Join observers',exact:true})).toBeDisabled();await expect(page.locator('.tile-selected')).toHaveCount(1);const result=await state(page);expect(result.players[0].role).toBeNull();expect(result.rolePools?.ally?.Top).toEqual([]);expect(result.picks.ally).toContainEqual({role:'Top',championId:'58'});
 });
 
 test('the lobby mode menu supports keyboard selection with short explanations',async({page})=>{

@@ -245,8 +245,8 @@ et indice ne sont pas des winrates prédits.
 
 - Créer la Room puis choisir **Open (premier/défaut), Ranked, Tournament** dans la
   barre d’actions du lobby, explication au hover. Seul l’hôte change le mode,
-  uniquement au lobby. Return to lobby réinitialise directement la draft, sans
-  confirmation ni bascule cachée. Ranked masque la préparation adverse.
+  uniquement au lobby. Return to lobby réinitialise la draft, avec
+  confirmation si des choix, des étapes ou un historique partagé sont en jeu. Ranked masque la préparation adverse.
 - Dix participants maximum, rôles alliés/observateurs, hôte pouvant observer.
   Modes guidés sans timer ; Undo/Redo partagé de 60 actions contrôlé par l’hôte.
 - Importer un profil allié remplace l’humain du poste, **déplacé en observateur**.
@@ -257,6 +257,13 @@ et indice ne sont pas des winrates prédits.
   de l’hôte. Ajouter un **nouveau** candidat en draft le sélectionne aussi (027).
   Candidats explicites, Best Fits et compléments populaires partagent un minimum
   de cinq options ; les compléments ne deviennent pas des candidats personnels/picks.
+- Plateau Compact expérimental, limité à la phase live. Les cinq lignes comparent
+  les deux équipes. Le côté de carte définit leur couleur. Le compteur +N
+  développe les alternatives du rôle, le bouton + ouvre le catalogue.
+  CompactPool mesure la place disponible et privilégie les candidats explicites
+  disponibles, puis les suggestions externes, puis les choix indisponibles.
+  Le pick est isolé à gauche. Les panneaux et le réglage Best Fits sont locaux.
+  Import screenshot reste monté en Open pour l’hôte, même replié.
 - Panneau de rôle : déplacer son rôle avec son pick ; portraits : déplacer les
   champions seuls. Échange avec un autre joueur consenti sous cinq secondes.
   Un rôle incarné ne change pas simplement en recliquant Join.

@@ -56,6 +56,7 @@ test('images with no confirmed detections report an error without changing the d
 test('a pick made during recognition is checked against the result before any changes are imported',async({page})=>{
  await fakeRecognizer(page,-1);await seed(page);await paste(page);
  await page.waitForFunction(()=>typeof (window as unknown as {finishScreenshot:unknown}).finishScreenshot==='function');
+ await expect(page.getByRole("progressbar")).toBeVisible();await page.keyboard.press("Escape");
  await page.getByRole('region',{name:'Top enemy picks',exact:true}).getByRole('button',{name:'Pick Ahri Top enemy',exact:true}).click();
  await page.evaluate(()=>(window as unknown as {finishScreenshot:()=>void}).finishScreenshot());
  await expect(page.getByRole('alert')).toContainText('conflicts');expect((await stored(page)).state.picks.enemy).toContainEqual({championId:'103',role:'Top'});expect((await stored(page)).state.picks.ally).toEqual([{championId:'58',role:'Mid'}]);

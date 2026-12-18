@@ -209,9 +209,9 @@ test('new rooms default to Open draft and seat geometry stays aligned across nam
  s.rolePools={ally:Object.fromEntries(ROLES.map(r=>[r,['58','122','164','54','86']])),enemy:Object.fromEntries(ROLES.map(r=>[r,['58','122','164','54','86']]))};await page.reload();
  async function aligned(live:boolean){
   const seats=page.locator(live?'.draft-cell':'.setup-team .seat');await expect(seats).toHaveCount(10);
-  const positions=await seats.evaluateAll(nodes=>nodes.map(n=>{const rect=n.getBoundingClientRect(),identity=n.querySelector('.player-identity')!,tile=n.querySelector('.draft-champion-tile,.pool-tile')!.getBoundingClientRect();return {y:tile.top-rect.top,x:tile.left-rect.left,h:identity.getBoundingClientRect().height};}));
+  const positions=await seats.evaluateAll(nodes=>nodes.map(n=>{const rect=n.getBoundingClientRect(),identity=n.querySelector('.board-seat,.player-identity')!,tile=n.querySelector('.primary-pick,.pool-tile')!.getBoundingClientRect();return {y:tile.top-rect.top,x:tile.left-rect.left,h:identity.getBoundingClientRect().height};}));
   expect(Math.max(...positions.map(p=>p.y))-Math.min(...positions.map(p=>p.y))).toBeLessThanOrEqual(1);expect(Math.max(...positions.map(p=>p.x))-Math.min(...positions.map(p=>p.x))).toBeLessThanOrEqual(1);expect(new Set(positions.map(p=>p.h)).size).toBe(1);
-  const overflows=await seats.locator('.player-identity').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+1).length);expect(overflows).toBe(0);
+  const overflows=await seats.locator('.board-seat,.player-identity').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+1).length);expect(overflows).toBe(0);
  }
  await aligned(false);await expect(page.getByRole('group',{name:'Mid role',exact:true}).locator('.identity-name')).toHaveText('Nicolas');await expect(page.getByRole('group',{name:'Mid role',exact:true}).locator('.identity-details')).toContainText('HOST');
  await page.screenshot({path:'test-results/alignment-lobby-desktop.png',fullPage:true});await page.setViewportSize({width:1100,height:1000});await aligned(false);await page.setViewportSize({width:390,height:844});await aligned(false);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/alignment-lobby-mobile.png',fullPage:true});
