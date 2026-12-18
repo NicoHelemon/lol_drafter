@@ -1,5 +1,9 @@
 # Supabase handoff — lobby draft modes
 
+> **Instruction d’intervention historique du lot 029, pas une demande à rejouer.**
+> Pour la reprise actuelle et la vérification des migrations déjà appliquées, lire
+> [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
+
 Repository: NicoHelemon/lol_drafter
 Branch: feat/library-grid-lobby-modes
 Project: zsmpdkjfjqgtjinzoexv

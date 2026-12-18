@@ -26,7 +26,7 @@ Rows are reused in memory and IndexedDB, keyed by immutable snapshot, championâ€
 
 **Remaining cost:** a cold cache still transfers the original large JSON corpus (about 72 MB decoded for the diagnostic snapshot's eligible cohort). The worker protects responsiveness, but cannot remove network transfer or database serialization. The cache is not an optimization of the first visit or a newly published snapshot. Timing diagnostics distinguish loading, preparation, sampling and summary calculation; decoded JSON bytes are not compressed wire bytes.
 
-## Next loading optimization: static artifact versus compact SQL read
+## Loading decision implemented in 1B: static artifact versus compact SQL read
 
 | Approach | Transfer and storage | Server calculation | Maintenance |
 | --- | --- | --- | --- |
@@ -38,7 +38,15 @@ Rows are reused in memory and IndexedDB, keyed by immutable snapshot, championâ€
 
 The artifact must preserve **all** championâ€“role combinations and their available interactions, not just the â‰¥5,000-game cohort: exotic allies and future scouting need them. Store consolidated Float64 values and 0/1/2-direction availability separately, with explicit matchup orientation, champion/role ordering, snapshot ID, calibration identity, format version and content hash. Do not shrink consolidated values again. Measure complete-artifact size before choosing sparse versus dense layout; the earlier ~4.4 MB JSON projection covered the eligible cohort and is **not** a size estimate for the complete artifact.
 
-Publish a versioned object to a dedicated object store/CDN (for example Supabase Storage), verify it, then expose its manifest and promote the snapshot. Couple object retention to the existing snapshot lifecycle so pinned snapshots remain usable. A daily Netlify rebuild just to ship a data file would unnecessarily couple statistics refresh to site deployment. Storage setup/policies and publisher credentials would require a separate backend intervention; changing the client data provider would leave the sampler and score contract intact.
+The implemented order deliberately protects raw publication: promote the verified
+raw snapshot first, then optionally generate/upload the content-addressed object
+to Supabase Storage and expose its manifest after the object is ready. An artifact
+failure does not roll back raw publication; clients can fall back to shards.
+Retention follows existing snapshot protections, with best-effort orphan cleanup.
+A daily Netlify rebuild is unnecessary, and no compact SQL/RPC migration was
+needed. See [COMPACT_ANALYSIS.md](COMPACT_ANALYSIS.md) for the actual storage,
+validation and credential contract rather than treating this design comparison
+as an outstanding implementation plan.
 
 ## Validation
 

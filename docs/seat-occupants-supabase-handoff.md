@@ -1,5 +1,10 @@
 # Passation Supabase — occupant unique par poste
 
+> **Instruction d’intervention historique du lot 030, pas une demande à rejouer.**
+> Le code décrit désormais cette convention ; le présent fichier conserve le
+> protocole de migration. Vérifier le schéma distant avant toute intervention.
+> Point d’entrée : [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
+
 - Dépôt : `NicoHelemon/lol_drafter`
 - Branche : `feat/seat-occupants-navigation`
 - Projet : `zsmpdkjfjqgtjinzoexv`

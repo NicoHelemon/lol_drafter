@@ -1,5 +1,9 @@
 # Modes et progression manuelle
 
+> **Note historique du lot 014.** Le mode se choisit maintenant dans le lobby,
+> Open est le défaut et les confirmations de progression ont évolué. Voir
+> [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) et les dernières fonctions SQL.
+
 > Historique de la livraison précédente. La sélection termine désormais automatiquement les étapes ; la disposition des camps et Clear sont décrits dans [STREAMLINED_DRAFT.md](STREAMLINED_DRAFT.md).
 
 Demande du 15 novembre 2026. Branche `feat/guided-draft-modes`.

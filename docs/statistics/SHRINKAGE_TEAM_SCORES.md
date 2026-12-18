@@ -1,5 +1,12 @@
 # Scores ajustés, équipes et rafraîchissement matinal
 
+> **Portée actuelle : calibration et historique de livraison.** Le shrinkage
+> directionnel reste utilisé, mais les moyennes à dénominateur variable décrites
+> dans « Calcul présenté aux joueurs » sont remplacées par la consolidation et les
+> diviseurs fixes de [BIDIRECTIONAL_SCORING.md](BIDIRECTIONAL_SCORING.md). La
+> planification actuelle est dans [DAILY_REFRESH_RECOVERY.md](DAILY_REFRESH_RECOVERY.md).
+> Vue d’ensemble : [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md).
+
 Demande du 14 novembre 2026, branche `feat/team-scores-shrinkage`.
 Les comptes et présélections persistantes restent hors de ce lot.
 Ces décisions remplacent celles des anciens rapports concernant le score brut.

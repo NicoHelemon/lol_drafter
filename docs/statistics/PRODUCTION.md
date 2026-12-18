@@ -1,5 +1,9 @@
 # Production — cycle de vie officialisé le 12 novembre 2026
 
+> **Contrôle de production historique du 12 novembre, pas une certification du
+> déploiement actuel.** Voir [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) et vérifier
+> la révision réellement servie lors de toute nouvelle livraison.
+
 L'utilisateur a autorisé la publication dans cette session. La branche
 `wip/statistics-lifecycle` a été intégrée à `main` et Netlify sert le nouveau
 frontend. La migration 008 et les deux jobs `pg_cron` sont installés dans le
