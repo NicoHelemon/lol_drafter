@@ -25,8 +25,8 @@ function metrics(allied: boolean): [Metric, string, string][] {
 const percent = (x: number) => x > 0 && x < .0005 ? '<0.1%' : x < 1 && x > .9995 ? '>99.9%' : (100*x).toFixed(1)+'%';
 const score = (x: number) => formatIndex(Math.abs(x) < .0005 ? 0 : x);
 
-function useTableState(ascending: boolean) {
-  const [role, setRole] = useState('all');
+function useTableState(ascending: boolean, initialRole='all') {
+  const [role, setRole] = useState(initialRole);
   const [limit, setLimit] = useState(5);
   const [sort, setSort] = useState<{key: Metric; ascending: boolean}>({key:'impact', ascending});
   return {role,setRole,limit,setLimit,sort,setSort};
@@ -35,11 +35,17 @@ function useTableState(ascending: boolean) {
 function Insights({data,result}: {data: EnemyDiagnostics; result: SimulationResult}) {
   const id = useId();
   const [allied,setAllied] = useState(!!data.alliedPicks);
-  const allyState = useTableState(false), enemyState = useTableState(true);
+  // Include feasible unseen and rare alternatives when identifying variable roles.
+  const partial = result.allyPopulation?.some(p=>!p.source);
+  const custom = partial ? result.allyPopulation!.filter(p=>p.source==='pool' &&
+    data.alliedPicks?.some(t=>t.role===p.role && t.status!=='fixed' && t.status!=='impossible')
+  ).map(p=>p.role) : [];
+  const initial = custom.length>1 ? 'custom' : custom[0] ?? 'all';
+  const allyState = useTableState(false,initial), enemyState = useTableState(true);
   const {role,setRole,limit,setLimit,sort,setSort} = allied ? allyState : enemyState;
   const threats = allied ? data.alliedPicks! : data.threats;
   const title = data.alliedPicks ? 'Champion insights' : 'Enemy threats';
-  const filtered = threats.filter(t => role === 'all' || t.role === role);
+  const filtered = threats.filter(t => role === 'all' || t.role === role || (role==='custom' && custom.includes(t.role)));
   const rows = filtered.filter(t => t.status === 'ranked').sort((a,b) =>
     (a[sort.key]! - b[sort.key]!) * (sort.ascending ? 1 : -1) ||
     ROLES.indexOf(a.role) - ROLES.indexOf(b.role) || Number(a.championId) - Number(b.championId));
@@ -50,6 +56,7 @@ function Insights({data,result}: {data: EnemyDiagnostics; result: SimulationResu
       <h2>{title}</h2>
       <select aria-label={allied?'Filter allied picks by role':'Filter threats by role'} value={role} onChange={e => {setRole(e.target.value); setLimit(5);}}>
         <option value="all">All roles</option>
+        {allied && custom.length>1 && <option value="custom">Custom pools</option>}
         {ROLES.map(r => <option key={r} value={r}>{roleName(r)}</option>)}
       </select>
     </div>

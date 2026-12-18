@@ -1,15 +1,71 @@
-# 3B — Global champion pool analysis
+# 3B et 3B bis — Global champion pool analysis
 
 ## Deux questions
 
-Une seule composition alliée réalisable conserve le parcours [individuel](../statistics/SCOUTING_ANALYSIS.md).
-Sinon, Find best compositions ouvre le [classement 2B](find-best-compositions.md).
+Avec cinq postes alliés personnalisés, une seule composition réalisable
+conserve le parcours [individuel](../statistics/SCOUTING_ANALYSIS.md).
+Plusieurs compositions personnalisées ouvrent Find best compositions et le [classement 2B](find-best-compositions.md).
 Il compare les espérances conditionnelles de candidates. Pool analysis étudie au
 contraire toutes les confrontations possibles, y compris celles sans finaliste.
 Le premier accès déclenche un travail distinct du Worker. Le changement d’onglet
 préserve les résultats et filtres. Le classement peut dépasser son budget sans
 bloquer cet accès. Une modification effective des contraintes, de la graine ou
 du snapshot annule la tâche et invalide les deux vues et les détails individuels.
+
+## 3B bis — rôles anonymes et analyse partielle
+
+Dès qu’un poste allié est anonyme, Analyze pools ouvre la distribution sans
+lancer le classement ni afficher ses onglets. Ce parcours reste valable quand
+les contraintes déterminent de fait une seule combinaison. La faisabilité
+repose sur un appariement des dix postes avec des champions distincts, sans
+énumérer les compositions alliées. Le seuil exact reste indépendant de ce choix.
+
+- Pour chaque camp, une carte sans sélection, candidat ni profil utilise les
+  parties sur le rôle comme poids à partir de 5 000 parties, sans seuil de part
+  de rôle. Supprimer le dernier candidat manuel rétablit cette population.
+- Un profil importé vide bloque le calcul jusqu’à ajout d’un candidat ou retrait
+  du profil. Un pool personnalisé épuisé après exclusions reste incompatible.
+  La clé des résultats distingue ces états avant toute exclusion.
+- Les deux camps utilisent la même préparation dans le Worker. Les lignes brutes
+  couvrent aussi les rôles anonymes face à un rôle adverse personnalisé.
+  La sélection par fonction de répartition pondère chaque rôle anonyme. Les
+  alliés personnalisés conservent leur tirage uniforme et leur flux aléatoire.
+- Le premier filtre Allied picks tient compte des rôles personnalisés qui
+  admettent réellement plusieurs choix, y compris rares ou non observés.
+  Un seul donne le rôle, plusieurs donnent Custom pools. Sans rôle variable
+  ou avec cinq rôles personnalisés, All roles reste la valeur initiale.
+  Enemy threats commence toujours sur All roles. Les filtres sont locaux.
+
+### Vérifications et mesures de la 3B bis
+
+Le jeu synthétique pondéré à trois candidats par rôle produit 7 776
+confrontations légales symétriques. Les tests vérifient les marginales et
+impacts par rôle, la moyenne nulle et les masses de chaque signe. Le test à
+cinq candidats utilise 100 000 tirages et une tolérance de cinq erreurs types.
+Un autre test retrouve les fréquences 5/11 et 6/11 d’un pool solo et compare
+les moyennes conditionnelles aux sélections imposées. Les cinq cas complets
+de la 3B, graine 42, ont redonné les mêmes empreintes des scores, poids,
+affectations, couvertures, contributions et diagnostics que le commit 8557a21.
+
+Snapshot du 17 décembre 2026, b293f5ac, déjà en mémoire. Médianes Node sur
+cinq graines (42, 11, 90, 173, 13) après échauffement, en ms. Le temps de
+distribution inclut les scores et métriques. Les pauses du Worker, le réseau
+et le rendu sont exclus. Chaque ligne correspond à 100 000 tirages acceptés.
+
+| Cas | Préparation | Distribution | Diagnostics | Acceptation |
+| --- | ---: | ---: | ---: | ---: |
+| Dix anonymes | 13,1 | 180,4 | 14,3 | 78,2 % |
+| Solo Top | 9,6 | 180,5 | 9,8 | 78,0 % |
+| Duo Top et Jungle | 12,1 | 186,2 | 10,6 | 74,9 % |
+| Partiel avec trois bans | 5,3 | 195,8 | 12,8 | 71,0 % |
+
+En solo Top, graine 42, les impacts sont Camille +0,037, Renekton +0,020,
+Malphite +0,010, Darius −0,027 et Garen −0,041. Ces écarts concernent
+uniquement le pool et le snapshot de cet exemple. Le duo ajoute Lee Sin,
+Nocturne, Darius, Vi et Graves en Jungle. Le cas partiel ajoute Ahri et Leona
+imposées dans des camps opposés, Jhin ou Caitlyn en ADC adverse et les bans
+Garen, Miss Fortune et Nami. Sur les dix rôles anonymes, la moyenne varie de
+−0,00166 à +0,00123 selon la graine, pour un écart-type voisin de 0,220.
 
 ## Loi et calcul
 
@@ -18,8 +74,8 @@ compact (ou ses lignes brutes), le cache et les mêmes interactions ajustées qu
 2B. Ni les finalistes, ni leur tri, ni leur diversité n’entrent dans le calcul.
 
 - Chaque candidat personnalisé commence avec un poids 1, y compris côté allié.
-  Un pick imposé réduit le rôle à un singleton. Un rôle allié vide est incomplet.
-  Une carte adverse générale utilise les nombres de parties du rôle à partir
+  Un pick imposé réduit le rôle à un singleton. Un profil vide est incomplet.
+  Une carte anonyme utilise les nombres de parties du rôle à partir
   de 5 000 parties, sans seuil de proportion. Un pool épuisé reste invalide.
 - Après bans et exclusions déterministes, un matching vérifie les dix postes.
   Toute répétition d’un champion entre rôles ou entre camps est interdite.

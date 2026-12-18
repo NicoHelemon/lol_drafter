@@ -22,7 +22,7 @@ async function run(job:Exclude<AnalysisWorkerRequest,{type:'cancel'}>,signal:Abo
   if(job.type==='run')validateAnalysisInput(job.input,new Set(ids));else if(job.type==='search')validateSearchInput(job.input,new Set(ids));else validatePoolInput(job.input,new Set(ids));
   const fingerprint=canonical(job.context);if(!corpus||fingerprint!==contextFingerprint){corpus=new AnalysisCorpus(ids,job.context);contextFingerprint=fingerprint;}
   const data=corpus,sid=job.context.metadata.snapshotId!;if(!/^[a-f0-9]{64}$/.test(sid))throw Error('Invalid statistics snapshot');
-  const keys=data.keys(job.type!=='run'?searchLoadingInput(job.input):job.input),loading:LoadingDiagnostics={memoryRows:keys.filter(k=>data.has(k)).length,diskRows:0,downloadedRows:0,downloadBytes:0,persistentCache:true,source:data.isCompact?'compact-memory':'raw',artifactRequests:0,artifactBytes:0,artifactDecodedBytes:0};
+  const keys=data.keys(job.type!=='run'?searchLoadingInput(job.input,data.context.catalogue):job.input),loading:LoadingDiagnostics={memoryRows:keys.filter(k=>data.has(k)).length,diskRows:0,downloadedRows:0,downloadBytes:0,persistentCache:true,source:data.isCompact?'compact-memory':'raw',artifactRequests:0,artifactBytes:0,artifactDecodedBytes:0};
   let remaining=keys.filter(k=>!data.has(k));send({type:'progress',id:job.id,phase:'loading',done:keys.length-remaining.length,total:keys.length});
   if(remaining.length){
    const disk=await cache.readArtifact(sid,data.signature);check();
