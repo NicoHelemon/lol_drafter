@@ -1,3 +1,4 @@
+import EnemyPanels from '../components/EnemyDiagnostics';
 import {configurationSpace,enemyPopulation,selectAnalysisComposition} from '../analysis/configuration';
 import {MetricHelp,CoverageWarning} from '../components/AnalysisHelp';
 import CompositionRecommendations from '../components/CompositionRecommendations';
@@ -100,6 +101,7 @@ export default function AnalysisPage(){
      ['Favorable drafts',percent(result.result.favorable),'Share of enemy scenarios with a positive draft index. This is not a probability of winning the game.'],
     ].map(([label,value,help])=><div key={label} className={label==='Central 80% interval'?'metric-interval':undefined}><span className="metric-label">{label}<MetricHelp text={help}/></span><b>{value}</b></div>)}</div>
     <AnalysisHistogram result={result.result}/>
+    <EnemyPanels key={result.id} data={result.enemies} result={result.result}/>
     <details className="analysis-diagnostics"><summary>Calculation details</summary>
      <p>{result.result.method==='exact'?'Exact distribution':'Monte Carlo'} · {result.result.N.toLocaleString('en-US')} {result.result.method==='exact'?'legal enemy compositions':'scenarios'} · seed {result.result.seed}.</p>
      <p>Q10 {scoreLabel(result.result.q10)} · Median {scoreLabel(result.result.median)} · Q90 {scoreLabel(result.result.q90)}. Favorable {percent(result.result.favorable)} · Exactly zero {percent(result.result.neutral)} · Unfavorable {percent(result.result.unfavorable)}.</p>
