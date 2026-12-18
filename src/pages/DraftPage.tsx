@@ -118,7 +118,7 @@ export default function DraftPage({ onObserve,tools,dataPanel,version,state, uid
       {roleDrag&&<button className="observe-drop" onDragOver={e=>{if(e.dataTransfer.types.includes('application/x-draftroom-role'))e.preventDefault();}}
        onDrop={e=>{if(!busy&&e.dataTransfer.getData('application/x-draftroom-role')===myRole){e.preventDefault();setRoleDrag(null);onObserve();}}}>Drop here to join observers</button>}
       <SuggestedSwaps state={state} base={pairIndex} version={version} canMove={canMove} onMove={onMove}>
-      <div className="pool-head"><span className="ally">Ally / Player pools</span><span className="enemy">Enemy / Scouting pools</span></div>
+      <div className="sr-only">Allied champion pools. Enemy champion pools.</div>
       <div className="compact-rows">
       {ROLES.map(role => <div className="board-row" key={role}>
           <button className={`role-label draft-role-handle${roleTarget(role)?' role-drop-target':''}${roleOver===role?' role-drop-over':''}`} aria-label={myRole===role?`Move your ${roleName(role)} role`:`Move to ${roleName(role)} role`}

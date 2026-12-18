@@ -26,6 +26,11 @@ test('five steady rows with explicit candidates first, truthful overflow and no 
  for(const [width,height] of [[1280,650],[1366,768],[1440,900],[1920,1080],[960,768],[800,720]]){
   await page.setViewportSize({width,height});
   await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+  const bans=await page.getByRole('region',{name:'Bans',exact:true}).boundingBox();
+  const row=await page.locator('.board-row').first().boundingBox();
+  const gap=row!.y-bans!.y-bans!.height;
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThanOrEqual(13);
   const rowHeights=await page.locator('.board-row').evaluateAll(rows=>rows.map(r=>r.clientHeight));
   expect(Math.max(...rowHeights)-Math.min(...rowHeights)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight])).toEqual([width,height]);
@@ -50,7 +55,7 @@ test('pool above Support exposes blocked and hidden champions, inspects scores, 
  await expect(page.getByRole('tooltip')).toBeVisible();
  await page.keyboard.press('Escape');
  await expect(more).toBeFocused();
- await more.click();await page.locator('.pool-head').click();await expect(grid).toHaveCount(0);
+ await more.click();await page.locator('.team-advantage').click();await expect(grid).toHaveCount(0);
  await more.click();
  await page.setViewportSize({width:960,height:768});
  await expect(grid).toBeVisible();
