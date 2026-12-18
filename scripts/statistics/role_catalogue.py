@@ -15,12 +15,14 @@ def entry(champion,role,lane_percent,pick_percent,games):
 
 
 def validate(catalogue):
-    if catalogue.get('schemaVersion')!=1 or catalogue.get('context')!=CONTEXT:
+    if not isinstance(catalogue, dict) or type(catalogue.get('schemaVersion')) is not int or catalogue['schemaVersion']!=1 or catalogue.get('context')!=CONTEXT:
         raise ValueError('Invalid role catalogue context/schema')
     if datetime.fromisoformat(catalogue['capturedAt'].replace('Z','+00:00')).tzinfo is None:
         raise ValueError('Role catalogue timestamp needs a timezone')
     ids={c['id'] for c in json.loads((ROOT/'src/data/champions.json').read_text())}
-    if not isinstance(catalogue.get('source'),str) or not catalogue['source'] or not 1<=len(catalogue.get('entries',[]))<=len(ids)*5:
+    if not isinstance(catalogue.get('source'),str) or not catalogue['source'].strip():
+        raise ValueError('Invalid role catalogue source')
+    if not isinstance(catalogue.get('entries'), list) or not 1<=len(catalogue['entries'])<=len(ids)*5:
         raise ValueError('Invalid role catalogue size/source')
     seen=set()
     for p in catalogue['entries']:

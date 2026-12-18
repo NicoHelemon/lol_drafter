@@ -12,7 +12,7 @@ from analysis_artifact import generate, publish_artifact
 from artifact_storage import prune
 from pipeline import encoded, build
 from publish import publish
-from test_pipeline import fixture
+from test_pipeline import fixture, publication_fixture
 
 MODEL={'k':625,'method':'normal-normal-v1'}
 META={'snapshotId':'a'*64}
@@ -67,7 +67,7 @@ class ArtifactTests(unittest.TestCase):
             with patch('artifact_storage.Storage',return_value=Store()):publish_artifact(folder,{'metadata':META},{'58:Top':[pair()]},MODEL)
             self.assertTrue(calls[1].endswith('.bin.gz'));self.assertTrue(calls[2].endswith('manifest.json'))
         with tempfile.TemporaryDirectory() as folder:
-            doc=fixture();doc['fictional']=False;m=build(doc,folder);queries=[]
+            doc=publication_fixture();m=build(doc,folder);queries=[]
             def fail(*args):
                 self.assertIn('commit;',queries[-1]);raise RuntimeError('storage unavailable')
             result=publish(Path(folder)/m['metadata']['snapshotId'],lambda q:queries.append(q) or [],artifact_publish=fail)

@@ -89,8 +89,8 @@ import sys,tempfile,pathlib,json
 sys.path[:0]=['scripts/statistics','tests/statistics']
 from pipeline import build
 from publish import publish
-from test_pipeline import fixture
-data=fixture();data['fictional']=False
+from test_pipeline import publication_fixture
+data=publication_fixture()
 queries=[]
 def execute(sql): queries.append(sql);return []
 with tempfile.TemporaryDirectory() as folder:
@@ -103,7 +103,14 @@ with tempfile.TemporaryDirectory() as folder:
  await expect(db.exec(plan.queries.at(-1)!)).rejects.toThrow('Incomplete snapshot');
  await db.exec('rollback');
  expect((await db.query('select * from public.statistics_current')).rows).toEqual(before);
- for(const sql of plan.queries)await db.exec(sql);
+ for(const sql of plan.queries.slice(0,-1))await db.exec(sql);
+ // A conflicting pre-existing catalogue must roll back the entire promotion.
+ await db.query('insert into public.statistics_role_catalogues values($1,$2)',[plan.result.snapshotId,JSON.stringify(initialState('x','X').roleCatalogue)]);
+ await expect(db.exec(plan.queries.at(-1)!)).rejects.toThrow('Role catalogue conflict');
+ await db.exec('rollback');
+ expect((await db.query('select * from public.statistics_current')).rows).toEqual(before);
+ await db.query('delete from public.statistics_role_catalogues where snapshot_id=$1',[plan.result.snapshotId]);
+ await db.exec(plan.queries.at(-1)!);
  expect((await db.query<{snapshot_id:string}>('select snapshot_id from public.statistics_current')).rows[0].snapshot_id).toBe(plan.result.snapshotId);
  expect((await db.query<{n:number}>('select count(*)::int n from public.statistics_shards where snapshot_id=$1',[plan.result.snapshotId])).rows[0].n).toBe(3);
 });
@@ -112,11 +119,13 @@ it('publishes real source pairs locally and new rooms hydrate them while older r
  const oldRoom=await create('Before real source'),oldSnapshot=oldRoom.state.dataset.snapshotId;
  const plan=JSON.parse(execFileSync('python3',['-c',`
 import sys,tempfile,pathlib,json
-sys.path.insert(0,'scripts/statistics')
+sys.path[:0]=['scripts/statistics','tests/statistics']
+from test_pipeline import publication_fixture
 from pipeline import build
 from publish import publish
 data=json.load(open('tests/fixtures/lolalytics-real-pairs.json'))
 assert data['fictional'] is False
+data['roleCatalogue']=publication_fixture()['roleCatalogue']  # Synthetic catalogue for local SQL only.
 queries=[]
 def execute(sql): queries.append(sql);return []
 with tempfile.TemporaryDirectory() as folder:

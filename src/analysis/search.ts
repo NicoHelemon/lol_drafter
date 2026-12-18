@@ -1,3 +1,4 @@
+import {weightedQuantiles} from './weighted';
 import {ROLES,type Pick,type Role} from '../domain/types';
 import {AnalysisCorpus,hasLegalTeam,NoLegalTeamsError,prepareAnalysis,prepareEnemyPopulation,type AnalysisInput,type Coverage,type PreparedAnalysis} from './model';
 import {combinationBound,ExactAnalysis,EXACT_MAX_COMBINATIONS} from './exact';
@@ -112,10 +113,12 @@ export function summarizeSearchScores(scores:Float64Array,weights?:Float64Array)
  if(weights?.every(w=>w===weights[0]))return summarizeSearchScores(scores);
  const total=weights?weights.reduce((a,b)=>a+b,0):scores.length;let mean=0,m2=0,mass=0,positive=0;
  for(let i=0;i<scores.length;i++){const w=weights?.[i]??1,x=scores[i],d=x-mean;mass+=w;mean+=w/mass*d;m2+=w*d*(x-mean);if(x>0)positive+=w;}
- const order=weights?Uint32Array.from(scores,(_,i)=>i).sort((a,b)=>scores[a]-scores[b]):undefined,sorted=weights?undefined:scores.slice().sort();
- const q=(p:number)=>{if(sorted)return sorted[Math.max(0,Math.ceil(p*sorted.length)-1)];let sum=0,correction=0;for(const i of order!){const y=weights![i]-correction,t=sum+y;correction=(t-sum)-y;sum=t;if(sum>=p*total)return scores[i];}return scores[order![order!.length-1]];};
- let remaining=.1*total,tail=0;for(let j=0;j<scores.length;j++){const i=order?.[j]??j,w=weights?.[i]??1,x=sorted?.[j]??scores[i],part=Math.min(remaining,w);tail+=part*x;remaining-=part;if(remaining<=0)break;}
- return {mean,standardDeviation:Math.sqrt(Math.max(0,m2/total)),q10:q(.1),median:q(.5),q90:q(.9),worst10Average:tail/(.1*total),favorable:positive/total};
+ const moments={mean,standardDeviation:Math.sqrt(Math.max(0,m2/total)),favorable:positive/total};
+ if(weights)return {...moments,...weightedQuantiles(scores,weights)};
+ const sorted=scores.slice().sort(),q=(p:number)=>sorted[Math.max(0,Math.ceil(p*sorted.length)-1)];
+ let remaining=.1*total,tail=0;
+ for(const x of sorted){const part=Math.min(remaining,1);tail+=part*x;remaining-=part;if(remaining<=0)break;}
+ return {...moments,q10:q(.1),median:q(.5),q90:q(.9),worst10Average:tail/(.1*total)};
 }
 async function conditional(data:AnalysisCorpus,s:Space,i:number,input:SearchInput,N:number,seed:number,h:SearchHooks):Promise<SimulationResult>{
  const p=prepareAnalysis(data,inputFor(s,i,input,seed)),engine=combinationBound(p)<=EXACT_MAX_COMBINATIONS?new ExactAnalysis(p,seed):new Simulation(p,seed,N);

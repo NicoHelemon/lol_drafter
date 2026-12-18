@@ -79,6 +79,14 @@ Le fichier complet dépasse les limites de l’import manuel du navigateur. **Il
 
 ## Rafraîchissement et publication
 
+Toute promotion vers `statistics_current`, y compris depuis un export ou une commande manuelle,
+exige un `roleCatalogue` réel du même contexte, validé et lié au manifeste par SHA-256.
+Avant toute écriture du publisher, les cinq rôles doivent admettre cinq champions distincts
+à au moins 5 000 parties sur le rôle (population générale avant picks et bans).
+Ce contrôle conserve les lignes rares. La transaction vérifie le catalogue enregistré
+avant de basculer le pointeur. Le résultat indique `catalogueEntries`.
+Les anciens snapshots sans catalogue restent vérifiables en lecture seule.
+
 ```sh
 # Vérifier un snapshot local — aucun secret ni réseau
 python3 scripts/statistics/pipeline.py verify statistics-cache/RUN/snapshots/SHA256

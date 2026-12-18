@@ -1,3 +1,4 @@
+import {weightedQuantiles} from './weighted';
 import {type Coverage,type PreparedAnalysis} from './model';
 import {describeScores,histogramIndex,type HistogramBin,type SimulationResult} from './simulation';
 
@@ -15,10 +16,7 @@ export function describeWeightedScores(scores:Float64Array,weights:Float64Array)
   const index=histogramIndex(x),b=bins.get(index)??{index,count:0,zero:0,mass:0,zeroMass:0};b.count++;b.mass+=w;if(x===0){b.zero++;b.zeroMass!+=w;}bins.set(index,b);
  }
  let variance=0;for(let i=0;i<scores.length;i++)variance+=weights[i]/total*(scores[i]-mean)**2;
- const order=Array.from(scores,(_,i)=>i).sort((a,b)=>scores[a]-scores[b]);
- const q=(p:number)=>{let mass=0,correction=0;for(const i of order){const y=weights[i]-correction,t=mass+y;correction=(t-mass)-y;mass=t;if(mass>=p*total)return scores[i];}return scores[order[order.length-1]];};
- let remaining=.1,tail=0;for(const i of order){const used=Math.min(remaining,weights[i]/total);tail+=used*scores[i];remaining-=used;if(remaining<=0)break;}
- return {mean,variance,standardDeviation:Math.sqrt(variance),q10:q(.1),median:q(.5),q90:q(.9),worst10Average:tail/.1,favorable,neutral,unfavorable:Math.max(0,1-favorable-neutral),histogram:[...bins.values()].sort((a,b)=>a.index-b.index)};
+ return {mean,variance,standardDeviation:Math.sqrt(variance),...weightedQuantiles(scores,weights),favorable,neutral,unfavorable:Math.max(0,1-favorable-neutral),histogram:[...bins.values()].sort((a,b)=>a.index-b.index)};
 }
 function coverage(counts:Float64Array,mass:number):Coverage {
  const missing=counts[0]/mass,one=counts[1]/mass,two=counts[2]/mass,total=missing+one+two;return {missing,one,two,total,knownFraction:(one+two)/total};

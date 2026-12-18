@@ -31,6 +31,15 @@ def fixture():
                 importedAt='2026-11-12T00:00:00Z', fictional=True, context=CONTEXT, pairs=pairs)
 
 
+def publication_fixture():
+    from role_catalogue import document, entry
+    data = fixture()
+    data['fictional'] = False  # Synthetic observations for isolated publisher tests.
+    roles = [('58', 'Top'), ('64', 'Jungle'), ('103', 'Mid'), ('202', 'ADC'), ('117', 'Support')]
+    data['roleCatalogue'] = document([entry(c, r, 80, 5, 5000) for c, r in roles], data['importedAt'])
+    return data
+
+
 class PipelineTests(unittest.TestCase):
     def test_roundtrip_shards_counts_real_zero_null_and_compression(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -86,9 +95,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_publish_failure_cannot_advance_current(self):
         with tempfile.TemporaryDirectory() as directory:
-            data = fixture()
-            # Only for testing the publishing transaction. Still synthetic values.
-            data['fictional'] = False
+            data = publication_fixture()
             m = build(data, directory)
             queries = []
             def fail_on_shard(sql):
@@ -108,7 +115,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_success_promotes_in_final_transaction_after_shards(self):
         with tempfile.TemporaryDirectory() as directory:
-            data = fixture(); data['fictional'] = False
+            data = publication_fixture()
             m = build(data, directory)
             queries = []
             def execute(sql): queries.append(sql); return []
@@ -122,7 +129,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_delayed_scheduled_publication_has_no_clock_deadline_but_keeps_integrity_checks(self):
         with tempfile.TemporaryDirectory() as directory:
-            data = fixture(); data['fictional'] = False
+            data = publication_fixture()
             manifest = build(data, directory); queries = []
             with patch.dict('os.environ', {'GITHUB_EVENT_NAME':'schedule'}):
                 publish(Path(directory)/manifest['metadata']['snapshotId'], lambda sql: queries.append(sql) or [])
@@ -134,7 +141,7 @@ class PipelineTests(unittest.TestCase):
         import io
         from urllib.error import HTTPError
         with tempfile.TemporaryDirectory() as directory:
-            data = fixture(); data['fictional'] = False
+            data = publication_fixture()
             manifest = build(data, directory)
             path = Path(directory) / manifest['metadata']['snapshotId']
             queries = []

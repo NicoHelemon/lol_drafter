@@ -51,8 +51,8 @@ class CalibrationTests(unittest.TestCase):
     def test_publisher_reuses_a_recent_model_and_keeps_model_failure_before_promotion(self):
         import tempfile
         from pipeline import build
-        from test_pipeline import fixture
-        data=fixture();data['fictional']=False
+        from test_pipeline import publication_fixture
+        data=publication_fixture()
         with tempfile.TemporaryDirectory() as folder:
             m=build(data,folder);directory=Path(folder)/m['metadata']['snapshotId']
             recent=fit([{'games':1000,'count':2,'sumSquares':13}],{'vs':1,'with':1},m['metadata'])
