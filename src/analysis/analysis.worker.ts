@@ -1,3 +1,4 @@
+import {enemyDiagnostics} from './enemies';
 import {findBestCompositions,validateSearchInput,searchLoadingInput} from './search';
 import {champions} from '../data/provider';
 import {AnalysisCorpus,NoLegalTeamsError,SamplingLimitError,prepareAnalysis,validateAnalysisInput,type RawShard} from './model';
@@ -64,7 +65,9 @@ async function run(job:Exclude<AnalysisWorkerRequest,{type:'cancel'}>,signal:Abo
   }
   const prepared=prepareAnalysis(data,job.input),ready=performance.now();
   const simulation=combinationBound(prepared)<=EXACT_MAX_COMBINATIONS?new ExactAnalysis(prepared,job.input.seed):new Simulation(prepared,job.input.seed);while(!simulation.done){check();simulation.step();send({type:'progress',id:job.id,phase:'simulating',done:simulation.accepted,total:simulation instanceof ExactAnalysis?simulation.limit:simulation.N});await tick();}
-  check();const sampled=performance.now(),result=simulation.finish(),finished=performance.now();check();
-  send({type:'result',id:job.id,result,loading,timings:{loadingMs:loaded-start,preparationMs:ready-loaded,simulationMs:sampled-ready,statisticsMs:finished-sampled,totalMs:finished-start}},[result.teams.buffer,result.scores.buffer,...(result.weights?[result.weights.buffer]:[])]);
+  check();const sampled=performance.now(),result=simulation.finish();
+  const enemies=await enemyDiagnostics(result,prepared,async()=>{await tick();check();});
+  const finished=performance.now();check();
+  send({type:'result',id:job.id,result,enemies,loading,timings:{loadingMs:loaded-start,preparationMs:ready-loaded,simulationMs:sampled-ready,statisticsMs:finished-sampled,totalMs:finished-start}},[result.teams.buffer,result.scores.buffer,...(result.weights?[result.weights.buffer]:[])]);
  }catch(error){if(signal.aborted||active!==job.id)return;controller?.abort();const message=error instanceof Error?error.message:'Analysis could not be completed. Retry.';scope.postMessage({type:'error',id:job.id,message,kind:error instanceof NoLegalTeamsError?'population':error instanceof SamplingLimitError?'sampling':'data'});}
 }

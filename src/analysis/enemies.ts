@@ -1,0 +1,154 @@
+import {ROLES, type Role} from '../domain/types';
+import {hasLegalTeam, type PreparedAnalysis} from './model';
+import type {SimulationResult} from './simulation';
+import type {Diversity} from './search';
+
+export const MIN_APPEARANCES = 200;
+export const WORST_LIMIT = 50;
+type Status = 'ranked' | 'fixed' | 'impossible' | 'unseen' | 'rare';
+export interface Threat {
+  championId: string;
+  role: Role;
+  status: Status;
+  count: number;
+  appearance: number;
+  presence: number;
+  mean: number | null;
+  impact: number | null;
+  lift: number | null;
+}
+export interface EnemyDiagnostics {
+  threats: Threat[];
+  // Indices into the original transferable scenario buffers.
+  worst: Record<Diversity, number[]>;
+}
+
+// These sufficient statistics are additive across roles for a given champion
+// because the five champions in a legal draw are distinct.
+function emptyMass() {
+  return {count: 0, mass: 0, scoreSum: 0, below: 0, tied: 0};
+}
+
+function summarize(result: SimulationResult, prepared: PreparedAnalysis) {
+  const {championIds: ids, teams, scores, weights, q10, N} = result;
+  const rows = Array.from({length: 5 * ids.length}, emptyMass);
+  const total = emptyMass();
+  for (let i = 0; i < N; i++) {
+    const score = scores[i], w = weights?.[i] ?? 1;
+    const below = score < q10 ? w : 0, tied = score === q10 ? w : 0;
+    total.mass += w;
+    total.below += below;
+    total.tied += tied;
+    for (let r = 0; r < 5; r++) {
+      const a = rows[r * ids.length + teams[i * 5 + r]];
+      a.count++;
+      a.mass += w;
+      a.scoreSum += w * score;
+      a.below += below;
+      a.tied += tied;
+    }
+  }
+  // Every atom at Q10 receives the same fraction of its own probability.
+  const tail = total.mass / 10;
+  const fraction = Math.max(0, Math.min(1, (tail - total.below) / total.tied));
+  const threats: Threat[] = [];
+  prepared.pools.forEach((pool, r) => {
+    // An unobserved option can be legal even when the sample only showed
+    // one champion. Prove feasibility by forcing that edge in the matching.
+    const possible = pool.filter(p => rows[r * ids.length + p.champion].count ||
+      (result.method === 'monte-carlo' && hasLegalTeam(prepared.pools.map((ps, j) => j === r ? [p] : ps))));
+    for (const p of pool) {
+      const a = rows[r * ids.length + p.champion];
+      const status: Status = !possible.includes(p) ? 'impossible'
+        : possible.length === 1 ? 'fixed'
+        : !a.count ? 'unseen'
+        : result.method === 'monte-carlo' && a.count < MIN_APPEARANCES ? 'rare' : 'ranked';
+      const appearance = a.mass / total.mass;
+      const presence = status === 'fixed' ? 1 : Math.min(1, (a.below + fraction * a.tied) / tail);
+      const mean = a.count === N ? result.mean : a.mass ? a.scoreSum / a.mass : null;
+      threats.push({championId: ids[p.champion], role: ROLES[r], status, count: a.count,
+        appearance, presence, mean, impact: mean === null ? null : mean - result.mean,
+        lift: appearance ? presence / appearance : null});
+    }
+  });
+  return threats;
+}
+
+function compareTeams(teams: Uint16Array, a: number, b: number) {
+  for (let r = 0; r < 5; r++) {
+    const d = teams[a * 5 + r] - teams[b * 5 + r];
+    if (d) return d;
+  }
+  return 0;
+}
+
+// Same champion-set distance as Best compositions. A membership mask for
+// each retained team avoids allocating picks or sets for the whole sample.
+function diverseEnough(teams: Uint16Array, i: number, masks: Uint8Array[], minimum: number) {
+  const k = 5 * i;
+  for (const m of masks) {
+    const shared = m[teams[k]] + m[teams[k+1]] + m[teams[k+2]] + m[teams[k+3]] + m[teams[k+4]];
+    if (5 - shared < minimum) return false;
+  }
+  return true;
+}
+
+// A min heap yields only the score prefix needed by all three views.
+// Compare raw scores, then role order for deterministic ties and duplicates.
+function orderedIndices(teams: Uint16Array, scores: Float64Array) {
+  const heap = new Uint32Array(scores.length);
+  for (let i = 0; i < heap.length; i++) heap[i] = i;
+  let size = heap.length;
+  function less(a: number, b: number) {
+    return scores[a] < scores[b] || (scores[a] === scores[b] && compareTeams(teams, a, b) < 0);
+  }
+  function sift(i: number) {
+    const value = heap[i];
+    while (2 * i + 1 < size) {
+      let child = 2 * i + 1;
+      if (child + 1 < size && less(heap[child + 1], heap[child])) child++;
+      if (!less(heap[child], value)) break;
+      heap[i] = heap[child];
+      i = child;
+    }
+    heap[i] = value;
+  }
+  for (let i = Math.floor(size / 2) - 1; i >= 0; i--) sift(i);
+  return () => {
+    const first = heap[0];
+    heap[0] = heap[--size];
+    if (size) sift(0);
+    return first;
+  };
+}
+
+export async function enemyDiagnostics(result: SimulationResult, prepared: PreparedAnalysis,
+  checkpoint: () => Promise<void>): Promise<EnemyDiagnostics> {
+  const threats = summarize(result, prepared);
+  await checkpoint();
+  const {teams, scores} = result;
+  const next = orderedIndices(teams, scores);
+  await checkpoint();
+  const worst: EnemyDiagnostics['worst'] = {overall: [], balanced: [], high: []};
+  const masks = {balanced: [] as Uint8Array[], high: [] as Uint8Array[]};
+  const modes = ['balanced', 'high'] as const;
+  let previous = -1;
+  for (let j = 0; j < scores.length; j++) {
+    if (j && j % 16384 === 0) await checkpoint();
+    const i = next();
+    // Identical assignments have identical scores and are adjacent in score order.
+    if (previous >= 0 && !compareTeams(teams, previous, i)) continue;
+    previous = i;
+    if (worst.overall.length < WORST_LIMIT) worst.overall.push(i);
+    for (const mode of modes) {
+      if (worst[mode].length === WORST_LIMIT ||
+          !diverseEnough(teams, i, masks[mode], mode === 'balanced' ? 2 : 3)) continue;
+      const mask = new Uint8Array(result.championIds.length);
+      for (let r = 0; r < 5; r++) mask[teams[5 * i + r]] = 1;
+      masks[mode].push(mask);
+      worst[mode].push(i);
+    }
+    if (worst.high.length === WORST_LIMIT && worst.balanced.length === WORST_LIMIT) break;
+  }
+  return {threats, worst};
+}

@@ -304,6 +304,8 @@ légales, 160 Mio de facteurs hors corpus/buffers ; dépassement explicite, sans
 troncature. Le chemin approximatif ne garantit pas l’optimum global.
 Algorithme détaillé : [implémentation 2B](analysis/find-best-compositions.md).
 
+**3A** — Sous l’histogramme individuel, y compris depuis View details, [Enemy threats et Worst enemy compositions](analysis/enemy-threats.md) exploitent les scénarios déjà évalués. Le seuil de 200 apparitions concerne uniquement le classement des menaces en simulation.
+
 ## 6. Décisions structurantes
 
 | Décision validée | Motivation / alternative écartée |

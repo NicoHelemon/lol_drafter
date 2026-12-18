@@ -81,3 +81,37 @@
 .analysis-tooltip{display:block;position:fixed;max-width:none;z-index:1500;pointer-events:none}
 .hist-keys,.hist-markers{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 @media(max-width:600px){.analysis-metrics>div:last-child{grid-column:1/-1;justify-self:center;width:calc(50% - 3.5px)}.analysis-histogram figcaption{flex-direction:column;gap:10px}.hist-markers{gap:10px}}
+
+.enemy-panel{border-top:1px solid var(--line);margin-top:26px;padding-top:24px}
+.enemy-panel .section-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.enemy-panel label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+.enemy-panel select{width:auto;font-size:12px;min-width:136px}
+.enemy-panel .small-button{margin-top:14px}
+.enemy-panel .role-image{width:19px;height:19px;object-fit:contain}
+.enemy-name{display:flex;align-items:center;gap:9px}
+.enemy-name .portrait{width:34px;height:34px;border-radius:6px}
+.enemy-threats :is(td,th):first-child{text-align:left}
+.enemy-threats th .recommendation-sort{max-width:calc(100% - 26px);vertical-align:middle}
+.enemy-threats td small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.enemy-negative{color:#ffaaa5}
+.enemy-worst .recommendation-picks{justify-content:center}
+.enemy-worst :is(th,td):first-child{text-align:left}
+.enemy-worst :is(th,td):nth-child(2){width:60%}
+.enemy-worst td:last-child{font-weight:600}
+.enemy-coverage{border-left:2px solid var(--gold);padding-left:10px}
+@media(max-width:650px){
+ .enemy-threats,.enemy-threats thead,.enemy-threats tbody{display:block}
+ .enemy-threats tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;border-bottom:1px solid var(--line);padding:7px 0}
+ .enemy-threats :is(td,th){border:none;padding:5px 2px;text-align:center;min-width:0}
+ .enemy-threats th:nth-child(-n+2){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .enemy-threats th .recommendation-sort{max-width:100%;display:block;width:100%;text-align:center}
+ .enemy-threats td:first-child{grid-column:span 2}
+ .enemy-threats td:nth-child(2) .enemy-name{justify-content:center;color:var(--muted);font-size:11px}
+ .enemy-threats .enemy-name{gap:6px}
+ .enemy-threats .enemy-name .portrait{width:27px;height:27px}
+ .enemy-worst .recommendation-picks{gap:3px}
+ .enemy-worst .recommendation-picks>span{width:34px;font-size:9px}
+ .enemy-worst .portrait{width:30px;height:30px}
+ .enemy-worst :is(th,td){min-width:0;padding:8px 3px}
+ .enemy-worst td:last-child{font-size:11px}
+}
