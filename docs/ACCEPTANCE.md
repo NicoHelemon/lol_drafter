@@ -1,3 +1,9 @@
+> **Recettes historiques, non une checklist actuelle complète.** Voir
+> [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) et les tests navigateur du code courant.
+> Notamment : dix participants, modes choisis au lobby, Open par défaut, retour au
+> lobby sans confirmation et ajout de candidat sélectionnant le nouveau pick en
+> draft Room. Les anciennes mentions « courant » ci-dessous sont datées.
+
 > Les recettes historiques libres ci-dessous sont complétées et remplacées pour la progression par [GUIDED_DRAFT.md](ui/GUIDED_DRAFT.md). Les nouvelles salles ont un mode obligatoire et des tours confirmés. Les salles temporaires peuvent être remises à zéro aux mises à jour.
 
 > Recette actuelle : [retour guidé confirmé, Return to lobby / Quit room et places d'observation](ui/LOBBY_OBSERVERS.md).

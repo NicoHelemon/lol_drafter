@@ -1,5 +1,9 @@
 # Retours de draft et observateurs
 
+> **Note historique du lot 017.** Les quotas 5+3 et confirmations de bascule ont
+> été remplacés : dix participants (018), mode choisi au lobby seulement et retour
+> sans confirmation (029). Voir [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md).
+
 Demande du 15 novembre 2026. Branche `feat/lobby-observers`. Ces règles remplacent l'irréversibilité décrite dans [OPEN_DRAFT_HISTORY.md](OPEN_DRAFT_HISTORY.md).
 
 ## Navigation et confirmations

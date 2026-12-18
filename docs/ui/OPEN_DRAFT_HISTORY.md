@@ -1,5 +1,10 @@
 # Undo / Redo, Open draft et ordre des candidats
 
+> **Note historique du lot 016.** Depuis 029, Open/Ranked/Tournament sont choisis
+> uniquement dans le lobby ; il n’y a plus de bascule de mode pendant la draft.
+> Open est le défaut et Return to lobby réinitialise sans confirmation.
+> Référence actuelle : [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md).
+
 > L’irréversibilité historique est remplacée par un retour confirmé à zéro, avec navigation et observateurs : voir [LOBBY_OBSERVERS.md](LOBBY_OBSERVERS.md).
 
 Demande du 15 novembre 2026. Branche `feat/open-draft-undo`. Remplace les règles de correction et de classement des documents antérieurs.

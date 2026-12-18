@@ -1,5 +1,11 @@
 # Acquisition des Delta 2 : résultat des essais du 12 novembre 2026
 
+> **Rapport historique du premier diagnostic.** Les blocages d’acquisition et
+> tâches restantes ci-dessous ne décrivent plus le projet. Point d’entrée actuel :
+> [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) ; acquisition réelle :
+> [LIVE_PIPELINE.md](LIVE_PIPELINE.md), complétée par
+> [DAILY_REFRESH_RECOVERY.md](DAILY_REFRESH_RECOVERY.md).
+
 > **Reprise du cycle de vie :** voir [LIFECYCLE.md](LIFECYCLE.md) pour l’audit du dépôt, la rétention reconstituée, les tests et les limites de publication de cette nouvelle session.
 
 > **État courant :** le [pipeline réel Against + Synergy](LIVE_PIPELINE.md) est implémenté et testé sur de vraies réponses, avec 228 cellules Synergy comparées au navigateur. Les anciens blocages techniques et résultats limités aux mocks ci-dessous sont historiques. Aucun seuil Lane/Games/Pick n’est appliqué aux nouveaux exports.

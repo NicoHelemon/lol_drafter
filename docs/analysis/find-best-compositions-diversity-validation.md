@@ -69,4 +69,8 @@ Le script charge exclusivement `chromium-search.json` et `scout-wide-8-exact-ref
 
 Sorties : `diversity-validation.csv` (neuf comparaisons) et `diversity-validation.json` (listes complètes, rangs, couvertures de présélection et empreintes SHA-256 des sources).
 
-Aucune modification de l’application, du moteur statistique ou de la calibration. La PR reste en brouillon et la branche principale n’est pas modifiée.
+Aucune modification de l’application, du moteur statistique ou de la calibration
+pendant cette comparaison. À cette date la PR était encore en brouillon. Elle a
+depuis été fusionnée dans la base applicative décrite par
+[PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) ; ce statut historique n’est pas une
+consigne de livraison actuelle.

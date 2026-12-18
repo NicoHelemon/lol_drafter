@@ -1,5 +1,9 @@
 # Candidats pour les dix rôles
 
+> **Note historique du lot 013.** L’ajout en draft Room sélectionne désormais le
+> nouveau candidat (027) ; imports et prises de poste suivent l’occupant unique
+> (030). Lire [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) pour les règles actuelles.
+
 Décision confirmée le 15 novembre 2026 ; branche `feat/candidates-all-roles`. Chaque rôle allié et ennemi peut avoir une liste dans le lobby et pendant la draft, même sans participant. Ajouter, retirer ou préparer des candidats ne sélectionne aucun champion. En draft, un clic sélectionne un candidat, un autre le remplace, et un second clic sur le pick le désélectionne. [+] reste présent dans les dix cases ; les picks existants des anciennes salles restent visibles même sans liste.
 
 ## Propriété et prise de rôle
