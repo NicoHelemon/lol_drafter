@@ -44,6 +44,7 @@ export default function UserGuide(){
     <div className="guide-two-notes"><p><b className="guide-pin">1</b><strong>Team score.</strong> Each team has its own signed score. Both can be positive, or both negative.</p><p><b className="guide-pin">2</b><strong>Team advantage.</strong> The central bar shows <b>ally score − enemy score</b>. The centre means equal scores; the label names the leading team.</p></div>
     <div className="guide-comparison"><Screen name="comparison" alt="Hover comparison distinguishing a champion's individual score from the team score change when replacing the current pick"/><div><h3>Compare a replacement</h3><p><b>Individual score</b> describes that champion's fit with the other selected champions.</p><p><b>Current team → With [champion]</b> previews the whole team's score after replacement. <b>Team score change</b> is the gain or loss compared with now.</p><div className="guide-aside">An enemy recommendation is favorable <b>for the enemy</b>. </div></div></div>
     <div className="guide-suggestions"><h3>Candidate suggestions</h3><p>Your candidates stay. <b>Show best fits</b> adds up to three eligible high-scoring options without duplicates. Popular champions fill any remaining spaces until at least five options are shown.</p><div className="guide-legend"><span><b>★</b> Best fit</span><span><b>✦</b> Popular fallback</span><span><i className="guide-fit-dot"/> Exceptional positive / negative fit</span></div><p className="guide-small">Suggestions update after picks and bans. Hover a highlighted champion to see the explanation.</p></div>
+    <div className="guide-suggestions"><h3>Suggested swaps</h3><p>Hover or focus the green arrows to preview a gain. For two champions, clicking swaps them or requests approval. On touchscreens, confirm first. Players keep their roles. Larger swaps open a preview. Use <b>View alternatives</b> or <b>View swaps</b> when available to compare options. A positive enemy gain lowers your draft index.</p></div>
     <p className="guide-caution"><b>Scores are not win probabilities.</b> Scores combine both interaction directions, with fixed divisors of 9 per champion and 5 per team. Unrevealed champions and missing directions contribute zero. Scores remain provisional while the draft or data coverage is incomplete. <b>N/A</b> marks unavailable data, not an observed neutral interaction.</p>
    </section>
    <section className="guide-chapter" id="import" aria-labelledby="import-title">
@@ -53,7 +54,7 @@ export default function UserGuide(){
     <div className="guide-aside">Recognition runs on your device. Images are not uploaded. Uncertain portraits and in-progress picks are left out; crop to the client for faster recognition.</div>
    </section>
    <div className="guide-end"><a className="guide-back" href="#top">Back to top ↑</a></div>
-   <footer className="guide-footer"><span>Draftroom visual user guide</span><p>Example screens; scores are illustrative and change with the draft. Select an image to view it full size.</p><small>Updated 16 December 2026</small></footer>
+   <footer className="guide-footer"><span>Draftroom visual user guide</span><p>Example screens; scores are illustrative and change with the draft. Select an image to view it full size.</p><small>Updated 18 December 2026</small></footer>
   </main>
  </div>;
 }

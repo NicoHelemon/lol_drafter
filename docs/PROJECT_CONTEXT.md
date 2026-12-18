@@ -1,8 +1,8 @@
 # Draftroom — contexte du projet
 
 Point d’entrée pour reprendre le développement sans l’historique des conversations.
-Base de la finition ergonomique après fusion de la PR #7 (3C) — **`2aa6557`**.
-Ce document inclut la finition ergonomique d’Analyze composition.
+Base de l’étape 4A après fusion de la PR #8 (finition Analyze composition et textes) — **`94347a8`**.
+Cette version inclut Suggested swaps dans les Rooms.
 Cette passation ne constitue pas une nouvelle vérification distante du schéma,
 de la fraîcheur des statistiques ou du déploiement.
 
@@ -260,6 +260,16 @@ et indice ne sont pas des winrates prédits.
 - Panneau de rôle : déplacer son rôle avec son pick ; portraits : déplacer les
   champions seuls. Échange avec un autre joueur consenti sous cinq secondes.
   Un rôle incarné ne change pas simplement en recliquant Join.
+- [Suggested swaps (4A)](statistics/SUGGESTED_SWAPS.md) compare les permutations
+  des champions révélés entre postes occupés, une équipe à la fois. Consultation
+  possible en observation. Candidat explicite
+  ou flex à 5 % et 5 000 parties, couverture des paires modifiées avant et après.
+  Gain favorable à l’équipe étudiée, index toujours allié. Frontière de Pareto
+  et Show all. À partir de +0,020 brut, les flèches de la meilleure permutation
+  déclenchent le déplacement de deux champions selon les permissions et accords
+  habituels (confirmation tactile), ou ouvrent les détails des cycles complexes.
+  View alternatives / View swaps uniquement en cas de choix ou de cycle complexe.
+  Fragments supplémentaires du même snapshot, index local séparé.
 - Capture de sélection traitée localement, en Open seulement. Données actualisées
   au lobby ; draft stable jusqu’à Update data de l’hôte, sans perdre picks/bans/historique.
 - Quit room quitte personnellement, transfère l’hôte si nécessaire ; dernière

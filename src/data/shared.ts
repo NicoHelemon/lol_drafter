@@ -12,6 +12,9 @@ import { importDataset } from './import';
 export interface Shard { candidate_key: string; pairs: Pair[] }
 type ReadShards = (snapshot: string, keys: string[]) => Promise<Shard[]>;
 
+// An omitted shard differs from a successfully loaded empty list.
+const absentShard: Pair[] = [];
+
 // One cache per browser session, keyed by immutable snapshot AND candidate/role.
 // No cache entry is reused across daily snapshots. Failures may be retried.
 export class StatisticsCache {
@@ -49,6 +52,59 @@ export class StatisticsCache {
     this.catalogues.clear();
     this.references.clear();
     this.resolvedModels.clear();this.resolvedCatalogues.clear();this.resolvedReferences.clear();this.compositions.clear();
+  }
+
+  // Use the same pending requests and LRU without adding alternative roles
+  // to the Room's score, candidate or reference arrays.
+  async swapFragments(dataset: Dataset, keys: string[]) {
+    if (!dataset.snapshotId || !keys.length) return [];
+    const arrays = await this.fragments(dataset,keys,true);
+    if (arrays.includes(absentShard)) throw Error('Incomplete swap data');
+    return arrays;
+  }
+
+  private async fragments(dataset: Dataset, keys: string[], retryAbsent = false) {
+    // Keep this hydration's promises even if a larger request evicts LRU entries.
+    const values = new Map<string, Promise<Pair[]>>();
+    for (const [key, entry] of this.entries) if (entry.expires <= this.now()) this.entries.delete(key);
+    const missing = keys.filter(key => {
+      const cacheKey = `${dataset.snapshotId}/${key}`, entry = this.entries.get(cacheKey);
+      if (entry && (!retryAbsent || entry.pairs !== absentShard)) {
+        this.entries.delete(cacheKey);
+        this.entries.set(cacheKey, entry);
+        values.set(key, Promise.resolve(entry.pairs));
+      } else if (this.pending.has(cacheKey)) values.set(key, this.pending.get(cacheKey)!);
+      return !values.has(key);
+    });
+    for (let i = 0; i < missing.length; i += 40) {
+      const batch = missing.slice(i, i + 40), snapshot = dataset.snapshotId!;
+      const request = Promise.resolve().then(() => this.read(snapshot, batch)).then(rows => {
+        const found = new Map<string, Pair[]>();
+        for (const row of rows) {
+          if (!batch.includes(row.candidate_key) || found.has(row.candidate_key)) throw Error('Unexpected statistics shard');
+          const verified = importDataset(JSON.stringify({ ...dataset, pairs: row.pairs }), 'json', championIds);
+          if (verified.pairs.some(p => `${p.candidateChampionId}:${p.candidateRole}` !== row.candidate_key)) throw Error('Mixed statistics shards');
+          found.set(row.candidate_key, verified.pairs);
+        }
+        return found;
+      });
+      for (const key of batch) {
+        const cacheKey = `${snapshot}/${key}`;
+        const value = request.then(rows => {
+          const pairs = rows.get(key) ?? absentShard;
+          if (this.pending.get(cacheKey) === value) {
+            this.entries.set(cacheKey, { pairs, expires: this.now() + this.ttlMs });
+            while (this.entries.size > this.capacity) this.entries.delete(this.entries.keys().next().value!);
+          }
+          return pairs;
+        }).finally(() => {
+          if (this.pending.get(cacheKey) === value) this.pending.delete(cacheKey);
+        });
+        this.pending.set(cacheKey, value);
+        values.set(key, value);
+      }
+    }
+    return Promise.all(keys.map(key=>values.get(key)!));
   }
 
   private keys(room:Room,catalogue?:RoleCatalogue){
@@ -133,47 +189,7 @@ export class StatisticsCache {
     // An optional reference outage must not disable the draft or its regular scores.
     const referenceResult=reference?.then(pairs=>({pairs,key:referenceKey})).catch(()=>undefined);
     const keys = this.keys(room,catalogue);
-    // Keep this hydration's promises even if a larger request evicts LRU entries.
-    const values = new Map<string, Promise<Pair[]>>();
-    for (const [key, entry] of this.entries) if (entry.expires <= this.now()) this.entries.delete(key);
-    const missing = keys.filter(key => {
-      const cacheKey = `${dataset.snapshotId}/${key}`, entry = this.entries.get(cacheKey);
-      if (entry) {
-        this.entries.delete(cacheKey);
-        this.entries.set(cacheKey, entry);
-        values.set(key, Promise.resolve(entry.pairs));
-      } else if (this.pending.has(cacheKey)) values.set(key, this.pending.get(cacheKey)!);
-      return !values.has(key);
-    });
-    for (let i = 0; i < missing.length; i += 40) {
-      const batch = missing.slice(i, i + 40), snapshot = dataset.snapshotId;
-      const request = Promise.resolve().then(() => this.read(snapshot, batch)).then(rows => {
-        const found = new Map<string, Pair[]>();
-        for (const row of rows) {
-          if (!batch.includes(row.candidate_key) || found.has(row.candidate_key)) throw Error('Unexpected statistics shard');
-          const verified = importDataset(JSON.stringify({ ...dataset, pairs: row.pairs }), 'json', championIds);
-          if (verified.pairs.some(p => `${p.candidateChampionId}:${p.candidateRole}` !== row.candidate_key)) throw Error('Mixed statistics shards');
-          found.set(row.candidate_key, verified.pairs);
-        }
-        return found;
-      });
-      for (const key of batch) {
-        const cacheKey = `${snapshot}/${key}`;
-        const value = request.then(rows => {
-          const pairs = rows.get(key) ?? [];
-          if (this.pending.get(cacheKey) === value) {
-            this.entries.set(cacheKey, { pairs, expires: this.now() + this.ttlMs });
-            while (this.entries.size > this.capacity) this.entries.delete(this.entries.keys().next().value!);
-          }
-          return pairs;
-        }).finally(() => {
-          if (this.pending.get(cacheKey) === value) this.pending.delete(cacheKey);
-        });
-        this.pending.set(cacheKey, value);
-        values.set(key, value);
-      }
-    }
-    const arrays=await Promise.all(keys.map(key=>values.get(key)!));
+    const arrays=await this.fragments(dataset,keys);
     if(epoch!==this.epoch)return room;
     const assemble=(extra?:{pairs:Pair[];key:string}):Room=>({...room,state:{...room.state,
       referenceKey:extra?.key,shrinkage:model,roleCatalogue:catalogue,statisticsLoading:false,suggestionsLoading:!!reference&&!extra,

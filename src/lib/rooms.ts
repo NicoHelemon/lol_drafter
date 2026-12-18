@@ -34,6 +34,9 @@ const statistics = new StatisticsCache(async (snapshot, keys) => {
   if(error)throw error;
   return data?.model;
 }});
+export const loadSwapFragments = (dataset:State['dataset'], keys:string[]) =>
+  statistics.swapFragments(dataset,keys);
+
 export const previewRoomStatistics=(room:Room)=>statistics.preview(room);
 export const hydrateRoomStatistics=(room:Room,onCore?:(room:Room)=>void)=>statistics.hydrate(room,onCore);
 async function preparedRoom(room:Room):Promise<Room>{

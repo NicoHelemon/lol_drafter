@@ -1,3 +1,4 @@
+import {usePortraitSwap} from './SwapIndicator';
 import { useId, useRef, type DragEvent } from 'react';
 import type { CandidateScore } from '../domain/candidates';
 import { scoreLabel } from '../domain/candidates';
@@ -15,15 +16,17 @@ export default function DraftChampion({ id, role, team, state, result, pairIndex
   pickDisabled?:boolean;dragDisabled?:boolean;automatic?:boolean;bestFit?:boolean;pickLabel?: string; toggle?: boolean; onDragStart: (e: DragEvent) => void; onDragEnd: () => void; dragging?: boolean;
 }) {
   const label = scoreLabel(result.value), tooltipId = useId(), anchor = useRef<HTMLDivElement>(null);
+  const swap = usePortraitSwap(team,id,selected);
   const open = !dragging && active;
   return <div ref={anchor}
     className={`draft-champion-tile${selected ? ' tile-selected' : ''}${blocked ? ' tile-unavailable' : ''}${fit?` fit-${fit.kind}`:''}`}
+    data-swap-highlight={swap.highlighted || undefined}
     data-fit={fit?.kind}
     data-best-fit={bestFit||undefined}
     data-champion={id} draggable={selected && !busy&&!dragDisabled}
     onDragStart={e => { onDeactivate(); onDragStart(e); }} onDragEnd={onDragEnd}
-    onMouseEnter={onActivate} onMouseLeave={onDeactivate}
-    onFocusCapture={onActivate} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) onDeactivate(); }}
+    onMouseOver={e => (e.target as Element).closest('.swap-indicator, .swap-confirm') ? onDeactivate() : onActivate()} onMouseLeave={onDeactivate}
+    onFocusCapture={e => e.target.closest('.swap-indicator, .swap-confirm') ? onDeactivate() : onActivate()} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) onDeactivate(); }}
     onKeyDown={e => { if (e.key === 'Escape') onDeactivate(); }}>
     <button className="champion-choice" aria-label={pickLabel ?? `Pick ${names[id]} ${roleName(role)} ${team}`}
       aria-pressed={toggle ? selected : undefined} aria-describedby={open ? tooltipId : undefined}
@@ -33,6 +36,7 @@ export default function DraftChampion({ id, role, team, state, result, pairIndex
        :automatic&&<span className="automatic-mark" title="Popular fallback candidate" aria-label="Popular fallback candidate">✦</span>}
       {selected && <span className="picked-mark" aria-hidden="true">✓</span>}
     </button>
+    {swap.indicator}
     <span className={`tile-score ${result.value === null ? 'muted' : result.value < 0 ? 'negative' : result.value > 0 ? 'positive' : 'neutral'}`}>
       {label}{result.complete < result.total && <span className="partial-score" aria-label="Partial coverage" title="Some interaction directions are missing and contribute zero.">•</span>}
     </span>

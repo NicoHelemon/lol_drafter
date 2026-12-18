@@ -1,3 +1,4 @@
+import SuggestedSwaps from '../components/SuggestedSwaps';
 import PlayerIdentity from '../components/PlayerIdentity';
 import {rolePool,toggleRoleCandidate} from '../domain/rolePools';
 import {draftCandidates} from '../domain/automaticCandidates';
@@ -29,6 +30,7 @@ function historyLabel(entry:string) {
 }
 
 interface Props {
+  version: number;
   state: State; uid: string; host:boolean; hostId:string; busy: boolean;readOnly?:boolean;
   change: (fn: (s: State) => State) => Promise<void>;
   setPicker: (p: Picker) => void;
@@ -37,7 +39,7 @@ interface Props {
   onSavePool?:(role:Role)=>void;claimRole:(role:Role)=>void;pendingRoles?: Set<Role>;undoCount:number;redoCount:number;onHistory:(action:'undo'|'redo')=>void;
 }
 type DragPick = { team: Team; role: Role; championId: string };
-export default function DraftPage({ state, uid, host, hostId, busy,readOnly=false,claimRole,onSavePool, change, setPicker, onMove,onRoleMove,undoCount,redoCount,onHistory, pendingRoles = new Set() }: Props) {
+export default function DraftPage({ version,state, uid, host, hostId, busy,readOnly=false,claimRole,onSavePool, change, setPicker, onMove,onRoleMove,undoCount,redoCount,onHistory, pendingRoles = new Set() }: Props) {
   const associatedPlayers = new Map(state.players.map(player => [player.role, player]));
   const pairIndex=useMemo(()=>indexPairs(state.dataset.pairs),[state.dataset.pairs]);
   const [showBestFits,setShowBestFits]=useState(()=>{try{return localStorage.getItem('draftroom-show-best-fits')!=='false';}catch{return true;}});
@@ -64,9 +66,10 @@ export default function DraftPage({ state, uid, host, hostId, busy,readOnly=fals
     return () => window.removeEventListener('keydown', dismiss);
   }, []);
   const blockedRole = (team: Team, role: Role) => readOnly||team === 'ally' && pendingRoles.has(role);
-  const canDrop = (team: Team, role: Role) => !!dragged && !busy && dragged.team === team && dragged.role !== role
-    && !blockedRole(team, role) && !blockedRole(team, dragged.role)
-    && canRequestPickMove(state,uid,host,team,dragged.role,role)
+  const canMove = (team:Team,from:Role,to:Role) => !busy && from !== to
+    && !blockedRole(team,from) && !blockedRole(team,to)
+    && canRequestPickMove(state,uid,host,team,from,to);
+  const canDrop = (team: Team, role: Role) => !!dragged && dragged.team === team && canMove(team,dragged.role,role)
     && state.picks[team].some(p => p.role === dragged.role && p.championId === dragged.championId);
   function finish(team: Team, role: Role) {
     if (!canDrop(team, role) || !dragged) return;
@@ -106,6 +109,7 @@ export default function DraftPage({ state, uid, host, hostId, busy,readOnly=fals
         : 'Drag your role panel to change roles with your champion. Drag portraits to move champions only. Hover candidates to compare team scores.'}</p>
       <div className="board-head"><span>ROLE</span><TeamSummary team="ally" state={state} result={evaluation.ally}/><TeamSummary team="enemy" state={state} result={evaluation.enemy}/></div>
       <div className="draft-evaluation"><TeamAdvantage result={evaluation} side={state.side}/></div>
+      <SuggestedSwaps state={state} base={pairIndex} version={version} canMove={canMove} onMove={onMove}>
       <div className="candidate-settings">
        <label title="Keep your candidates, add up to three best fits, then fill with popular champions until at least five options are shown."><input type="checkbox" checked={showBestFits} onChange={e=>{const enabled=e.target.checked;setShowBestFits(enabled);setActiveTooltip(null);try{localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Show best fits</label>
        <small role="status">{state.statisticsLoading?'Updating scores…':state.suggestionsLoading?'Updating suggestions…':<span className="suggestion-legend"><span>★ Best fit</span><span>✦ Popular fallback</span><span>Suggestions update with picks and bans</span></span>}</small>
@@ -160,6 +164,7 @@ export default function DraftPage({ state, uid, host, hostId, busy,readOnly=fals
           </section>;
         })}
       </div>)}
+      </SuggestedSwaps>
       <details className="history"><summary>History ({state.history.length})</summary>{state.history.map((h,i) => <p key={i}>{historyLabel(h)}</p>)}</details>
       <StatisticsNote state={state}/>
     </section>
