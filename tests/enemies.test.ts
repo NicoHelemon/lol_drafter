@@ -109,3 +109,19 @@ it('reproduces empirical results without reweighting and honors cancellation',as
   expect(await enemyDiagnostics(finish(p,10000),p,tick)).toEqual(first);
   await expect(enemyDiagnostics(r,p,async()=>{throw Error('cancelled');})).rejects.toThrow('cancelled');
 });
+
+it('combines flex roles before ranking a fixed team and reconditions after each ban',async()=>{
+  const enemy={Top:pool('122','43','164'),Jungle:pool('56')};
+  for(const [source,bans] of [[undefined,[]],[enemy,[]],[enemy,['122']]] as [AnalysisInput['enemy'],string[]][]){
+    const p=prepare(source,bans),r=finish(p);
+    const {suggestions}= (await enemyDiagnostics(r,p,tick)).bans;
+    expect(suggestions[0].championId).toBe(bans.length?'43':'122');
+    if(!source)expect(suggestions[0].enemy).toBeCloseTo(.8,12);
+    for(const row of suggestions){
+      expect(row.ally).toBe(0);
+      expect(row.globalGain).toBe(row.enemyGain);
+      expect(row.score).toBe(row.globalGain);
+      expect(row.after).toBeCloseTo(finish(prepare(source,[...bans,row.championId])).mean,12);
+    }
+  }
+});

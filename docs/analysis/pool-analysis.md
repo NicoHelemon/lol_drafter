@@ -124,8 +124,11 @@ Un seul tableau permet de consulter les deux camps dans Pool analysis.
 **Allied picks** est sélectionné par défaut, par Impact décroissant.
 **Enemy threats** commence par les impacts les plus négatifs. Les tris,
 filtres par rôle et limites de lignes sont indépendants. Cinq lignes sont
-visibles initialement. Aucune action dans ce tableau ne sollicite le Worker.
-Analyze composition et View details gardent uniquement [Enemy threats](enemy-threats.md).
+visibles initialement. Changer de perspective ne sollicite pas le Worker.
+Depuis la 3C, [Suggested bans](suggested-bans.md) est disponible dans les deux
+modes. Appliquer un ban relance la distribution. Quand les cinq alliés sont
+déterminés, notamment dans View details, [Enemy threats](enemy-threats.md)
+est la perspective initiale et Allied picks est masqué.
 
 Pour chaque champion-rôle C, [le Worker](../../src/analysis/enemies.ts)
 reprend les mêmes scores bruts D et les mêmes poids w (1 en simulation).
