@@ -1,3 +1,4 @@
+import {swapFixture} from '../fixtures/swaps';
 import {test,expect,type Page} from '@playwright/test';
 import {initialState} from '../../src/data/provider';
 import {DEMO_MODEL} from '../../src/domain/shrinkage';
@@ -11,13 +12,14 @@ function fixture(phase:'setup'|'live'='live'){
  if(phase==='live'){s.picks={ally:[{role:'Top',championId:'58'}],enemy:[{role:'Top',championId:'122'}]};s.bans.ally[0]='103';}
  return {datasets,current:a,updates:0,room:{id:'33333333-3333-4333-8333-333333333333',slug:'data-room',name:'Data room',host_id:host,version:0,state:s} as Room};
 }
-async function connect(page:Page,server:ReturnType<typeof fixture>,uid=host){
+async function connect(page:Page,server:ReturnType<typeof fixture>,uid=host,swaps=false){
  await page.addInitScript(()=>localStorage.setItem('draftroom-current','data-room'));
  const user={id:uid,aud:'authenticated',role:'authenticated',is_anonymous:true,created_at:new Date().toISOString(),app_metadata:{provider:'anonymous',providers:['anonymous']},user_metadata:{}};
  const enc=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url'),now=Math.floor(Date.now()/1000);
  const session={access_token:`${enc({alg:'HS256',typ:'JWT'})}.${enc({sub:uid,role:'authenticated',exp:now+3600,iat:now,is_anonymous:true})}.dGVzdA`,refresh_token:uid,expires_in:3600,expires_at:now+3600,token_type:'bearer',user};
  await page.route('http://127.0.0.1:54321/**',async route=>{
   const req=route.request(),url=new URL(req.url()),p=url.pathname,body=req.postDataJSON()??{};let result:unknown=null;
+  if(swaps&&p.endsWith('/statistics_shards')&&url.searchParams.get('candidate_key')?.includes('58:Jungle'))return route.fallback();
   if(p==='/auth/v1/signup'||p==='/auth/v1/token')result=session;
   else if(p==='/auth/v1/user')result=user;
   else if(p.endsWith('/rooms'))result=[server.room];
@@ -25,11 +27,12 @@ async function connect(page:Page,server:ReturnType<typeof fixture>,uid=host){
   else if(p.endsWith('/statistics_current'))result=[{snapshot_id:server.current}];
   else if(p.endsWith('/statistics_snapshots')){const sid=url.searchParams.get('id')?.replace('eq.','')??server.current;const {pairs:_,...metadata}=server.datasets[sid];result={metadata};}
   else if(p.endsWith('/statistics_calibrations'))result=[{model:DEMO_MODEL}];
-  else if(p.endsWith('/statistics_role_catalogues')){const sid=url.searchParams.get('snapshot_id')?.replace('eq.','')??server.current;result=[{catalogue:{...initialState(host,'Host').roleCatalogue!,fictional:false,capturedAt:server.datasets[sid].importedAt}}];}
+  else if(p.endsWith('/statistics_role_catalogues')){const sid=url.searchParams.get('snapshot_id')?.replace('eq.','')??server.current;result=[{catalogue:{...initialState(host,'Host').roleCatalogue!,fictional:false,capturedAt:server.datasets[sid].importedAt,...(swaps?{entries:server.room.state.roleCatalogue!.entries}:{})}}];}
   else if(p.endsWith('/statistics_shards')){
    const sid=url.searchParams.get('snapshot_id')?.replace('eq.','')??server.current;
    const keys=(url.searchParams.get('candidate_key')??'').replace(/^in\.\(|\)$/g,'').split(',').map(k=>k.replaceAll('"',''));
-   result=keys.map(key=>{const [id,role]=key.split(':');return {candidate_key:key,pairs:role==='Top'&&['58','122'].includes(id)?[{relation:'vs',candidateChampionId:id,candidateRole:role,otherChampionId:id==='58'?'122':'58',otherRole:'Top',delta2:(sid===a?1:2)*(id==='58'?1:-1),games:10000}]:[]};});
+   if(swaps)result=keys.map(key=>({candidate_key:key,pairs:server.room.state.dataset.pairs.filter(p=>p.candidateChampionId+':'+p.candidateRole===key)}));
+   else result=keys.map(key=>{const [id,role]=key.split(':');return {candidate_key:key,pairs:role==='Top'&&['58','122'].includes(id)?[{relation:'vs',candidateChampionId:id,candidateRole:role,otherChampionId:id==='58'?'122':'58',otherRole:'Top',delta2:(sid===a?1:2)*(id==='58'?1:-1),games:10000}]:[]};});
   }else if(p.endsWith('/rpc/refresh_room_statistics')){
    if(server.room.state.phase==='setup'||uid===host){if(server.room.state.dataset.snapshotId!==server.current){server.room.state.dataset=structuredClone(server.datasets[server.current]);server.room.version++;server.updates++;}}result=server.room;
   }else if(p.endsWith('/rpc/control_draft')){
@@ -66,4 +69,41 @@ test('the lobby adopts new data automatically and returning from a draft adopts 
  server.room.state.phase='live';server.room.state.openDraft=true;await page.reload();await expect(page.getByRole('heading',{name:'Draft board'})).toBeVisible();
  server.current=a;page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Return to lobby',exact:true}).click();
  await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();await expect(page.getByRole('region',{name:'Room data'})).toContainText('18 Nov 2026');
+});
+
+test('optional swap shards fail separately, retry and never publish stale results to an observer',async({page})=>{
+ const server=fixture(), sample=swapFixture(2),s=server.room.state;
+ s.picks=sample.picks;s.dataset.pairs=sample.dataset.pairs;
+ s.players[0].pool=['58','122','164','54','24'];
+ s.rolePools={ally:{Jungle:['64','59','104','11','56']},enemy:{Top:s.players[0].pool,Jungle:['64','59','104','11','56']}};
+ s.roleCatalogue!.entries.push(...sample.picks.ally.map((p,i)=>({...p,role:sample.picks.ally[1-i].role,lanePercent:5,games:5000,pickPercent:1})));
+ let attempts=0;
+ let release!:()=>void;
+ const gate=new Promise<void>(resolve=>{release=resolve;});
+ await page.route('**/statistics_shards?*',async route=>{
+   const keys=new URL(route.request().url()).searchParams.get('candidate_key')!;
+   if(!keys.includes('58:Jungle'))return route.fallback();
+   attempts++;
+   if(attempts===1)return route.fulfill({status:400,json:{message:'unavailable'}});
+   if(attempts===2)await gate;
+   return route.fulfill({json:['58:Jungle','64:Top'].map(key=>({candidate_key:key,pairs:sample.dataset.pairs.filter(p=>p.candidateChampionId+':'+p.candidateRole===key)}))});
+ });
+ await connect(page,server,guest,true);
+ const panel=page.locator('.swap-panel');
+ await panel.locator('summary').click();
+ await expect(panel).toContainText('Could not load');
+ await expect(page.locator('.advantage-label')).toContainText('Even');
+ await panel.getByRole('button',{name:'Retry'}).click();
+ await expect(panel).toContainText('Checking');
+ await expect.poll(()=>attempts).toBe(2);
+ s.picks.ally=s.picks.ally.slice(0,1);server.room.version++;
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await expect(panel).toContainText('Select at least two');
+ release();
+ await page.waitForLoadState('networkidle');
+ await expect(panel.locator('li')).toHaveCount(0);
+ s.picks.ally=swapFixture(2).picks.ally;server.room.version++;
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await expect(panel.locator('li')).toHaveCount(1);
+ expect(attempts).toBe(2);
 });

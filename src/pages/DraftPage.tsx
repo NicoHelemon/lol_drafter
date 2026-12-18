@@ -1,3 +1,4 @@
+import SuggestedSwaps from '../components/SuggestedSwaps';
 import PlayerIdentity from '../components/PlayerIdentity';
 import {rolePool,toggleRoleCandidate} from '../domain/rolePools';
 import {draftCandidates} from '../domain/automaticCandidates';
@@ -106,6 +107,7 @@ export default function DraftPage({ state, uid, host, hostId, busy,readOnly=fals
         : 'Drag your role panel to change roles with your champion. Drag portraits to move champions only. Hover candidates to compare team scores.'}</p>
       <div className="board-head"><span>ROLE</span><TeamSummary team="ally" state={state} result={evaluation.ally}/><TeamSummary team="enemy" state={state} result={evaluation.enemy}/></div>
       <div className="draft-evaluation"><TeamAdvantage result={evaluation} side={state.side}/></div>
+      <SuggestedSwaps state={state} base={pairIndex}/>
       <div className="candidate-settings">
        <label title="Keep your candidates, add up to three best fits, then fill with popular champions until at least five options are shown."><input type="checkbox" checked={showBestFits} onChange={e=>{const enabled=e.target.checked;setShowBestFits(enabled);setActiveTooltip(null);try{localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Show best fits</label>
        <small role="status">{state.statisticsLoading?'Updating scores…':state.suggestionsLoading?'Updating suggestions…':<span className="suggestion-legend"><span>★ Best fit</span><span>✦ Popular fallback</span><span>Suggestions update with picks and bans</span></span>}</small>
