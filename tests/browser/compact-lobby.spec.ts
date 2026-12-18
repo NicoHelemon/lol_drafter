@@ -49,6 +49,11 @@ test('all six mode and side combinations preserve preparation and keep rows in p
       await expect(page.locator('.lobby-team.enemy')).not.toHaveAttribute('data-side', side);
       await expect(page.locator('.board-row')).toHaveCount(5);
       expect((await first.boundingBox())!.y).toBeCloseTo(y, 0);
+      await expect(page.locator('.ranked-lock')).toHaveCount(mode === 'ranked' ? 1 : 0);
+      if (mode === 'ranked') {
+        await expect(page.locator('.waiting-slots')).toHaveCount(5);
+        await expect(page.locator('.ranked-lock title')).toHaveText(/preserved but won't be used/);
+      }
       await expect(enemy.locator('.imported-player')).toHaveCount(mode === 'ranked' ? 0 : 1);
       await expect(page.locator('.lobby-team.ally small')).toHaveCount(mode === 'open' ? 0 : 1);
       const now = await current(page);
@@ -58,9 +63,18 @@ test('all six mode and side combinations preserve preparation and keep rows in p
   }
   await selectMode(page, 'ranked');
   await page.getByRole('button', { name: /Start draft/ }).click();
-  await expect(page.locator('.draft-page .draft-cell.enemy').first()).toContainText(
-    'An unusually long player name',
-  );
+  const top = page.locator('.draft-page .draft-cell.enemy').first();
+  await expect(top).toBeVisible();
+  await expect(top).not.toContainText('An unusually long player name');
+  await page.getByRole('button', { name: 'Add Mid enemy candidates' }).click();
+  await page.getByRole('button', { name: 'Ahri', exact: true }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  expect((await current(page)).rankedEnemyPools?.Mid).toEqual(['103']);
+  await page.reload();
+  await expect(page.locator('.draft-page')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to lobby' }).click();
+  await selectMode(page, 'open');
+  await expect(enemy.locator('.imported-player')).toContainText('An unusually long player name');
   expect((await current(page)).rolePools).toEqual(before.rolePools);
 });
 

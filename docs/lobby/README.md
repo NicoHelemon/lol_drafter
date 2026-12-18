@@ -21,7 +21,13 @@ Même Room et même fenêtre de 1 440 × 900. L’hôte observe, cinq participan
 
 ![Adversaires en attente](ranked.webp)
 
-Le lobby garde les cinq cellules ennemies en place et masque leurs commandes. Le changement de mode conserve les listes et les profils. Les règles actuelles du Draft board les rendent de nouveau disponibles dès le lancement, même en Ranked. Les modifier ou les ignorer dans le moteur serait une décision fonctionnelle distincte.
+Les cinq rôles adverses restent en attente. Un cadenas dans l’en-tête signale que la saisie se fait pendant la draft. Son infobulle précise si une préparation est conservée. Chaque draft Ranked commence avec des adversaires inconnus. Les Best Fits et les choix populaires restent disponibles.
+
+Les profils importés et les listes préparées restent dans `lineups.enemy`, `lineupTeams.enemy` et `rolePools.enemy`. En Ranked, `rolePool` ignore ces listes et lit exclusivement les candidats temporaires de la draft en cours. Open et Tournament réutilisent les listes préparées.
+
+Le champ facultatif `rankedEnemyPools` de `rooms.state` (JSONB) contient uniquement les identifiants par rôle. Aucune migration SQL. Les clients à jour utilisent `save_room` avec la version attendue pour enregistrer la liste et un éventuel pick en une opération. Les RPC habituelles d’édition de candidats écrivent dans la préparation et restent utilisées pour les autres cas.
+
+Reset draft, Undo et Redo conservent les candidats de la session. Back to lobby rend le champ inactif. Le lancement suivant le retire, même si le mode reste Ranked. Cette séparation fonctionnelle ne rend pas les données privées entre participants. Tous les participants doivent utiliser la version à jour. Les saisies faites avant ce correctif dans une ancienne draft Ranked ne peuvent pas être distinguées rétroactivement de la préparation.
 
 ## Actions contextuelles
 

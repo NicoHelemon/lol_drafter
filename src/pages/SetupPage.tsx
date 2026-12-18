@@ -7,7 +7,7 @@ import SideSelector from '../components/SideSelector';
 import { RoleIcon, SwapIcon } from '../components/RoleIcon';
 import { useState, type ReactNode, type DragEvent } from 'react';
 import DraftModeSelect from '../components/DraftModeSelect';
-import type { LobbyMode } from '../domain/progression';
+import { isRankedEnemy, type LobbyMode } from '../domain/progression';
 import { PoolStrip } from '../components/CompactPool';
 
 interface Props {
@@ -56,6 +56,12 @@ function TeamHeading({ team, props, waiting }: { team: Team; props: Props; waiti
   const { state, host, busy, canImport, importProfiles } = props;
   const ally = team === 'ally',
     blue = ally === (state.side === 'blue');
+  const preserved = waiting && (state.lineupTeams?.enemy || ROLES.some(
+    role => state.lineups?.enemy?.[role] || state.rolePools?.enemy?.[role]?.length
+  ));
+  const lockHint = preserved
+    ? "Your prepared enemy profiles and pools are preserved but won't be used in Ranked."
+    : "Enemy champions are entered during the draft.";
   const name = !waiting && state.lineupTeams?.[team]?.name;
   const hint = !host
     ? 'Only the host can import profiles'
@@ -66,6 +72,13 @@ function TeamHeading({ team, props, waiting }: { team: Team; props: Props; waiti
     <div className={'lobby-team ' + team} data-side={blue ? 'blue' : 'red'}>
       <div className="team-caption">
         <h3>{ally ? 'Ally' : 'Enemy'} team</h3>
+        {waiting && (
+          <svg className="ranked-lock" role="img" aria-label={lockHint} viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <title>{lockHint}</title>
+            <rect x="3" y="7" width="10" height="7.5" rx="1.5" />
+            <path d="M5 7V5a3 3 0 0 1 6 0v2M8 10v2" />
+          </svg>
+        )}
         <span>{blue ? 'Blue' : 'Red'} Side</span>
         {state.draftMode && !state.openDraft && <small>{blue ? 'First' : 'Second'} pick</small>}
       </div>
@@ -312,7 +325,7 @@ export default function SetupPage(props: Props) {
   const { state, host, busy, uid, hostId, online, chooseMode, start, change, observe, dataPanel } = props;
   const [drag, setDrag] = useState<DragOwner | null>(null);
   const me = state.players.find((p) => p.id === uid);
-  const ranked = state.draftMode === 'ranked' && !state.openDraft;
+  const ranked = isRankedEnemy(state, 'enemy');
   const observers = state.players.filter((p) => !p.role);
   const canDrop = !!drag && me?.role === drag.role && !busy;
   function drop(e: DragEvent) {

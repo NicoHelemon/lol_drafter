@@ -5,7 +5,8 @@ import {initialState} from '../src/data/provider';
 import {ROLES,type Room,type Role,type ScoutPlayer,type ScoutTeam} from '../src/domain/types';
 import {emptyRolePools,importProfiles,claimImportedSeats} from '../src/domain/scouting';
 import {rolePool,setRolePool,reconcileRolePools,addRoleCandidate} from '../src/domain/rolePools';
-import {startDraft} from '../src/domain/progression';
+import {draftCandidates} from '../src/domain/automaticCandidates';
+import {startDraft,advanceDraft,chooseBan} from '../src/domain/progression';
 const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000005'];let db:PGlite;let upgradeBefore:Room,upgradeAfter:Room,upgradeGuards:string[];
 async function as<T>(uid:string,sql:string,args:unknown[]=[]){await db.exec('savepoint actor');await db.exec(`set role authenticated;set request.jwt.claim.sub='${uid}'`);try{return(await db.query<T>(sql,args)).rows[0];}catch(e){await db.exec('rollback to actor');throw e;}finally{await db.exec('reset role;release actor');}}
 const save=async(r:Room,s:Room['state'],uid=ids[0])=>(await as<{r:Room}>(uid,'select public.save_room($1,$2,$3::jsonb) r',[r.id,r.version,JSON.stringify(s)])).r;
@@ -120,4 +121,56 @@ it('browser imports release real occupants and self-claims replace only the targ
 });
 it('upgrades an existing live dual-occupant room without losing its profiles or draft and re-enables all guards',()=>{
  expect(upgradeBefore.state.players[0].role).toBe('Top');expect(upgradeBefore.state.lineups?.ally?.Top).toBeDefined();expect(upgradeAfter.version).toBe(upgradeBefore.version+1);expect(upgradeAfter.host_id).toBe(upgradeBefore.host_id);expect(upgradeAfter.state.players[0].role).toBeNull();expect(upgradeAfter.state.lineups).toEqual(upgradeBefore.state.lineups);expect(upgradeAfter.state.picks).toEqual(upgradeBefore.state.picks);expect(upgradeAfter.state.bans).toEqual(upgradeBefore.state.bans);expect(upgradeAfter.state.dataset).toEqual(upgradeBefore.state.dataset);expect(upgradeAfter.undo_count).toBe(0);expect(upgradeGuards).toHaveLength(2);
+});
+
+for(const previous of ['open','tournament'] as const)it(`isolates shared Ranked candidates and recovers ${previous} scouting`,async()=>{
+ let r=await room();
+ const mode=async(m:string)=>(await as<{r:Room}>(ids[0],'select public.set_lobby_mode($1,$2,$3) r',[r.id,r.version,m])).r;
+ const control=async(a:string)=>(await as<{r:Room}>(ids[0],'select public.control_draft($1,$2,$3) r',[r.id,r.version,a])).r;
+ r=await mode(previous);
+ r=await load(r,await player(),'Top','enemy');
+ r=await save(r,setRolePool({...r.state,side:'red'},'enemy','Mid',['7']));
+ r=(await as<{r:Room}>(ids[2],'select public.join_room($1,$2,$3) r',[r.slug,'a'.repeat(72),'Guest'])).r;
+ r=(await as<{r:Room}>(ids[2],'select public.claim_role($1,$2,$3) r',[r.id,'Support',r.version])).r;
+ const prepared=r.state;
+ r=await mode('ranked');
+ expect(rolePool(r.state,'enemy','Top')).toEqual([]);
+ r=await save(r,startDraft(r.state));
+ const unknown={...r.state,rolePools:undefined,lineups:undefined};
+ for(const fits of [true,false]){
+  const candidates=draftCandidates(r.state,'enemy','Top',fits);
+  expect(candidates).toEqual(draftCandidates(unknown,'enemy','Top',fits));
+  expect(candidates.pool.length).toBeGreaterThanOrEqual(5);
+ }
+ r=await save(r,chooseBan(r.state,'enemy',0,'122'));
+ r=await save(r,advanceDraft(r.state));
+ const stale=r;
+ r=await save(r,addRoleCandidate(r.state,'enemy','Top','58',ids[2],false),ids[2]);
+ expect(r.state.picks.enemy).toEqual([{role:'Top',championId:'58'}]);
+ await expect(save(stale,stale.state)).rejects.toThrow('Conflict');
+ const shared=await as<Room>(ids[0],'select * from public.rooms where id=$1',[r.id]);
+ expect(rolePool(shared.state,'enemy','Top')).toEqual(['58']);
+ expect(rolePool(shared.state,'enemy','Mid')).toEqual([]);
+ r=await save(r,setRolePool(r.state,'enemy','Mid',['84']),ids[2]);
+ r=await control('clear');
+ expect(r.state.picks.enemy).toEqual([]);
+ expect(rolePool(r.state,'enemy','Mid')).toEqual(['84']);
+ r=await control('undo');
+ expect(r.state.picks.enemy).toHaveLength(1);
+ expect(r.state.bans.enemy[0]).toBe('122');
+ r=await control('redo');
+ expect(r.state.picks.enemy).toEqual([]);
+ expect(rolePool(r.state,'enemy','Top')).toEqual(['58']);
+ r=await control('lobby');
+ expect(r.undo_count).toBe(0);
+ expect(rolePool(r.state,'enemy','Mid')).toEqual([]);
+ r=await save(r,startDraft(r.state));
+ expect(rolePool(r.state,'enemy','Mid')).toEqual([]);
+ r=await control('lobby');
+ r=await mode(previous);
+ expect(r.state.lineups).toEqual(prepared.lineups);
+ expect(r.state.rolePools).toEqual(prepared.rolePools);
+ r=await save(r,startDraft(r.state));
+ expect(rolePool(r.state,'enemy','Top')).toEqual(['58','164']);
+ expect(rolePool(r.state,'enemy','Mid')).toEqual(['7']);
 });

@@ -3,7 +3,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {beforeAll,afterAll,beforeEach,afterEach,it,expect} from 'vitest';
 import {initialState} from '../src/data/provider';
 import {addRoleCandidate,rolePool} from '../src/domain/rolePools';
-import {advanceDraft,startDraft,stage,teamFor} from '../src/domain/progression';
+import {isRankedEnemy,advanceDraft,startDraft,stage,teamFor} from '../src/domain/progression';
 import type {Room,State,Role,Team,DraftMode} from '../src/domain/types';
 const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003'];
 let db:PGlite;
@@ -19,7 +19,8 @@ async function room(open=false,mode:DraftMode='ranked'){
 }
 async function add(r:Room,team:Team,role:Role,id:string,uid=ids[0]){
  const expected=addRoleCandidate(r.state,team,role,id,uid,r.host_id===uid);
- const next=(await as<{r:Room}>(uid,'select public.add_role_candidate($1,$2,$3,$4,$5) r',[r.id,team,role,id,r.version])).r;
+ const next=isRankedEnemy(r.state,team)?await save(r,expected,uid):
+  (await as<{r:Room}>(uid,'select public.add_role_candidate($1,$2,$3,$4,$5) r',[r.id,team,role,id,r.version])).r;
  expect(next.state).toEqual(expected);return next;
 }
 
