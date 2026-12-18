@@ -39,7 +39,11 @@ The compact snapshot contains all roles and needs no changes. The legacy fallbac
 
 `ExactAnalysis` traverses the full Cartesian product if its upper bound is **at most 50,000 combinations**, including combinations later rejected. This conservative bound controls traversal time even with many duplicate champions. Enumeration yields between chunks for cancellation, stores each legal role-ordered composition once, and normalizes its product weight across all legal compositions. Five uniform pools therefore produce equal legal weights. Results expose the method and the number of legal compositions evaluated. Above the bound, the existing deterministic rejection sampler produces 100,000 accepted teams, with unchanged random stream and scoring.
 
-Exact probabilities weight every statistic, histogram bin, mean contribution and direction-coverage count. Quantiles use the weighted inverse CDF. Uniform exact distributions use the same raw-score description routine as equally weighted samples, avoiding floating accumulation around rank boundaries. Histogram bins remain `[k/40,(k+1)/40)` with probability mass in the ordinate. Weighted exact-zero overlays use probability mass, not zero-count divided by composition count.
+Exact probabilities weight every statistic, histogram bin, mean contribution and direction-coverage count. Quantiles use the weighted inverse CDF. Individual analysis and search share
+[`weightedQuantiles`](../../src/analysis/weighted.ts). Both total and prefix masses use compensated
+summation. A shortfall of at most `4 × Number.EPSILON × target mass` counts as equality
+to absorb Float64 normalization and summation errors. The same boundary splits the lower
+10% tail. This tolerance scales with the weights and never rounds the scores. Uniform exact distributions use the same raw-score description routine as equally weighted samples, avoiding floating accumulation around rank boundaries. Histogram bins remain `[k/40,(k+1)/40)` with probability mass in the ordinate. Weighted exact-zero overlays use probability mass, not zero-count divided by composition count.
 
 “Worst 10% average” is the lower expected shortfall: sort raw scores and average the bottom 10% of probability mass, splitting an observation at the boundary. Monte Carlo uses the lowest 10,000 scores of 100,000; exact distributions use their conditioned weights. No statistic uses histogram-bin representatives.
 
