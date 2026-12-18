@@ -15,7 +15,7 @@ export function addDraftCandidate(
   if (player.pool.includes(championId)) return next;
   player.pool.push(championId);
   validateState(next);
-  return record(next, `Candidate added · ${championId}`);
+  return record(next, `Added ${championId} to the pool`);
 }
 export function toggleDraftCandidate(
   state: State,
@@ -26,7 +26,7 @@ export function toggleDraftCandidate(
   if (selected?.championId === championId) {
     const next = copyDraftState(state);
     next.picks.ally = next.picks.ally.filter((p) => p.role !== role);
-    return record(next, `Pick cleared · ${role}`);
+    return record(next, `Cleared pick for ${role}`);
   }
   const player = state.players.find((p) => p.role === role);
   if (!player?.pool.includes(championId))

@@ -4,9 +4,9 @@ export interface DraftStage {kind:'pick'|'ban'|'bans';side?:'blue'|'red';count:n
 const ordinal=(n:number)=>['','1st','2nd','3rd','4th','5th'][n];
 export function draftStages(mode:DraftMode):DraftStage[]{
  const result:DraftStage[]=[],counts={blue:0,red:0};
- const pick=(side:'blue'|'red',count:number)=>{const first=counts[side]+1;counts[side]+=count;result.push({kind:'pick',side,count,label:`${side==='blue'?'Blue':'Red'} team · ${ordinal(first)}${count===2?` and ${ordinal(first+1)}`:''} pick${count===2?'s':''}`});};
- const ban=(side:'blue'|'red',slot:number)=>result.push({kind:'ban',side,slot,count:1,label:`${side==='blue'?'Blue':'Red'} team · ${ordinal(slot+1)} ban`});
- if(mode==='ranked'){result.push({kind:'bans',count:10,label:'Both teams · enter all bans'});pick('blue',1);pick('red',2);pick('blue',2);pick('red',2);pick('blue',2);pick('red',1);}
+ const pick=(side:'blue'|'red',count:number)=>{const first=counts[side]+1;counts[side]+=count;result.push({kind:'pick',side,count,label:`${side==='blue'?'Blue':'Red'} team: ${ordinal(first)}${count===2?` and ${ordinal(first+1)}`:''} pick${count===2?'s':''}`});};
+ const ban=(side:'blue'|'red',slot:number)=>result.push({kind:'ban',side,slot,count:1,label:`${side==='blue'?'Blue':'Red'} team: ${ordinal(slot+1)} ban`});
+ if(mode==='ranked'){result.push({kind:'bans',count:10,label:'Both teams enter all bans'});pick('blue',1);pick('red',2);pick('blue',2);pick('red',2);pick('blue',2);pick('red',1);}
  else{for(let i=0;i<3;i++){ban('blue',i);ban('red',i);}pick('blue',1);pick('red',2);pick('blue',2);pick('red',1);for(let i=3;i<5;i++){ban('red',i);ban('blue',i);}pick('red',1);pick('blue',2);pick('red',1);}
  return result;
 }

@@ -15,10 +15,19 @@ import { RoleIcon } from '../components/RoleIcon';
 import { candidates } from '../domain/candidates';
 import { record } from '../domain/state';
 import { names, Portrait } from '../components/Champions';
+
 import DraftChampion from '../components/DraftChampion';
 import TeamSummary from '../components/TeamSummary';
 import StatisticsNote from '../components/StatisticsNote';
 import type { Picker } from '../App';
+
+// Older rooms and server-side auto-selection still use the original separator.
+function historyLabel(entry:string) {
+  return entry.replace(/ \u00b7 /g, ': ')
+    .replace(/^(Ally team|Enemy team): (\d+) → /, (_, team, id) => `${team}: ${names[id] ?? id} → `)
+    .replace(/^(?:Candidate added: (\d+)|Added (\d+) to the pool)$/, (_, oldId, id) => `Added ${names[id ?? oldId] ?? id ?? oldId} to the pool`);
+}
+
 interface Props {
   state: State; uid: string; host:boolean; hostId:string; busy: boolean;readOnly?:boolean;
   change: (fn: (s: State) => State) => Promise<void>;
@@ -86,7 +95,7 @@ export default function DraftPage({ state, uid, host, hostId, busy,readOnly=fals
                 {id ? <Portrait id={id} /> : <span>+</span>}
               </button>
               {id&&state.openDraft && <button className="remove-ban" aria-label={`Remove ban ${names[id]}`} disabled={busy||readOnly||!canBan(state,team,slot)} onClick={() => void change(s => {
-                s.bans[team][slot] = null; return record(s,`Ban removed · ${names[id]}`);
+                s.bans[team][slot] = null; return record(s,`Unbanned ${names[id]}`);
               })}>×</button>}
             </div>)}
           </div>
@@ -99,7 +108,7 @@ export default function DraftPage({ state, uid, host, hostId, busy,readOnly=fals
       <div className="draft-evaluation"><TeamAdvantage result={evaluation} side={state.side}/></div>
       <div className="candidate-settings">
        <label title="Keep your candidates, add up to three best fits, then fill with popular champions until at least five options are shown."><input type="checkbox" checked={showBestFits} onChange={e=>{const enabled=e.target.checked;setShowBestFits(enabled);setActiveTooltip(null);try{localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Show best fits</label>
-       <small role="status">{state.statisticsLoading?'Updating scores…':state.suggestionsLoading?'Updating suggestions…':'★ Best fit · ✦ Popular fallback · Suggestions update with picks and bans'}</small>
+       <small role="status">{state.statisticsLoading?'Updating scores…':state.suggestionsLoading?'Updating suggestions…':<span className="suggestion-legend"><span>★ Best fit</span><span>✦ Popular fallback</span><span>Suggestions update with picks and bans</span></span>}</small>
       </div>
       {ROLES.map(role => <div className="board-row" key={role}>
           <button className={`role-label draft-role-handle${roleTarget(role)?' role-drop-target':''}${roleOver===role?' role-drop-over':''}`} aria-label={myRole===role?`Move your ${roleName(role)} role`:`Move to ${roleName(role)} role`}
@@ -131,7 +140,7 @@ export default function DraftPage({ state, uid, host, hostId, busy,readOnly=fals
               actions={<>
                {player?.id===uid&&onSavePool&&<button className="save-personal" disabled={busy} title={`Save these candidates to your personal ${roleName(role)} pool`} onClick={()=>onSavePool(role)}>Save pool</button>}
                {pending&&<span className="pick-pending-label">Swap pending</span>}
-               {pick&&state.openDraft&&<button className="remove-pick" aria-label={`Remove ${names[pick.championId]} ${team}`} disabled={busy||pending||!editable} onClick={()=>void change(s=>{s.picks[team]=s.picks[team].filter(p=>p.championId!==pick.championId);return record(s,`Pick removed · ${names[pick.championId]}`);})}>×</button>}
+               {pick&&state.openDraft&&<button className="remove-pick" aria-label={`Remove ${names[pick.championId]} ${team}`} disabled={busy||pending||!editable} onClick={()=>void change(s=>{s.picks[team]=s.picks[team].filter(p=>p.championId!==pick.championId);return record(s,`Removed ${names[pick.championId]}`);})}>×</button>}
               </>}>
               {pick&&<span className="identity-pick" title={names[pick.championId]}>{names[pick.championId]}</span>}
             </PlayerIdentity>
@@ -151,7 +160,7 @@ export default function DraftPage({ state, uid, host, hostId, busy,readOnly=fals
           </section>;
         })}
       </div>)}
-      <details className="history"><summary>History · {state.history.length} events</summary>{state.history.map((h,i) => <p key={i}>{h}</p>)}</details>
+      <details className="history"><summary>History ({state.history.length})</summary>{state.history.map((h,i) => <p key={i}>{historyLabel(h)}</p>)}</details>
       <StatisticsNote state={state}/>
     </section>
   </section>;

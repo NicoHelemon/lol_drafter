@@ -61,6 +61,7 @@ test('adding a candidate selects an owned pick, but only edits the pool of anoth
  await page.getByRole('button',{name:'Close',exact:true}).click();
  await expect(mid(page).locator('.draft-champion-tile').first()).toHaveAttribute('data-champion','99');
  await expect(mid(page).locator('.tile-selected')).toHaveAttribute('data-champion','99');
+ await expect(page.locator('.history')).toContainText('Ally team: Lux → Mid');
  await page.getByRole('checkbox',{name:'Show best fits',exact:true}).uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
 });
 test('ban changes recompute best-fit membership without removing a banned explicit candidate',async({page})=>{
@@ -73,11 +74,11 @@ test('ban changes recompute best-fit membership without removing a banned explic
  await expect(mid(page).locator('[data-champion="103"]')).toHaveAttribute('data-best-fit','true');
 });
 for(const c of [
- {a:-.02,b:.16,side:'blue' as const,text:'Enemy advantage · +0.18',color:'red',left:59},
- {a:.3,b:.1,side:'red' as const,text:'Ally advantage · +0.20',color:'red',left:40},
- {a:-.4,b:-.1,side:'blue' as const,text:'Enemy advantage · +0.30',color:'red',left:65},
- {a:.2,b:.2,side:'blue' as const,text:'Even · 0.00',color:'neutral',left:50},
- {a:1,b:-1,side:'blue' as const,text:'Ally advantage · +2.00',color:'blue',left:0}
+ {a:-.02,b:.16,side:'blue' as const,text:'Enemy advantage +0.18',color:'red',left:59},
+ {a:.3,b:.1,side:'red' as const,text:'Ally advantage +0.20',color:'red',left:40},
+ {a:-.4,b:-.1,side:'blue' as const,text:'Enemy advantage +0.30',color:'red',left:65},
+ {a:.2,b:.2,side:'blue' as const,text:'Even (0.00)',color:'neutral',left:50},
+ {a:1,b:-1,side:'blue' as const,text:'Ally advantage +2.00',color:'blue',left:0}
 ])test('central advantage: '+c.text,async({page})=>{
  await seed(page,fixture(c.a,c.b,c.side));const chart=page.getByRole('group',{name:'Team advantage',exact:true});
  await expect(chart).toContainText(c.text);await expect(chart).toContainText('Provisional');
@@ -98,7 +99,7 @@ test('missing calibration leaves the advantage unavailable and observers can use
 
 test('entirely missing interactions contribute zero while scores remain provisional',async({page})=>{
  const room=fixture();room.state.dataset.pairs=[];await seed(page,room);
- await expect(page.getByRole('group',{name:'Team advantage',exact:true})).toContainText('Even · 0.00');
+ await expect(page.getByRole('group',{name:'Team advantage',exact:true})).toContainText('Even (0.00)');
  await expect(page.getByRole('group',{name:'Team advantage',exact:true})).toContainText('Provisional');
  await expect(page.getByRole('group',{name:'Ally team score',exact:true})).toContainText('0/1 pairs');
 });

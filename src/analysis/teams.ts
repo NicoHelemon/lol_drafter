@@ -10,6 +10,12 @@ export interface AnalysisSeat {player?:AnalysisPlayer;manualPool:string[];poolEn
 export interface AnalysisTeam {seats:Record<Role,AnalysisSeat>;source?:{id:string;name:string;version:number}}
 export const emptyAnalysisTeam=():AnalysisTeam=>({seats:Object.fromEntries(ROLES.map(r=>[r,{manualPool:[] as string[],poolEnabled:false}])) as AnalysisTeam['seats']});
 export const seatPool=(seat:AnalysisSeat,role:Role)=>seat.player?seat.player.pools[role]:seat.manualPool;
+export function hasAnalysisTeam(team:AnalysisTeam){
+ return !!team.source||ROLES.some(r=>{
+  const seat=team.seats[r];
+  return seat.fixed||seat.player||seat.manualPool.length;
+ });
+}
 export function importAnalysisPlayer(team:AnalysisTeam,role:Role,player:ScoutPlayer):AnalysisTeam {
  const next=structuredClone(team);delete next.source;
  // A player is assigned once per side. Moving their seat retains local secondary-role edits.

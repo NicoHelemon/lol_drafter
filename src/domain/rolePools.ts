@@ -41,7 +41,7 @@ export function reconcileRolePools(before:State,next:State):State{
 export function toggleRoleCandidate(s:State,team:Team,role:Role,id:string):State{
  const selected=s.picks[team].find(p=>p.role===role);
  if(!canPick(s,team,selected?.championId))throw Error('This pick is locked or belongs to another draft step');
- if(selected?.championId===id){const next=copyDraftState(s);next.picks[team]=next.picks[team].filter(p=>p.role!==role);return record(next,`Pick cleared · ${role}`);}
+ if(selected?.championId===id){const next=copyDraftState(s);next.picks[team]=next.picks[team].filter(p=>p.role!==role);return record(next,`Cleared pick for ${role}`);}
  if(!automaticPool(s,team,role).includes(id))throw Error('Champion is not a candidate for this role');
  return finishChoice(place(s,team,role,id));
 }

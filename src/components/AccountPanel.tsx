@@ -22,7 +22,7 @@ export default function AccountPanel({account,onChange,onClose}:{account:Account
  async function act(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn();}catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
  const credentials=<>
   <label>Login name<input required autoComplete="username" minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" value={loginName} disabled={busy||!!account?.loginName} onChange={e=>setLoginName(e.target.value)}/></label>
-  <p className="muted">Private sign-in name · 3–24 letters, numbers or underscores. It is separate from your name in rooms.</p>
+  <p className="muted">Choose a private sign-in name using 3–24 letters, numbers or underscores. It is separate from your name in rooms.</p>
   <label>{account?'New password':'Password'}<input required type="password" autoComplete="new-password" minLength={10} maxLength={128} value={password} disabled={busy} onChange={e=>setPassword(e.target.value)}/></label>
   <label>Confirm password<input required type="password" autoComplete="new-password" minLength={10} maxLength={128} value={repeat} disabled={busy} onChange={e=>setRepeat(e.target.value)}/></label>
   <p className="muted">Use at least 10 characters.</p>
