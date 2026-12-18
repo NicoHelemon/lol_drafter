@@ -64,8 +64,47 @@ Malphite +0,010, Darius −0,027 et Garen −0,041. Ces écarts concernent
 uniquement le pool et le snapshot de cet exemple. Le duo ajoute Lee Sin,
 Nocturne, Darius, Vi et Graves en Jungle. Le cas partiel ajoute Ahri et Leona
 imposées dans des camps opposés, Jhin ou Caitlyn en ADC adverse et les bans
-Garen, Miss Fortune et Nami. Sur les dix rôles anonymes, la moyenne varie de
+Garen, Miss Fortune et Nami. Avant la symétrisation de la 3C, la moyenne sur dix rôles anonymes variait de
 −0,00166 à +0,00123 selon la graine, pour un écart-type voisin de 0,220.
+
+## Symétrie des camps
+
+À partir de la 3C, le moteur compare les listes de champions disponibles
+triées et vérifie la proportionnalité exacte des poids pour chacun des cinq
+couples de rôles. Les exclusions et la contrainte d’unicité sont communes.
+Aucune décision ne dépend de la moyenne mesurée. Les distributions
+asymétriques conservent leur calcul antérieur.
+
+Dans ce seul cas, chaque confrontation de poids w contribue pour w/2 avec
+D et w/2 avec −D en échangeant les équipes. En exact, ce regroupement
+préserve la loi déjà symétrique. En Monte-Carlo, les 100 000 tirages
+indépendants restent les seules observations. Les scores et les équipes
+brutes ne sont ni dupliqués ni modifiés. Worst matchups continue de lister
+uniquement les confrontations réellement évaluées. Les compteurs de rejet,
+d’acceptation et de tirage direct restent inchangés.
+
+- Moyenne et médiane nulles, variance égale au second moment, probabilités
+  favorables et défavorables égales à la moitié de la masse non nulle.
+  Les contributions internes sont opposées et la contribution croisée est
+  nulle. Les couvertures internes des deux équipes sont moyennées.
+- [Calcul des quantiles](../../src/analysis/symmetric.ts) par les plus grands
+  20 % de |D|. Q10 utilise la borne inférieure du quantile et Q90 son
+  opposé. En cas de palier de la fonction de répartition, cette convention
+  choisit les deux extrémités extérieures. L’espérance de la queue répartit
+  la masse restante au prorata des ex æquo.
+- Chaque barre positive [a,b[ a une barre miroir ]−b,−a]. Le zéro est
+  partagé par moitié entre les deux barres centrales, en gris. Les effectifs
+  pondérés des barres totalisent toujours N.
+- Pour un champion-rôle, la fréquence et le seuil de 200 utilisent
+  (effectif allié + effectif adverse)/2. Une apparition dans un tirage
+  apporte donc 0,5 à chaque camp. La somme des scores alliés est la
+  demi-différence des deux sommes brutes. Les présences extrêmes sont
+  communes, les impacts sont opposés. À impact égal, les deux classements
+  départagent par ordre de rôle puis identifiant numérique. Les miroirs
+  ne fournissent aucune observation indépendante pour une erreur type.
+
+Sur le snapshot b293f5ac, graine 20261216, Qiyana Jungle passe de
++0,07414 et −0,06469 à ±0,06943 avec exactement les mêmes scores bruts.
 
 ## Loi et calcul
 
@@ -124,8 +163,11 @@ Un seul tableau permet de consulter les deux camps dans Pool analysis.
 **Allied picks** est sélectionné par défaut, par Impact décroissant.
 **Enemy threats** commence par les impacts les plus négatifs. Les tris,
 filtres par rôle et limites de lignes sont indépendants. Cinq lignes sont
-visibles initialement. Aucune action dans ce tableau ne sollicite le Worker.
-Analyze composition et View details gardent uniquement [Enemy threats](enemy-threats.md).
+visibles initialement. Changer de perspective ne sollicite pas le Worker.
+Depuis la 3C, [Suggested bans](suggested-bans.md) est disponible dans les deux
+modes. Appliquer un ban relance la distribution. Quand les cinq alliés sont
+déterminés, notamment dans View details, [Enemy threats](enemy-threats.md)
+est la perspective initiale et Allied picks est masqué.
 
 Pour chaque champion-rôle C, [le Worker](../../src/analysis/enemies.ts)
 reprend les mêmes scores bruts D et les mêmes poids w (1 en simulation).
@@ -206,7 +248,7 @@ ArrayBuffer observées atteignent environ 4,5 Mio, hors tas JS et corpus.
 Le ramasse-miettes empêche d’en déduire un pic précis.
 
 Sur trois graines supplémentaires (11, 90, 173), en forçant la simulation du
-petit cas symétrique, moyennes de −0,000381 à +0,000641 contre 0 en exact,
+petit cas symétrique avant la 3C, moyennes de −0,000381 à +0,000641 contre 0 en exact,
 écarts-types de 0,2110 à 0,2123 contre 0,2113. Sur les quatre graines, la
 moyenne face au général varie de −0,00959 à −0,00810 et celle du cas de fort
 chevauchement de −0,000105 à +0,000282. Les scores extrêmes et le classement

@@ -1,5 +1,6 @@
 # 3A — Enemy threats & worst enemy compositions
 La [3B](pool-analysis.md) réutilise ces diagnostics sur les deux équipes et remplace la liste individuelle par Worst matchups dans son propre onglet.
+La [3C](suggested-bans.md) agrège les apparitions brutes avant les filtres pour calculer les gains de ban.
 
 ## Contrat de calcul
 

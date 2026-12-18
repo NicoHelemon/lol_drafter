@@ -142,3 +142,16 @@
 .analysis-tabs.insight-tabs{margin:8px 0 12px;gap:6px}
 .insight-tabs button{font-size:13px;padding:10px 12px}
 .ally-positive{color:#74cfaf}
+.suggested-bans :is(td,th):first-child{text-align:left}
+.suggested-bans :is(td,th):nth-child(2){text-align:right}
+@media(max-width:650px){
+ .analysis-tabs.insight-tabs button{flex:1;padding:9px 2px;font-size:12px}
+ .suggested-bans,.suggested-bans thead,.suggested-bans tbody{display:block}
+ .suggested-bans tr{display:grid;grid-template-columns:1fr 1fr 1.2fr;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+ .suggested-bans tr :is(td,th):nth-child(n){border:none;padding:4px 0;text-align:center;min-width:0}
+ .suggested-bans tr th:is(:first-child,:last-child){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .suggested-bans th .recommendation-sort{text-align:center}
+ .suggested-bans td:first-child{grid-column:span 2}
+ .suggested-bans td:last-child{grid-column:3;grid-row:1}
+ .suggested-bans .enemy-name .portrait{width:28px;height:28px}
+}

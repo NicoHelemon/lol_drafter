@@ -157,7 +157,7 @@ test('keeps details independent, sorts headers, and explicitly selects a recomme
  values=await table.locator('tr').evaluateAll(rows=>rows.map(r=>Number(r.children[3].textContent)));expect(values).toEqual([...values].sort((a,b)=>b-a));
  const beforePools=await page.locator('.setup-team.ally .analysis-candidates').evaluateAll(rows=>rows.map(r=>Array.from(r.querySelectorAll('[data-champion]')).map(c=>c.getAttribute('data-champion'))));
  await table.getByRole('button',{name:'View details',exact:true}).first().click();await expect(page.getByRole('region',{name:'Composition analysis results'})).toBeVisible();await expect(page.locator('.setup-team.ally .tile-selected')).toHaveCount(0);
- await expect(page.getByRole('region',{name:'Enemy threats'})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Champion insights'})).toBeVisible();
  await expect(page.getByRole('region',{name:'Worst enemy compositions'})).toBeVisible();
  await expect(page.getByRole('tab',{name:'Allied picks'})).toHaveCount(0);
  await page.getByRole('button',{name:'Back to recommendations'}).click();await expect(table.locator('tr')).toHaveCount(25);await expect(region.locator('.recommendation-table th').nth(3)).toHaveAttribute('aria-sort','descending');
@@ -210,7 +210,7 @@ test('enemy panels use the original distribution, filter locally and reset with 
  const server=await backend(page);
  await page.goto('/analysis');await example(page);await analyze(page);
  await expect(page.getByRole('tab',{name:'Allied picks'})).toHaveCount(0);
- const threats=page.getByRole('region',{name:'Enemy threats'});
+ const threats=page.getByRole('region',{name:'Champion insights'});
  const worst=page.getByRole('region',{name:'Worst enemy compositions'});
  const requests=server.shards;
  await expect(threats.locator('tbody tr')).toHaveCount(4);
@@ -243,7 +243,7 @@ test('Monte Carlo enemy panels expand independently on mobile',async({page})=>{
  const server=await backend(page);server.large=true;
  await page.goto('/analysis');await example(page);await analyze(page);
  await expect(page.getByRole('tab',{name:'Allied picks'})).toHaveCount(0);
- const threats=page.getByRole('region',{name:'Enemy threats'});
+ const threats=page.getByRole('region',{name:'Champion insights'});
  const worst=page.getByRole('region',{name:'Worst enemy compositions'});
  await expect(worst).toContainText('100,000 simulated draws');
  await expect(threats).toContainText('200 draws');
@@ -362,6 +362,18 @@ test('anonymous, solo and duo pools bypass ranking and focus variable custom rol
  };
  await expect(page.getByText('Champions are weighted by their Solo Queue pick rate.',{exact:true})).toHaveCount(10);
  await run();await expect(filter).toHaveValue('all');
+ const visiblePicks=()=>result.locator('.enemy-threats tbody tr').evaluateAll(rows=>rows.map(row=>({
+  pick:row.children[0].textContent,role:row.children[1].textContent,
+  appearance:row.children[2].textContent,presence:row.children[3].textContent,
+  magnitude:Math.abs(Number(row.querySelector('strong')?.textContent))
+ })));
+ const allied=await visiblePicks();
+ expect(allied).toHaveLength(5);
+ await result.getByRole('tab',{name:'Enemy threats'}).click();
+ expect(await visiblePicks()).toEqual(allied);
+ await expect(result.locator('.analysis-metrics b').first()).toHaveText('+0.000');
+ await expect(result).toContainText('100,000 simulated draws');
+ await result.getByRole('tab',{name:'Suggested bans'}).click();await expect(result.getByRole('status').filter({hasText:/identical options/})).toBeVisible();
  await addCandidate(page,'ally','Top','Darius');
  await expect(result).toHaveCount(0);
  await addCandidate(page,'ally','Top','Garen');
@@ -415,4 +427,84 @@ test('removing the last pick during partial simulation cancels stale results',as
  await expect(run).toBeEnabled();
  await page.waitForTimeout(500);
  await expect(page.getByRole('region',{name:'Pool analysis results'})).toHaveCount(0);
+});
+
+test('suggested bans aggregate flex picks and use the shared ten-ban list',async({page})=>{
+ await backend(page);await page.goto('/analysis');await example(page);
+ const btn=(name:string)=>page.getByRole('button',{name,exact:true});
+ for(const name of ['Aatrox','Annie','Zed','Riven','Rammus','Garen','Lux','Sona','Ashe']){
+  await btn('Add analysis ban').click();
+  await page.getByRole('textbox',{name:'Search champions'}).fill(name);
+  await btn(name).click();
+ }
+ await analyze(page);
+ await expect(page.getByRole('tab',{name:'Enemy threats'})).toHaveAttribute('aria-selected','true');
+ await page.getByLabel('Filter threats by role').selectOption('Mid');
+ const tab=page.getByRole('tab',{name:'Suggested bans'});
+ await tab.click();
+ await expect(page.getByLabel('Filter threats by role')).toHaveCount(0);
+ await expect(page.locator('.suggested-bans tbody')).toContainText('80.0%');
+ await expect(btn('Ban Darius')).toHaveCount(1);
+ await btn('Sort by Enemy presence').click();
+ await page.setViewportSize({width:390,height:844});
+ await page.getByRole('button',{name:/Estimated mean after ban .* for Darius/}).focus();
+ await expect(page.locator('.analysis-tooltip')).toContainText('Expected change');
+ await page.keyboard.press('Escape');
+ await btn('Ban Darius').click();
+ await expect(page.getByText(/All ten bans/)).toBeVisible();
+ await expect(tab).toHaveAttribute('aria-selected','true');
+ await expect(btn('Add analysis ban')).toHaveCount(0);
+ await btn('Unban Darius').click();
+ await expect(tab).toHaveCount(0);
+});
+
+for(const detail of [false,true])test('suggested bans from '+(detail?'View details':'Pool analysis')+' preserve imported allies and invalidate search',async({page})=>{
+ await page.addInitScript(()=>{
+  const Base=Worker;
+  window.Worker=class extends Base{
+   postMessage(message:{type:string}){
+    if(message.type!=='cancel')document.body.dataset.jobs=(document.body.dataset.jobs??'')+message.type;
+    super.postMessage(message);
+   }
+  };
+ });
+ await searchTeam(page);
+ await page.getByRole('button',{name:'Find best compositions',exact:true}).click();
+ const region=page.getByRole('region',{name:'Best composition recommendations'});
+ await expect(region).toBeVisible();
+ if(detail){
+  await page.getByLabel('Recommendation diversity').selectOption('overall');
+  await region.getByRole('button',{name:'Show more'}).click();
+  await region.locator('tbody tr').filter({hasText:'Renekton'}).first().getByRole('button',{name:'View details'}).click();
+ }else await page.getByRole('tab',{name:'Pool analysis'}).click();
+ const tab=page.getByRole('tab',{name:'Suggested bans'});
+ await tab.click();
+ const picks=await page.locator('.analysis-detail-picks').allTextContents();
+ await page.getByRole('button',{name:'Ban Darius',exact:true}).click();
+ await expect(page.getByText(/No legal ban improves/)).toBeVisible();
+ await expect(tab).toHaveAttribute('aria-selected','true');
+ await expect(region).toHaveCount(0);
+ expect(await page.locator('.analysis-detail-picks').allTextContents()).toEqual(picks);
+ await expect(page.locator('.setup-team.ally .tile-selected')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Remove Karma from ally Top pool'})).toBeVisible();
+ await expect(page.locator('body')).toHaveAttribute('data-jobs',detail?'searchrunrun':'searchpoolpool');
+ if(!detail)await page.getByRole('tab',{name:'Best compositions'}).click();
+ await page.getByRole('button',{name:'Refresh recommendations'}).click();
+ await expect(region).toBeVisible();
+});
+
+test('each exclusion recomputes the next ban without editing custom pools',async({page})=>{
+ await backend(page);await page.goto('/analysis');await example(page);
+ for(const name of ['Darius','Garen','Camille'])await addCandidate(page,'enemy','Top',name);
+ await addCandidate(page,'enemy','Jungle','Nocturne',true);
+ await analyze(page);
+ await page.getByRole('tab',{name:'Suggested bans'}).click();
+ const btn=(name:string)=>page.getByRole('button',{name,exact:true});
+ await btn('Ban Darius').click();
+ await btn('Ban Garen').click();
+ await expect(page.getByText(/No legal ban improves/)).toBeVisible();
+ for(const name of ['Darius','Garen']){
+  await expect(btn('Unban '+name)).toBeVisible();
+  await expect(btn('Remove '+name+' from enemy Top pool')).toHaveCount(1);
+ }
 });

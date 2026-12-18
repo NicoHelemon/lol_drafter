@@ -1,3 +1,6 @@
+import {describeSymmetric} from '../src/analysis/symmetric';
+import {symmetricPools,banEffects,rankBans} from '../src/analysis/bans';
+import type {SimulationResult} from '../src/analysis/simulation';
 import {expect,it} from 'vitest';
 import {ROLES} from '../src/domain/types';
 import {AnalysisCorpus,NoLegalTeamsError,prepareAnalysis} from '../src/analysis/model';
@@ -64,6 +67,10 @@ it('mirrors the complete distribution with flex picks and swapped sides',async()
    expect(pick.lift).toBeCloseTo(mirror.lift!,12);
   }
   expect(x.mean).toBeCloseTo(-y.mean,12);
+  for(const effect of effects(x)){
+   const swapped=effects(y).find(t=>t.championId===effect.championId);
+   if(effect.ally)expect(swapped!.globalGain).toBeCloseTo(-effect.globalGain,11);
+  }
   expect(x.standardDeviation).toBeCloseTo(y.standardDeviation,12);
   expect(x.favorable).toBe(y.unfavorable);
   expect(x.unfavorable).toBe(y.favorable);
@@ -198,6 +205,8 @@ it('conditions all ten popularity-weighted roles together with symmetric exact m
  const r=await analyzePool(p,42,noop),d=await enemyDiagnostics(r,p,noop);
  expect(r.method).toBe('exact');expect(r.N).toBe(6**5);
  expect(r.mean).toBeCloseTo(0,11);expect(r.favorable).toBeCloseTo(r.unfavorable,11);
+ expect(d.bans).toEqual({symmetric:true,suggestions:[]});
+ for(const x of effects(r))expect(x.globalGain).toBeCloseTo(0,11);
  for(const x of d.alliedPicks!){
   const y=d.threats.find(t=>t.championId===x.championId&&t.role===x.role)!;
   expect(x.appearance).toBeCloseTo(y.appearance,11);
@@ -210,21 +219,34 @@ it('uses symmetric game weights in simulation and repeats the same accepted matc
  expect(r.method).toBe('monte-carlo');
  expect(r.N).toBe(100000);
  expect(Buffer.from(r.allyTeams!.buffer).equals(Buffer.from(again.allyTeams!.buffer))).toBe(true);
- expect(Math.abs(r.mean)).toBeLessThan(5*r.standardDeviation/Math.sqrt(r.N));
- expect(Math.abs(r.favorable-r.unfavorable)).toBeLessThan(5/Math.sqrt(r.N));
+ expect(r.mean).toBe(0);
+ expect(r.favorable).toBe(r.unfavorable);
+ expect(r.q10).toBe(-r.q90);
+ expect(r.contributions.sum).toBe(0);
+ expect(r.coverage.allies).toEqual(r.coverage.enemies);
+ expect(r.scores.length).toBe(r.N);
+ expect(r.attempts-r.rejects).toBe(r.N);
  const d=await enemyDiagnostics(r,p,noop);
+ expect(d.bans).toEqual({symmetric:true,suggestions:[]});
  for(const x of d.alliedPicks!){
   const y=d.threats.find(t=>t.championId===x.championId&&t.role===x.role)!;
   const w=1+c.championIndex(x.championId)%5;
   // Each role pair has total legal mass 15² - (1²+...+5²).
   const expected=w*(15-w)/170;
   for(const pick of [x,y])expect(Math.abs(pick.appearance-expected)).toBeLessThan(5*Math.sqrt(expected*(1-expected)/r.N));
-  const se=(pick:typeof x,side:Uint16Array)=>{
-   let ss=0;
-   for(let k=0;k<r.N;k++)if(side[5*k+ROLES.indexOf(pick.role)]===c.championIndex(pick.championId))ss+=(r.scores[k]-pick.mean!)**2;
-   return Math.sqrt(ss/(pick.count*(pick.count-1)));
-  };
-  expect(Math.abs(x.impact!+y.impact!)).toBeLessThan(5*(se(x,r.allyTeams!)+se(y,r.teams)+2*r.standardDeviation/Math.sqrt(r.N)));
+  expect(x.appearance).toBe(y.appearance);
+  expect(x.presence).toBe(y.presence);
+  expect(x.impact!+y.impact!).toBe(0);
+  expect(x.status).toBe(y.status);
+  const role=ROLES.indexOf(x.role),id=data.championIndex(x.championId);
+  let count=0,sum=0;
+  for(let k=0;k<r.N;k++){
+   if(r.allyTeams![5*k+role]===id){count++;sum+=r.scores[k];}
+   if(r.teams[5*k+role]===id){count++;sum-=r.scores[k];}
+  }
+  expect(x.count).toBe(count/2);
+  expect(x.appearance).toBe(count/(2*r.N));
+  expect(x.impact).toBeCloseTo(sum/count,11);
  }
 },15000);
 it('matches conditional means and effective frequencies of a solo pool including a sub-threshold pick',async()=>{
@@ -274,4 +296,130 @@ it('keeps the pool path even when all anonymous roles have only one legal choice
  expect(configurationSpace(i,data.context.catalogue,new Set(ids)).kind).toBe('partial');
  const last=await analyzePool(preparePool(data,i),42,noop);
  expect(last.method).toBe('exact');expect(last.N).toBe(1);
+});
+
+function effects(r:SimulationResult){
+ const {total,rows}=scenarioMasses(r,r.teams);
+ return banEffects(r,total.mass,rows,r.allyTeams?scenarioMasses(r,r.allyTeams).rows:undefined);
+}
+
+it.each([true,false])('re-enumerates both exclusions for every possible ban, weighted=%s',async weighted=>{
+ const right=[['122','164'],['122','56'],['84'],['51'],['267']];
+ const i=input([['122','86'],['2','56'],['3'],['4'],['5']],right);
+ if(weighted)i.enemy=undefined;
+ const evaluate=(j:SearchInput)=>analyzePool(preparePool(c,j),42,noop);
+ const r=await evaluate(i),rows=effects(r);
+ expect(r.method).toBe('exact');
+ expect(rows.map(x=>x.championId).sort()).toEqual(['122','164','56']);
+ for(const x of rows){
+  const id=x.championId;
+  const both=await evaluate({...i,bans:[id]});
+  // Remove the champion only from enemy choices, preserving original game weights.
+  const entries=context.catalogue.entries;
+  let enemy;
+  try{
+   context.catalogue.entries=entries.filter(e=>e.championId!==id);
+   enemy=await evaluate(weighted?i:{...i,enemy:input(a,right.map(p=>p.filter(v=>v!==id))).enemy});
+  }finally{context.catalogue.entries=entries;}
+  expect(x.after).toBeCloseTo(both.mean,12);
+  expect(x.globalGain).toBeCloseTo(both.mean-r.mean,12);
+  expect(x.enemyGain).toBeCloseTo(enemy.mean-r.mean,12);
+  expect(x.score).toBe(Math.min(x.enemyGain,x.globalGain));
+  if(!x.ally)expect(x.globalGain).toBe(x.enemyGain);
+  expect(effects(both).some(t=>t.championId===id)).toBe(false);
+ }
+});
+
+it('excludes picks forced across teams, locks and pre-existing bans',async()=>{
+ const i=input(a,[['122','86'],['6','10','11'],['7'],['8'],['9']]);
+ i.bans=['11'];i.locks.Mid='3';i.enemy!.ADC={kind:'fixed',championId:'8'};
+ const rows=effects(await run(i));
+ expect(rows.map(x=>x.championId).sort()).toEqual(['10','6']);
+});
+
+it('caps weak allied removals, charges good allies and rejects gains with either sign wrong',async()=>{
+ // Three equally likely atoms: shared pick on A, on B, or absent.
+ const r=await run(input());
+ for(const [ally,enemy] of [[.03,-.06],[-.03,-.03],[-.06,0],[.09,-.06],[-.09,.03],[.06,-.06]]){
+  const rows=banEffects({...r,mean:0},3,ids.map(id=>({count:+(id==='122'),mass:1,scoreSum:enemy,squares:0})),
+   ids.map(()=>({count:1,mass:1,scoreSum:ally,squares:0})));
+  expect(rows[0].enemyGain).toBeCloseTo(-enemy/2,12);
+  expect(rows[0].globalGain).toBeCloseTo(-ally-enemy,12);
+  const score=Math.min(-enemy/2,-ally-enemy);
+  expect(rows[0].score).toBeCloseTo(score,12);
+  expect(rankBans(rows,false)).toHaveLength(score>0?1:0);
+ }
+});
+
+it('retains a tiny exact survivor and rejects unsupported Monte Carlo gains',async()=>{
+ const r=await run(input());
+ const scores=Float64Array.of(-1,-1,2),weights=Float64Array.of(.5,.5,1e-18);
+ const teams=r.teams.slice();
+ teams[0]=teams[5]=c.championIndex('122');teams[10]=c.championIndex('54');
+ const tiny=effects({...r,teams,allyTeams:undefined,scores,weights,mean:-1});
+ const x=tiny.find(t=>t.championId==='122')!;
+ expect(x.after).toBe(2);
+ expect(rankBans([x],false)).toHaveLength(1);
+ const valid={...x,enemyCount:100,remaining:100};
+ expect(rankBans([valid],true)).toHaveLength(1);
+ for(const patch of [{enemyCount:99},{remaining:99},{enemySE:2},{globalSE:2}])
+  expect(rankBans([{...valid,...patch}],true)).toHaveLength(0);
+});
+
+it('matches direct paired standard errors on the same accepted draws',async()=>{
+ const r=await run(input(),true);
+ const x=effects(r).find(t=>t.championId==='122')!;
+ for(const both of [true,false]){
+  let ss=0;
+  const id=c.championIndex('122'),q=1-x.enemy-(both?x.ally:0);
+  for(let i=0;i<r.N;i++){
+   const keep=r.teams[5*i]!==id&&(!both||r.allyTeams![5*i]!==id);
+   const centered=r.scores[i]-r.mean;
+   ss+=((keep?(centered-(both?x.globalGain:x.enemyGain))/q:0)-centered)**2;
+  }
+  expect(both?x.globalSE:x.enemySE).toBeCloseTo(Math.sqrt(ss/(r.N*(r.N-1))),10);
+ }
+});
+
+it('splits neutral mass, reflects exact bin boundaries and cuts discrete tails consistently',()=>{
+ const r=describeSymmetric(Float64Array.of(0,.025,-.05,.075,-.1));
+ expect([r.q10,r.median,r.q90]).toEqual([-.1,0,.1]);
+ expect(r.worst10Average).toBe(-.1);
+ expect(r.histogram.map(b=>b.index)).toEqual([-5,-4,-3,-2,-1,0,1,2,3,4]);
+ expect(r.histogram.every(b=>b.mass===.1)).toBe(true);
+ expect(r.histogram.reduce((s,b)=>s+b.count,0)).toBe(5);
+ expect(r.histogram.reduce((s,b)=>s+b.zeroMass!,0)).toBe(r.neutral);
+ const tied=describeSymmetric(Float64Array.of(-3,2,-2,0),Float64Array.of(.1,.3,.2,.4));
+ expect(tied.worst10Average).toBeCloseTo(-2.5,12);
+ expect([tied.q10,tied.q90]).toEqual([-2,2]);
+ const zero=describeSymmetric(Float64Array.of(0,0));
+ expect([zero.q10,zero.q90,zero.neutral,zero.worst10Average]).toEqual([0,0,1,0]);
+});
+
+it('requires structural symmetry even when the observed mean is zero',async()=>{
+ const data=popular(5),p=preparePool(data,anonymous());
+ expect(symmetricPools(p.joint)).toBe(true);
+ p.joint[0][0].weight++;
+ expect(symmetricPools(p.joint)).toBe(false);
+ const i=anonymous();i.pools.Top=['1','2','3','4','5'];
+ const mixed=preparePool(data,i),r=await analyzePool(mixed,42,noop);
+ expect(r.symmetric).toBeUndefined();
+ const d=await enemyDiagnostics({...r,mean:0},mixed,noop);
+ expect(d.bans.symmetric).toBe(false);
+});
+
+it('weights mirrored support once and shares tied tail mass even at zero',async()=>{
+ const data=popular(5),p=preparePool(data,anonymous());
+ const r=await analyzePool(p,42,noop);
+ r.scores.fill(0);r.q10=r.q90=0;
+ for(let j=0;j<r.N;j++){
+  r.allyTeams![5*j]=data.championIndex(j<399?'1':'2');
+  r.teams[5*j]=data.championIndex(j<400?'3':'4');
+ }
+ const d=await enemyDiagnostics(r,p,noop);
+ for(const side of [d.alliedPicks!,d.threats]){
+  expect(side.find(t=>t.championId==='1')).toMatchObject({count:199.5,status:'rare'});
+  expect(side.find(t=>t.championId==='3')).toMatchObject({count:200,status:'ranked'});
+  for(const t of side)expect(t.presence).toBeCloseTo(t.appearance,12);
+ }
 });

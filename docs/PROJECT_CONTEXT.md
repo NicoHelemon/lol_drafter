@@ -1,8 +1,8 @@
 # Draftroom — contexte du projet
 
 Point d’entrée pour reprendre le développement sans l’historique des conversations.
-Base de la 3B bis après fusion de la PR #5 (3B et Allied picks) — **`931759a`**.
-Ce document inclut les changements de la branche 3B bis.
+Base de la 3C après fusion de la PR #6 (3B bis) — **`20a5960`**.
+Ce document inclut les changements de la branche 3C.
 Cette passation ne constitue pas une nouvelle vérification distante du schéma,
 de la fraîcheur des statistiques ou du déploiement.
 
@@ -320,6 +320,18 @@ ou Custom pools s’il y en a plusieurs. All roles reste accessible.
 Worst matchups conserve les deux camps. Les limites de recherche 2B ne
 bloquent pas cette distribution.
 
+**3C** — [Suggested bans](analysis/suggested-bans.md) complète Champion insights
+dans les analyses individuelles et globales. Agréger les apparitions tous rôles
+confondus avant filtrage. Classer par le minimum des gains global et adverse.
+La moyenne après ban utilise toujours le gain global. En simulation, exiger
+100 apparitions adverses, 100 confrontations restantes et deux gains dépassant
+chacun 2,5 erreurs types appariées. Une symétrie structurelle exclut toute
+suggestion. À pools identiques et poids proportionnels par rôle, les
+[agrégats miroirs](analysis/pool-analysis.md#symétrie-des-camps) garantissent
+des impacts opposés et des classements identiques. Les 100 000 tirages
+indépendants conservent leur poids total. Ban modifie la liste commune, invalide le classement 2B et relance
+seulement la distribution active. Les Rooms restent inchangées.
+
 ## 6. Décisions structurantes
 
 | Décision validée | Motivation / alternative écartée |
@@ -395,7 +407,7 @@ refuse une référence tronquée insuffisante. Ne pas relancer de collecte ou gr
 ## 8. Développement futur et dette connue
 
 **Livré/validé :** 1A simulation, 1B compact, 2A imports/populations mixtes,
-2B recherche/diversité, 3A menaces individuelles et 3B analyse conjointe. La 3B bis est en revue.
+2B recherche/diversité, 3A menaces individuelles et 3B analyse conjointe avec rôles anonymes (3B bis). La 3C couvre les bans individuels et la symétrisation des diagnostics.
 Cette passation n’autorise pas implicitement une nouvelle étape fonctionnelle.
 
 **Direction anticipée, non implémentée :** permutations joueur–rôle des deux équipes.
@@ -404,7 +416,7 @@ dédupliquer les compositions et retrouver un témoin d’affectation réalisabl
 L’architecture préserve l’information ; le moteur actuel reste à rôles fixes.
 Aucun modèle de maîtrise subjective n’est demandé.
 
-**Exploratoire, à rediscuter :** suggestions de bans, adversaire adaptatif/minimax,
+**Exploratoire, à rediscuter :** optimisation simultanée de plusieurs bans, adversaire adaptatif/minimax,
 bibliothèque de scouting partagée/publique avec droits d’édition, recherche au-delà
 des pools alliés. Leur mention ne valide ni modèle final ni politique d’accès.
 Le partage demanderait notamment une évolution ownership/RLS/RPC côté Supabase.

@@ -1,3 +1,4 @@
+import {banEffects,rankBans,type BanDiagnostics} from './bans';
 import {ROLES, type Role} from '../domain/types';
 import {hasLegalTeam, type PreparedAnalysis} from './model';
 import type {SimulationResult} from './simulation';
@@ -19,6 +20,7 @@ export interface Threat {
 }
 export interface EnemyDiagnostics {
   threats: Threat[];
+  bans: BanDiagnostics;
   alliedPicks?: Threat[];
   // Indices into the original transferable scenario buffers.
   worst: Record<Diversity, number[]>;
@@ -27,7 +29,7 @@ export interface EnemyDiagnostics {
 // These sufficient statistics are additive across roles for a given champion
 // because the five champions in a legal draw are distinct.
 function emptyMass() {
-  return {count: 0, mass: 0, scoreSum: 0, strictTail: 0, tied: 0};
+  return {count: 0, mass: 0, scoreSum: 0, squares: 0, strictTail: 0, tied: 0};
 }
 
 type Population = Pick<PreparedAnalysis,'pools'> & {joint?: PreparedAnalysis['pools']};
@@ -42,6 +44,7 @@ export function scenarioMasses(result: SimulationResult, teams: Uint16Array, byR
   for (let i = 0; i < N; i++) {
     const score = scores[i], w = weights?.[i] ?? 1;
     const strictTail = (upper ? score > boundary : score < boundary) ? w : 0, tied = score === boundary ? w : 0;
+    const square = w*(score-result.mean)**2;
     total.mass += w;
     total.strictTail += strictTail;
     total.tied += tied;
@@ -50,6 +53,7 @@ export function scenarioMasses(result: SimulationResult, teams: Uint16Array, byR
       a.count++;
       a.mass += w;
       a.scoreSum += w * score;
+      a.squares += square;
       a.strictTail += strictTail;
       a.tied += tied;
     }
@@ -61,6 +65,22 @@ function summarize(result: SimulationResult, prepared: Population, side: 'ally' 
   const {championIds: ids, N} = result;
   const allied = side === 'ally';
   const {rows,total} = scenarioMasses(result, allied ? result.allyTeams! : result.teams, true, allied);
+  if(result.symmetric){
+    // Enemy appearances in the mirror are the original allied appearances.
+    // The upper tail becomes the lower tail, including its boundary ties.
+    const mirror=scenarioMasses(result,result.allyTeams!,true,true);
+    total.strictTail=(total.strictTail+mirror.total.strictTail)/2;
+    total.tied=(total.tied+mirror.total.tied)/2;
+    rows.forEach((row,i)=>{
+      const other=mirror.rows[i];
+      row.count=(row.count+other.count)/2;
+      row.mass=(row.mass+other.mass)/2;
+      row.scoreSum=(row.scoreSum-other.scoreSum)/2;
+      row.squares=(row.squares+other.squares)/2;
+      row.strictTail=(row.strictTail+other.strictTail)/2;
+      row.tied=(row.tied+other.tied)/2;
+    });
+  }
   const roles = prepared.joint ?? prepared.pools;
   const offset = allied ? 0 : roles.length - 5;
   // Every atom at the boundary receives the same fraction of its own probability.
@@ -86,7 +106,7 @@ function summarize(result: SimulationResult, prepared: Population, side: 'ally' 
         lift: appearance ? presence / appearance : null});
     }
   });
-  return threats;
+  return {threats,rows,total};
 }
 
 function compareTeams(teams: Uint16Array, a: number, b: number) {
@@ -144,11 +164,15 @@ function orderedIndices({teams, allyTeams, scores}: SimulationResult) {
 
 export async function enemyDiagnostics(result: SimulationResult, prepared: Population,
   checkpoint: () => Promise<void>): Promise<EnemyDiagnostics> {
-  const threats = summarize(result, prepared, 'enemy');
+  const enemy = summarize(result, prepared, 'enemy');
   await checkpoint();
   const {teams, allyTeams, scores} = result;
-  const alliedPicks = allyTeams && prepared.joint ? summarize(result, prepared, 'ally') : undefined;
-  if (alliedPicks) await checkpoint();
+  const allied = !result.symmetric && allyTeams && prepared.joint ? summarize(result, prepared, 'ally') : undefined;
+  if (allied) await checkpoint();
+  const symmetric = !!result.symmetric;
+  const suggestions = symmetric ? [] : rankBans(
+    banEffects(result,enemy.total.mass,enemy.rows,allied?.rows),result.method==='monte-carlo');
+
   const next = orderedIndices(result);
   await checkpoint();
   const worst: EnemyDiagnostics['worst'] = {overall: [], balanced: [], high: []};
@@ -173,5 +197,8 @@ export async function enemyDiagnostics(result: SimulationResult, prepared: Popul
     }
     if (worst.high.length === WORST_LIMIT && worst.balanced.length === WORST_LIMIT) break;
   }
-  return {threats, alliedPicks, worst};
+  const alliedPicks=result.symmetric?enemy.threats.map(t=>({...t,
+    mean:t.mean===null?null:-t.mean||0,impact:t.impact===null?null:-t.impact||0
+  })):allied?.threats;
+  return {threats:enemy.threats, alliedPicks, bans:{symmetric,suggestions}, worst};
 }

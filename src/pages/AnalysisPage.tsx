@@ -22,7 +22,8 @@ import './analysis.css';
 type ResultMessage=Extract<AnalysisWorkerMessage,{type:'result'}>;
 type SearchMessage=Extract<AnalysisWorkerMessage,{type:'search-result'}>;
 type Job='run'|'search'|'pool';
-type Answer=ResultMessage&{key:string;picks:AnalysisInput['picks']};
+type Detail=Pick<CompositionRecommendation,'id'|'picks'>;
+type Answer=ResultMessage&{openBans?:boolean;detailId?:string;key:string;picks:AnalysisInput['picks']};
 const example=()=>Object.fromEntries(ROLES.map((r,i)=>[r,['58','64','103','202','89'][i]])) as Record<Role,string>;
 const percent=(v:number)=>`${(v*100).toFixed(1)}%`;
 export default function AnalysisPage(){
@@ -32,8 +33,9 @@ export default function AnalysisPage(){
  const [working,setWorking]=useState(false),[progress,setProgress]=useState<Extract<AnalysisWorkerMessage,{type:'progress'}>>(),[error,setError]=useState(''),[answer,setAnswer]=useState<Answer>();
  const [ranking,setRanking]=useState<(SearchMessage&{key:string})>(),[view,setView]=useState<'ranking'|'detail'|'pool'>('detail');
  const [pool,setPool]=useState<Answer>(),[searched,setSearched]=useState(''),[searchError,setSearchError]=useState('');
+ const refreshBan=useRef<{key:string;pool:boolean;row?:Detail}|undefined>(undefined);
  const detailCache=useRef(new Map<string,Answer>());
- const worker=useRef<Worker|null>(null),serial=useRef(0),request=useRef<{id:number;key:string;kind:Job;picks?:AnalysisInput['picks'];cacheKey?:string}|undefined>(undefined),currentKeys=useRef('');
+ const worker=useRef<Worker|null>(null),serial=useRef(0),request=useRef<{id:number;key:string;kind:Job;picks?:AnalysisInput['picks'];cacheKey?:string;openBans:boolean;detailId?:string}|undefined>(undefined),currentKeys=useRef('');
  const pinnedSnapshot=useMemo(()=>new URLSearchParams(location.search).get('snapshot')??undefined,[]);
  const enemy=enemyPopulation(enemyTeam),search=searchInput(allyTeam,bans,enemy,Number(seed));
  const searchSignature=searchKey(context?.metadata.snapshotId,search)+(seed.trim()===''?'|invalid-seed':''),key=searchSignature;
@@ -46,17 +48,31 @@ export default function AnalysisPage(){
   const abort=new AbortController();setDataLoading(true);setContext(undefined);setDataError('');
   void readAnalysisContext(pinnedSnapshot,abort.signal).then(value=>{if(!abort.signal.aborted)setContext(value);}).catch(e=>{if(!abort.signal.aborted)setDataError(errorMessage(e));}).finally(()=>{if(!abort.signal.aborted)setDataLoading(false);});return()=>abort.abort();
  },[refresh,pinnedSnapshot]);
- useEffect(()=>{cancel();setSearched('');setPool(undefined);setAnswer(undefined);setRanking(undefined);setError('');detailCache.current.clear();},[key]);
+ useEffect(()=>{cancel();setSearched('');setPool(undefined);setAnswer(undefined);setRanking(undefined);setError('');detailCache.current.clear();setSearchError('');
+  const pending=refreshBan.current;
+  refreshBan.current=undefined;
+  if(pending?.key!==key)return;
+  const joint=pending.pool&&space.kind!=='unique';
+  if(joint&&!partial){setSearched(key);setView('pool');}
+  void execute(joint?'pool':'run',pending.row,true);
+ },[key]);
+ function applyBan(source:Answer,id:string){
+  if(working||source.key!==key||bans.length>=10||blocked.has(id))return;
+  const next=[...bans,id];
+  refreshBan.current={key:searchKey(context?.metadata.snapshotId,{...search,bans:next}),
+   pool:!!source.result.allyTeams,row:source.detailId?{id:source.detailId,picks:source.picks}:undefined};
+  setBans(next);
+ }
  function cancel(){if(request.current)worker.current?.postMessage({type:'cancel',id:request.current.id} satisfies AnalysisWorkerRequest);request.current=undefined;setWorking(false);setProgress(undefined);}
- async function execute(kind:Job,row?:CompositionRecommendation){
+ async function execute(kind:Job,row?:Detail,openBans=false){
   if(!context||working||(!row&&validation))return;
   if(kind==='run'&&!row&&space.kind!=='unique')return;
   if(kind==='search'&&space.kind!=='multiple')return;
   if(kind==='pool'&&space.kind!=='partial'&&space.kind!=='multiple')return;
   const cacheKey=row?searchSignature+'|'+row.id:undefined,cached=cacheKey?detailCache.current.get(cacheKey):undefined;
-  if(cached){setAnswer({...cached,key});setView('detail');return;}
+  if(cached){setAnswer({...cached,key,openBans});setView('detail');return;}
   const id=++serial.current,jobKey=kind==='search'?searchSignature:key,runInput=row?{...input,picks:row.picks}:input;
-  request.current={id,key:jobKey,kind,picks:runInput.picks,cacheKey};setWorking(true);setError('');
+  request.current={id,key:jobKey,kind,picks:runInput.picks,cacheKey,openBans,detailId:row?.id};setWorking(true);setError('');
   if(kind==='pool'&&partial){setView('pool');setPool(undefined);}
   if(kind==='search'){setSearched(key);setSearchError('');setRanking(undefined);setView('ranking');}else if(kind==='run'){setAnswer(undefined);setView('detail');}
   setProgress({type:'progress',id,phase:'loading',done:0,total:1});
@@ -66,8 +82,8 @@ export default function AnalysisPage(){
     worker.current.onmessage=(event:MessageEvent<AnalysisWorkerMessage>)=>{
      const m=event.data,job=request.current;if(!job||m.id!==job.id||job.key!==currentKeys.current)return;
      if(m.type==='progress'){setProgress(m);return;}
-     if(m.type==='result'&&job.kind==='pool')setPool({...m,key:job.key,picks:[]});
-     else if(m.type==='result'){const answer={...m,key:job.key,picks:job.picks!};setAnswer(answer);if(job.cacheKey){detailCache.current.set(job.cacheKey,answer);if(detailCache.current.size>5)detailCache.current.delete(detailCache.current.keys().next().value!);}}
+     if(m.type==='result'&&job.kind==='pool')setPool({...m,key:job.key,openBans:job.openBans,picks:[]});
+     else if(m.type==='result'){const answer={...m,key:job.key,openBans:job.openBans,detailId:job.detailId,picks:job.picks!};setAnswer(answer);if(job.cacheKey){detailCache.current.set(job.cacheKey,answer);if(detailCache.current.size>5)detailCache.current.delete(detailCache.current.keys().next().value!);}}
      else if(m.type==='search-result')setRanking({...m,key:job.key});else if(job.kind==='search')setSearchError(selectionMessage(m.message));else setError(selectionMessage(m.message));
      request.current=undefined;setWorking(false);setProgress(undefined);
     };
@@ -76,6 +92,7 @@ export default function AnalysisPage(){
    worker.current.postMessage(kind!=='run'?{type:kind,id,context,input:search,connection} satisfies AnalysisWorkerRequest:{type:'run',id,context,input:runInput,connection} satisfies AnalysisWorkerRequest);
   }catch(e){if(request.current?.id===id&&currentKeys.current===jobKey){request.current=undefined;setError(errorMessage(e));setWorking(false);setProgress(undefined);}}
  }
+ const actions={applyBan,working,full:bans.length>=10};
  const result=answer?.key===key?answer:undefined;
  const blocked=new Set([...ROLES.flatMap(r=>[allyTeam.seats[r].fixed,enemyTeam.seats[r].fixed]).filter((v):v is string=>!!v),...bans]);
  return <div className="analysis-page">
@@ -95,7 +112,7 @@ export default function AnalysisPage(){
     {progress&&<div className="analysis-progress"><progress max={progress.total} value={progress.done}/><span role="status">{progress.phase==='loading'?'Loading analysis data…':progress.phase==='preparing'?'Preparing scores…':!['simulating'].includes(progress.phase)?`${({generating:'Generating compositions',exploring:'Exploring candidates',refining:'Refining shortlist',finalizing:'Evaluating finalists'} as Record<string,string>)[progress.phase]} · ${progress.done.toLocaleString('en-US')}/${progress.total.toLocaleString('en-US')}`:`Evaluating · ${progress.done.toLocaleString('en-US')}/${progress.total.toLocaleString('en-US')}`}</span></div>}
     {error&&<p className="account-error" role="alert">{error}</p>}
    </section>
-   {partial&&pool?.key===key&&<Distribution result={pool} context={context}/>}
+   {partial&&pool?.key===key&&<Distribution {...actions} result={pool} context={context}/>}
    {searched===key&&view!=='detail'&&<>
     <div role="tablist" aria-label="Search results" className="analysis-tabs">
      {(['ranking','pool'] as const).map(tab=><button key={tab} role="tab" id={tab+'-tab'} aria-controls={tab+'-panel'} aria-selected={view===tab}
@@ -106,21 +123,23 @@ export default function AnalysisPage(){
     <p className="analysis-interpretation">{view==='ranking'?'Find the strongest compositions available from your champion pools.':'Explore how your champion pools perform across possible drafts.'}</p>
    </>}
    {searched===key&&<div role="tabpanel" id="pool-panel" aria-labelledby="pool-tab" hidden={view!=='pool'}>
-    {pool?.key===key?<Distribution result={pool} context={context}/>:working?<p role="status">Calculating pool distribution…</p>:<button className="small-button" onClick={()=>void execute('pool')}>Calculate pool analysis</button>}
+    {pool?.key===key?<Distribution {...actions} result={pool} context={context}/>:working?<p role="status">Calculating pool distribution…</p>:<button className="small-button" onClick={()=>void execute('pool')}>Calculate pool analysis</button>}
    </div>}
    {searched===key&&<div role="tabpanel" id="ranking-panel" aria-labelledby="ranking-tab" hidden={view!=='ranking'}>
     {searchError&&<p role="alert" className="account-error">{searchError} You can still try Pool analysis.</p>}
-    {!ranking&&!working&&!searchError&&<p>Run Find best compositions to retry the ranking.</p>}
+    {!ranking&&!working&&!searchError&&<button className="small-button" onClick={()=>void execute('search')}>Refresh recommendations</button>}
     {ranking?.key===searchSignature&&<div hidden={view!=='ranking'}><CompositionRecommendations key={ranking.id} result={ranking.result} working={working} onViewDetails={row=>void execute('run',row)} onSelectComposition={row=>setAllyTeam(team=>selectAnalysisComposition(team,row.picks))}/></div>}
    </div>}
    {ranking?.key===searchSignature&&view==='detail'&&<button className="small-button analysis-return-results" onClick={()=>setView('ranking')}>← Back to recommendations</button>}
-   {result&&view==='detail'&&<Distribution result={result} context={context}/>}
+   {result?.detailId&&!ranking&&view==='detail'&&<p className="analysis-interpretation">Showing the same five allies after the ban. Your selections are unchanged. Previous recommendations have expired.{' '}
+    {space.kind==='multiple'&&<button className="small-button" disabled={working} onClick={()=>void execute('search')}>Refresh recommendations</button>}</p>}
+   {result&&view==='detail'&&<Distribution {...actions} result={result} context={context}/>}
   </main>
   {picker&&<div className="modal-backdrop" onClick={()=>setPicker(null)}><section className="modal pool-picker analysis-picker" role="dialog" aria-modal="true" aria-label="Choose analysis ban" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setPicker(null);}}}><div className="section-heading"><h2>Ban a champion</h2><button aria-label="Close champion selector" onClick={()=>setPicker(null)}>×</button></div><Search initialRole={null} catalogue={context?.catalogue} blocked={blocked} onChoose={id=>{setBans(s=>[...s,id]);setPicker(null);}}/></section></div>}
  </div>;
 }
 
-function Distribution({result,context}:{result:Answer;context?:AnalysisContext}){
+function Distribution({result,context,applyBan,working,full}:{applyBan:(source:Answer,id:string)=>void;working:boolean;full:boolean;result:Answer;context?:AnalysisContext}){
  const joint=!!result.result.allyTeams;
  return <section className="card analysis-results" aria-label={joint?'Pool analysis results':'Composition analysis results'}>
     <div className="section-heading"><h2>Draft advantage distribution</h2><CoverageWarning coverage={result.result.coverage.overall}/></div>
@@ -134,9 +153,10 @@ function Distribution({result,context}:{result:Answer;context?:AnalysisContext})
      ['Favorable drafts',percent(result.result.favorable),'Share of scenarios with a positive draft index. This is not a probability of winning the game.'],
     ].map(([label,value,help])=><div key={label} className={label==='Central 80% interval'?'metric-interval':undefined}><span className="metric-label">{label}<MetricHelp text={help}/></span><b>{value}</b></div>)}</div>
     <AnalysisHistogram result={result.result}/>
-    <EnemyPanels key={result.id} data={result.enemies} result={result.result}/>
+    <EnemyPanels onBan={id=>applyBan(result,id)} full={full} working={working} openBans={result.openBans} key={result.id} data={result.enemies} result={result.result}/>
     <details className="analysis-diagnostics"><summary>Calculation details</summary>
      <p>{result.result.method==='exact'?'Exact distribution':'Monte Carlo'} · {result.result.N.toLocaleString('en-US')} {result.result.method==='exact'?(joint?'legal matchups':'legal enemy compositions'):'scenarios'} · seed {result.result.seed}.</p>
+     {result.result.symmetric&&<p>Both teams have identical options and weights. Each matchup and its mirror share one weight. Pick counts and thresholds use half the appearances across both sides. The Worst matchups list shows only original matchups.</p>}
      {joint&&<p>All ten picks are conditioned jointly on bans and champion uniqueness. Each legal matchup retains its product weight before global normalization. {result.result.method==='monte-carlo'&&<>Accepted {percent(result.result.acceptance)} of proposals. {result.result.directDraws?result.result.directDraws.toLocaleString('en-US')+' draws used direct weighted matching after low acceptance.':''}</>}</p>}
      <p>Q10 {scoreLabel(result.result.q10)} · Median {scoreLabel(result.result.median)} · Q90 {scoreLabel(result.result.q90)}. Favorable {percent(result.result.favorable)} · Exactly zero {percent(result.result.neutral)} · Unfavorable {percent(result.result.unfavorable)}.</p>
      <h3>Contributions to the mean</h3><div className="analysis-table-wrap"><table><thead><tr><th>Contribution</th><th>Draft-index points</th></tr></thead><tbody><tr><td>10 ally synergies · {joint?'mean':'constant'}</td><td>{scoreLabel(result.result.contributions.allies)}</td></tr><tr><td>25 matchups · mean</td><td>{scoreLabel(result.result.contributions.matchups)}</td></tr><tr><td>10 enemy synergies · signed mean</td><td>{scoreLabel(result.result.contributions.enemies)}</td></tr><tr><td>Sum</td><td>{scoreLabel(result.result.contributions.sum)}</td></tr></tbody></table></div>
