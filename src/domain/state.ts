@@ -29,5 +29,6 @@ export function place(s:State,team:Team,role:typeof ROLES[number],championId:str
  const next=copyDraftState(s), occupied=next.picks[team].find(p=>p.role===role), existing=next.picks[team].find(p=>p.championId===championId);
  if(existing){const old=existing.role;existing.role=role;if(occupied&&occupied!==existing)occupied.role=old;}
  else {if(occupied)next.picks[team]=next.picks[team].filter(p=>p!==occupied);next.picks[team].push({championId,role});}
- validateState(next);return record(next,`${team==='ally'?'Ally team':'Enemy team'}: ${championId} → ${roleName(role)}`);
+ // Match the persisted event from Supabase add_role_candidate. DraftPage formats it for display.
+ validateState(next);return record(next,`${team==='ally'?'Ally team':'Enemy team'} \u00b7 ${championId} → ${roleName(role)}`);
 }

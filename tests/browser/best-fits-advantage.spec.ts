@@ -61,6 +61,7 @@ test('adding a candidate selects an owned pick, but only edits the pool of anoth
  await page.getByRole('button',{name:'Close',exact:true}).click();
  await expect(mid(page).locator('.draft-champion-tile').first()).toHaveAttribute('data-champion','99');
  await expect(mid(page).locator('.tile-selected')).toHaveAttribute('data-champion','99');
+ await expect(page.locator('.history')).toContainText('Ally team: Lux → Mid');
  await page.getByRole('checkbox',{name:'Show best fits',exact:true}).uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
 });
 test('ban changes recompute best-fit membership without removing a banned explicit candidate',async({page})=>{
