@@ -9,10 +9,12 @@ import { Memberships, PoolPreview, Position, Rank, Slot } from './Preview';
 
 export const Directory = memo(function Directory({
   library,
+  editors,
   section,
   edit,
 }: {
   library: ScoutLibrary;
+  editors: Record<string, string>;
   section: Section;
   edit: (entry: Entry) => void;
 }) {
@@ -136,6 +138,7 @@ export const Directory = memo(function Directory({
               title={p.name}
               onClick={() => edit(p)}
             >
+              {editors[p.id] && <span title={editors[p.id] + ' is editing'}>✎ </span>}
               {p.name}
             </button>
             <Position role={p.main_role} />
@@ -153,7 +156,10 @@ export const Directory = memo(function Directory({
               title={t.name}
               onClick={() => edit(t)}
             >
-              <span>{t.name}</span>
+              <span>
+                {editors[t.id] && <span title={editors[t.id] + ' is editing'}>✎ </span>}
+                {t.name}
+              </span>
               <small>{rosterSize(t)}/5 players</small>
             </button>
             {ROLES.map((role) => (

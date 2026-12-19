@@ -77,6 +77,7 @@ export function GameProfileEditor({
           <label>
             {personal ? 'Display name' : 'Player name'}
             <input
+              disabled={busy}
               autoFocus
               autoComplete={personal ? 'nickname' : 'off'}
               placeholder="Summoner name"
@@ -88,6 +89,7 @@ export function GameProfileEditor({
           <label>
             Main role
             <select
+              disabled={busy}
               aria-label="Main role"
               value={player.main_role ?? ''}
               onChange={(e) => {
@@ -109,6 +111,7 @@ export function GameProfileEditor({
             <span className="lib-rank">
               {player.rank && <Rank rank={player.rank} />}
               <select
+                disabled={busy}
                 aria-label="Rank"
                 value={player.rank ?? ''}
                 onChange={(e) => change({ ...player, rank: e.target.value || null })}
@@ -145,6 +148,7 @@ export function GameProfileEditor({
               {player.role_pools[r].map((id) => (
                 <button
                   key={id}
+                  disabled={busy}
                   aria-label={'Remove ' + names[id] + ' from ' + roleName(r)}
                   title={'Remove ' + names[id]}
                   onClick={() =>
@@ -223,6 +227,7 @@ export function TeamEditor({
         <label>
           Team name
           <input
+            disabled={busy}
             autoFocus
             placeholder="Team name"
             maxLength={32}
@@ -254,6 +259,7 @@ export function TeamEditor({
                   <>
                     <Slot role={r} player={player} />
                     <button
+                      disabled={busy}
                       aria-label={'Remove ' + roleName(r) + ' player'}
                       title="Remove from team"
                       onClick={() => {
@@ -279,25 +285,27 @@ export function TeamEditor({
         <h2>
           <Position role={role} /> <span>{assigned(role) ? 'Replace player' : 'Choose player'}</span>
         </h2>
-        <PlayerSearch
-          key={role}
-          role={role}
-          players={players}
-          value={team.roster[role] ?? ''}
-          used={ROLES.filter((other) => other !== role)
-            .map((other) => team.roster[other])
-            .filter((id) => id !== null)}
-          disabled={busy}
-          onChoose={(id) => {
-            assign(role, id);
-            if (matchMedia('(max-width:759px)').matches)
-              panel.current
-                ?.closest('.library-editor')
-                ?.querySelector('[data-active=true]')
-                ?.scrollIntoView({ block: 'center' });
-          }}
-          create={create}
-        />
+        <fieldset className="shared-search" disabled={busy}>
+          <PlayerSearch
+            key={role}
+            role={role}
+            players={players}
+            value={team.roster[role] ?? ''}
+            used={ROLES.filter((other) => other !== role)
+              .map((other) => team.roster[other])
+              .filter((id) => id !== null)}
+            disabled={busy}
+            onChoose={(id) => {
+              assign(role, id);
+              if (matchMedia('(max-width:759px)').matches)
+                panel.current
+                  ?.closest('.library-editor')
+                  ?.querySelector('[data-active=true]')
+                  ?.scrollIntoView({ block: 'center' });
+            }}
+            create={create}
+          />
+        </fieldset>
       </div>
     </div>
   );

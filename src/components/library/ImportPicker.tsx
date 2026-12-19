@@ -6,21 +6,16 @@ import { roleName } from '../../domain/roles';
 import { errorMessage } from '../../lib/errors';
 import { supabase } from '../../lib/client';
 import { readLibrary, type ScoutLibrary } from '../../lib/scouting';
-import { ScoutingLibrary } from '../ScoutingLibrary';
+import { Source } from './Sharing';
+import { useSpaces, useSnapshot, type Spaces } from './useSpaces';
+import { snapshot } from '../../lib/shared';
+import { ScopedLibrary } from '../ScoutingLibrary';
 import { Position, Rank } from './Preview';
 import { defaults, findPlayers, findTeams, indexLibrary, type Entry } from './model';
 import { RoleIcon } from '../RoleIcon';
 import { Portrait, names } from '../Champions';
 
-export default function ImportPicker({
-  team,
-  role,
-  state,
-  busy = false,
-  onChoose,
-  onClose,
-  roomError,
-}: {
+type Props = {
   team: Team;
   roomError?: string;
   role: Role | null;
@@ -28,11 +23,41 @@ export default function ImportPicker({
   busy?: boolean;
   onChoose: (entry: Entry, players: ScoutPlayer[]) => void;
   onClose: () => void;
+};
+export default function ImportPicker(props: Props) {
+  const scope = useSpaces();
+  const [manage, setManage] = useState(false),
+    [query, setQuery] = useState('');
+  if (scope.opening) return <div role="status">Opening library…</div>;
+  return (
+    <Picker key={scope.space + scope.user} {...props} {...{ scope, manage, setManage, query, setQuery }} />
+  );
+}
+function Picker({
+  team,
+  role,
+  state,
+  busy = false,
+  onChoose,
+  onClose,
+  roomError,
+  scope,
+  manage,
+  setManage,
+  query,
+  setQuery,
+}: Props & {
+  scope: Spaces;
+  manage: boolean;
+  setManage: (v: boolean) => void;
+  query: string;
+  setQuery: (v: string) => void;
 }) {
-  const [library, setLibrary] = useState<ScoutLibrary>(),
-    [query, setQuery] = useState(''),
-    [error, setError] = useState(''),
-    [manage, setManage] = useState(false),
+  const { space } = scope;
+  const { view, warning, sync } = useSnapshot(scope, manage);
+  const [local, setLibrary] = useState<ScoutLibrary>();
+  const library = space ? view : local;
+  const [error, setError] = useState(''),
     [allowed, allow] = useState(!supabase || !!state),
     [retry, setRetry] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -53,6 +78,10 @@ export default function ImportPicker({
       void supabase.auth.getSession().then(({ data }) => {
         if (active) allow(!!data.session && !data.session.user.is_anonymous);
       });
+    if (space)
+      return () => {
+        active = false;
+      };
     readLibrary()
       .then((l) => {
         if (active) setLibrary(l);
@@ -91,7 +120,12 @@ export default function ImportPicker({
       }}
     >
       {manage ? (
-        <ScoutingLibrary embedded initial={role ? 'players' : 'teams'} onClose={() => setManage(false)} />
+        <ScopedLibrary
+          scope={scope}
+          embedded
+          initial={role ? 'players' : 'teams'}
+          onClose={() => setManage(false)}
+        />
       ) : (
         <>
           <div className="section-heading">
@@ -103,6 +137,8 @@ export default function ImportPicker({
               ×
             </button>
           </div>
+          <Source scope={scope} disabled={pending} onChange={() => setQuery('')} />
+          {(warning || scope.notice) && <p role="status">{warning || scope.notice}</p>}
           <input
             type="text"
             autoFocus
@@ -114,7 +150,15 @@ export default function ImportPicker({
           {roomError && <p role="alert">{roomError}</p>}
           {error && (
             <p role="alert">
-              {error} <button onClick={() => setRetry((n) => n + 1)}>Retry</button>
+              {error}{' '}
+              <button
+                onClick={() => {
+                  if (space) void sync();
+                  setRetry((n) => n + 1);
+                }}
+              >
+                Retry
+              </button>
             </p>
           )}
           {!library && !error && <p role="status">Loading suggestions…</p>}
@@ -142,12 +186,19 @@ export default function ImportPicker({
                     disabled={pending || !!used || !!reason}
                     onClick={async () => {
                       try {
-                        if ('roster' in entry && analysis) {
+                        if (analysis && (space || 'roster' in entry)) {
                           setChecking(true);
-                          const fresh = await readLibrary();
+                          const fresh = space ? await snapshot(space) : await readLibrary();
                           if (!dialog.current?.open) return;
-                          if (fresh.teams.find((t) => t.id === entry.id)?.version !== entry.version)
-                            throw Error('Team changed. Reopen the selector.');
+                          if (
+                            ('roster' in entry ? fresh.teams : fresh.players).find((t) => t.id === entry.id)
+                              ?.version !== entry.version
+                          )
+                            throw Error(
+                              'roster' in entry
+                                ? 'Team changed. Reopen the selector.'
+                                : 'Player changed. Reopen the selector.',
+                            );
                           onChoose(entry, fresh.players);
                         } else onChoose(entry, library.players);
                       } catch (e) {

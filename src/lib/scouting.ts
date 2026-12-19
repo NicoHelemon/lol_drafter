@@ -183,6 +183,16 @@ export async function importScouting(
     team_id: isTeam ? entry.id : null,
     expected_version: room.version,
   };
+  const space = (entry as { library_id?: string } | null)?.library_id;
+  if (space && entry) {
+    const { error, data } = await supabase.rpc('scout_import', {
+      ...args,
+      space,
+      entry_version: entry.version,
+    });
+    if (error) throw error;
+    return data;
+  }
   let result = await supabase.rpc(
     'import_scouting',
     isTeam ? { ...args, expected_team_version: entry.version } : args,
