@@ -15,6 +15,7 @@ async function backend(page:Page,registered=false){
   const path=url.pathname;let value:unknown;
   if(path==='/auth/v1/signup'||path==='/auth/v1/token')value=session;
   else if(path==='/auth/v1/user')value=user;
+  else if(path.endsWith('/rpc/scout_spaces'))value=[];
   else if(path.endsWith('/scout_players'))value=server.players;
   else if(path.endsWith('/scout_teams'))value=server.teams;
   else if(path.endsWith('/statistics_current')){server.pointerReads++;value={snapshot_id:server.sid};}

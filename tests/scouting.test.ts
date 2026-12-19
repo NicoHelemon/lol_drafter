@@ -27,7 +27,21 @@ beforeAll(async()=>{db=new PGlite();await db.exec("create role anon;create role 
   await db.exec("commit;set request.jwt.claim.sub=''");
   await db.exec(readFileSync('supabase/migrations/'+f,'utf8'));
   expect((await db.query('select to_jsonb(t) team from scout_teams t')).rows).toEqual([{team:legacy}]);
-  await db.exec('delete from scout_teams');
+  await db.exec('begin');
+  await saveTeam(vacant);
+  await saveTeam({...vacant,Top:roster.Top});
+  await player('Second owner',bob);
+  await db.exec("commit;set request.jwt.claim.sub=''");
+ }else if(f==='202612190033_shared_libraries.sql'){
+  const data=async()=>(await db.query("select to_jsonb(t)-'library_id'-'updated_by' row_data from scout_teams t union all select to_jsonb(p)-'library_id'-'updated_by' from scout_players p order by 1")).rows;
+  const before=await data();
+  await db.exec(readFileSync('supabase/migrations/'+f,'utf8'));
+  expect(await data()).toEqual(before);
+  await db.exec('begin');
+  expect((await as<{n:number}>(alice,'select count(*)::int n from scout_teams')).n).toBe(3);
+  expect((await as<{n:number}>(bob,'select count(*)::int n from scout_teams')).n).toBe(0);
+  expect((await as<{n:number}>(bob,'select count(*)::int n from scout_players')).n).toBe(1);
+  await db.exec("rollback;delete from scout_teams");
  }else await db.exec(readFileSync('supabase/migrations/'+f,'utf8'));
 }
  upgradeAfter=(await db.query<Room>('select * from public.rooms where id=$1',[upgradeBefore.id])).rows[0];
@@ -331,4 +345,42 @@ it('033 scopes references and copies, checks versions, team leases and expiratio
  await expect(editShared(bob,id,t)).rejects.toThrow('Conflict');
  expect((await snap(bob,id)).teams[0]).toMatchObject({version:2,roster:vacant});
  expect((await snap(alice,other)).players).toHaveLength(1);
+});
+it('033 rejects outsiders, obsolete tickets, concurrent edits and writes after removal',async()=>{
+ const id=await createSpace(),code=await invite(id);
+ const p=await writeShared(alice,id,scout('Solo'));
+ await expect(writeShared(bob,id,scout('Outsider'))).rejects.toThrow('access lost');
+ await expect(editShared(bob,id,p)).rejects.toThrow('access lost');
+ await expect(rpc(bob,'copy',id,null,p.id,1)).rejects.toThrow('access lost');
+ await joinSpace(bob,code);
+ const first=await editShared(bob,id,p);
+ await editShared(bob,id,p,'release',first);
+ const second=await editShared(bob,id,p);
+ await expect(writeShared(bob,id,p,first)).rejects.toThrow('unavailable');
+ const saved=await writeShared(bob,id,p,second);
+ await expect(editShared(alice,id,p)).rejects.toThrow('Conflict');
+ const ticket=await editShared(bob,id,saved);
+ const me=(await snap(bob,id)).members.find(m=>m.self)!;
+ await manage(alice,id,'remove',null,me.id);
+ await expect(writeShared(bob,id,saved,ticket)).rejects.toThrow('access lost');
+ const after=await snap(alice,id);
+ expect(after.leases).toEqual([]);
+ expect(after.players).toMatchObject([{version:2,updated_by:null}]);
+ await expect(as(alice,'select scout_access($1)',[id])).rejects.toThrow('permission denied');
+ await expect(as(alice,'select * from scout_leases')).rejects.toThrow('permission denied');
+ await db.exec('savepoint owner_delete');
+ await expect(db.query('delete from auth.users where id=$1',[alice])).rejects.toThrow('foreign key');
+ await db.exec('rollback to owner_delete');
+});
+it('033 refuses empty teams and Ranked enemy, checks both versions, and keeps imports on library deletion',async()=>{
+ const id=await createSpace(),p=await writeShared(alice,id,scout('Scout')),t=await writeShared(alice,id,squad());
+ const r=await room();
+ const apply=(before:Room,version:number,team=false)=>rpc<Room>(alice,'import',id,before.id,'enemy',team?null:'Top',team?null:p.id,team?t.id:null,before.version,version);
+ await expect(apply(r,1,true)).rejects.toThrow('No players');
+ await expect(apply(r,0)).rejects.toThrow('Player changed');
+ await expect(apply(await room('ranked'),1)).rejects.toThrow('Invalid team');
+ const loaded=await apply(r,1);
+ await expect(apply(r,1)).rejects.toThrow('Conflict');
+ await manage(alice,id,'delete','PolyLAN',null,[1,1]);
+ expect((await db.query<Room>('select * from rooms where id=$1',[r.id])).rows[0].state).toEqual(loaded.state);
 });

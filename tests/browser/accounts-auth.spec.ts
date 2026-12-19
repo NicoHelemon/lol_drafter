@@ -40,6 +40,7 @@ async function mock(page:Page,{ready=true,legacy=false,signedIn=false,invitation
   else if(path.endsWith('/rpc/my_account_login'))result={login_name:state.loginName,has_password:state.hasPassword};
   else if(path.endsWith('/rpc/login_name_available'))result=body.proposed_name!=='taken_name';
   else if(path.endsWith('/rpc/set_my_login_name')){state.loginName=body.proposed_name;result=null;}
+  else if(path.endsWith('/rpc/scout_spaces'))result=[];
   else if(path.endsWith('/scout_players')||path.endsWith('/scout_teams'))result=[];
   else if(path.endsWith('/rpc/save_my_role_pool')){
    if(body.expected_version!==state.profile.version){status=400;result={message:'Conflict: profile updated'};}
@@ -390,4 +391,35 @@ test('access tabs support keyboard navigation and guest entry keeps the invitati
   await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();
   expect(server.joinedName).toBe('Visitor');
   expect(server.passwordLogins).toEqual([]);
+});
+
+for (const create of [false,true]) test('library invitation waits for confirmation after deferred '+(create?'signup':'sign-in'),async({page})=>{
+ const server=await mock(page);
+ server.profile.onboarding_complete=false;
+ let accepted=0;
+ await page.route('**/rpc/scout_invitation',route=>{
+  if(route.request().method()==='OPTIONS')return route.fulfill({headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});
+  const body=route.request().postDataJSON();
+  expect(body.code).toBe('pending-library');
+  if(body.accept_link)accepted++;
+  return route.fulfill({json:{name:'Friday',joined:false,id:null},headers:{'access-control-allow-origin':'*'}});
+ });
+ await page.goto('/library#join=pending-library');
+ if(create){
+  await page.getByRole('tab',{name:'Create account',exact:true}).click();
+  for(const [field,value] of Object.entries({'Email address':'player@example.test','Login name':'Private_New','Password':'new-valid-password','Confirm password':'new-valid-password','Room display name':'Visible room name'}))
+   await page.getByLabel(field,{exact:true}).fill(value);
+  await button(page,'Create account').click();
+  await page.getByLabel('Confirmation code',{exact:true}).fill('12345678');
+  await button(page,'Verify code').click();
+ }else{
+  await page.getByLabel('Login name or email').fill('private_nico');
+  await page.getByLabel('Password',{exact:true}).fill('valid-password');
+  await page.getByRole('dialog').getByRole('button',{name:'Sign in',exact:true}).click();
+ }
+ await button(page,'Set up later').click();
+ await expect(page.getByRole('dialog',{name:'Library invitation'})).toContainText('Friday');
+ expect(accepted).toBe(0);
+ await button(page,'Cancel').click();
+ expect(accepted).toBe(0);expect(new URL(page.url()).hash).toBe('');
 });
