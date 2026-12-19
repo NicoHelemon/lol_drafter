@@ -615,6 +615,8 @@ test('partial scouting replaces the selected side and distinguishes vacancies fr
  const ally=page.locator('.analysis-role[aria-label*="ally"]');
  const before=await ally.allTextContents();
  await btn('Import enemy team').click();
+ // Simulate a concurrent save only after the picker has rendered the earlier version.
+ await expect(btn('Partial 1/5 players')).toBeVisible();
  server.teams[0].version++;
  await btn('Partial 1/5 players').click();
  await expect(page.getByText(/Team changed/)).toBeVisible();
