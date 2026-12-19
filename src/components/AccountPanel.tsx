@@ -11,7 +11,7 @@ import {
   setAccountPassword,
 } from '../lib/accounts';
 import { errorMessage } from '../lib/errors';
-import GuideLink from './GuideLink';
+import { AccountHeader, AccountField, AccessSwitch, Glyph } from './AccountUI';
 const PersonalProfile = lazy(() => import('./PersonalProfile'));
 type Mode = 'signin' | 'signup' | 'recovery';
 export default function AccountPanel({
@@ -34,7 +34,7 @@ export default function AccountPanel({
     [code, setCode] = useState(''),
     [pending, setPending] = useState<{ email: string; type: 'email' | 'recovery' } | null>(null),
     [reset, setReset] = useState(false),
-    [ready, setReady] = useState(false),
+    [ready, setReady] = useState<boolean>(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [name, setName] = useState('');
@@ -66,8 +66,15 @@ export default function AccountPanel({
     return () => el.close();
   }, [showProfile]);
   useEffect(() => {
+    if (dialog.current?.querySelector('[role=tab]:focus')) {
+      dialog.current.querySelector<HTMLButtonElement>('[aria-selected=true]')?.focus();
+      return;
+    }
     dialog.current?.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus();
   }, [mode, pending, settingPassword]);
+  useEffect(() => {
+    if (error) dialog.current?.querySelector('[role=alert]')?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
   if (account && showProfile)
     return (
       <Suspense
@@ -112,27 +119,53 @@ export default function AccountPanel({
       setBusy(false);
     }
   }
+  function heading() {
+    if (settingPassword)
+      return {
+        title:
+          account?.hasPassword && account.loginName ? 'Change password' : 'Finish setting up your account',
+        subtitle: account?.email,
+        icon: 'key' as const,
+      };
+    if (account) return { title: 'Account settings', icon: 'settings' as const };
+    if (pending) return { title: 'Verify your email', icon: 'mail' as const };
+    switch (mode) {
+      case 'signup':
+        return {
+          title: 'Create your account',
+          subtitle: 'Save your champion pools and build your player library.',
+        };
+      case 'recovery':
+        return {
+          title: 'Recover your account',
+          subtitle: 'Reset your password or set your first one using your account email.',
+          icon: 'lock' as const,
+        };
+      case 'signin':
+        return { title: 'Welcome back', subtitle: 'Sign in to access your saved pools and teams.' };
+    }
+  }
   const credentials = (
     <>
-      <label>
-        Login name
-        <input
-          required
-          autoComplete="username"
-          minLength={3}
-          maxLength={24}
-          pattern="[A-Za-z0-9_]{3,24}"
-          value={loginName}
-          disabled={busy || !!account?.loginName}
-          onChange={(e) => setLoginName(e.target.value)}
-        />
-      </label>
+      <AccountField
+        caption="Login name"
+        icon="person"
+        required
+        autoComplete="username"
+        minLength={3}
+        maxLength={24}
+        pattern="[A-Za-z0-9_]{3,24}"
+        value={loginName}
+        disabled={busy || !!account?.loginName}
+        onChange={(e) => setLoginName(e.target.value)}
+      />
       {!account?.loginName && (
-        <p className="muted">Use 3–24 letters, numbers or underscores. Your login name is private.</p>
+        <p className="muted">Private login. Use 3–24 letters, numbers or underscores.</p>
       )}
-      <label>
-        {account ? 'New password' : 'Password'}
-        <input
+      <div className="access-pair">
+        <AccountField
+          caption={account ? 'New password' : 'Password'}
+          icon="lock"
           required
           type="password"
           autoComplete="new-password"
@@ -142,10 +175,9 @@ export default function AccountPanel({
           disabled={busy}
           onChange={(e) => setPassword(e.target.value)}
         />
-      </label>
-      <label>
-        Confirm password
-        <input
+        <AccountField
+          caption="Confirm password"
+          icon="lock"
           required
           type="password"
           autoComplete="new-password"
@@ -155,7 +187,7 @@ export default function AccountPanel({
           disabled={busy}
           onChange={(e) => setRepeat(e.target.value)}
         />
-      </label>
+      </div>
       <p className="muted">Use at least 10 characters.</p>
     </>
   );
@@ -163,6 +195,7 @@ export default function AccountPanel({
     <dialog
       ref={dialog}
       className="account-panel"
+      aria-busy={busy}
       aria-label={account ? 'Account settings' : 'Account access'}
       onCancel={(e) => {
         e.preventDefault();
@@ -174,30 +207,9 @@ export default function AccountPanel({
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose();
       }}
     >
-      <div className="section-heading">
-        <h2>
-          {account
-            ? 'Account settings'
-            : pending
-              ? 'Verify your email'
-              : mode === 'signup'
-                ? 'Create account'
-                : mode === 'recovery'
-                  ? 'Recover your account'
-                  : 'Sign in'}
-        </h2>
-        <button aria-label="Close account" disabled={busy} onClick={onClose}>
-          ×
-        </button>
-      </div>
+      <AccountHeader {...heading()} busy={busy} onClose={onClose} />
       {settingPassword ? (
         <>
-          <h3>
-            {account!.hasPassword && account!.loginName
-              ? 'Change password'
-              : 'Finish setting up your account'}
-          </h3>
-          <p className="muted">{account!.email}</p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -212,7 +224,8 @@ export default function AccountPanel({
           >
             {credentials}
             <button className="primary" disabled={busy}>
-              Save login and password
+              {account?.loginName ? 'Save password' : 'Save login and password'}
+              <Glyph name="arrow" />
             </button>
           </form>
           {account!.hasPassword && account!.loginName && (
@@ -231,16 +244,29 @@ export default function AccountPanel({
         </>
       ) : account ? (
         <>
-          <div className="account-details">
-            <p>
-              <span>Login name</span>
-              <b>{account.loginName}</b>
-            </p>
-            <p>
-              <span>Email</span>
-              <span>{account.email}</span>
-            </p>
+          <section className="access-section">
+            <h3>Identity</h3>
+            <dl>
+              <div>
+                <dt>
+                  <Glyph name="person" />
+                  Login name
+                </dt>
+                <dd>{account.loginName}</dd>
+              </div>
+              <div>
+                <dt>
+                  <Glyph name="mail" />
+                  Email
+                </dt>
+                <dd>{account.email}</dd>
+              </div>
+            </dl>
+          </section>
+          <section className="access-section">
+            <h3>Security</h3>
             <button
+              className="access-security"
               disabled={busy}
               onClick={() => {
                 setReset(true);
@@ -249,9 +275,11 @@ export default function AccountPanel({
                 setError('');
               }}
             >
+              <Glyph name="shield" />
               Change password
+              <Glyph name="arrow" />
             </button>
-          </div>
+          </section>
         </>
       ) : pending ? (
         <>
@@ -274,60 +302,69 @@ export default function AccountPanel({
               });
             }}
           >
-            <label>
-              Confirmation code
-              <input
-                required
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]{6,10}"
-                maxLength={10}
-                value={code}
-                disabled={busy}
-                onChange={(e) => setCode(e.target.value)}
-              />
-            </label>
+            <AccountField
+              caption="Confirmation code"
+              icon="shield"
+              required
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6,10}"
+              maxLength={10}
+              value={code}
+              disabled={busy}
+              onChange={(e) => setCode(e.target.value)}
+            />
             <button className="primary" disabled={busy}>
               Verify code
+              <Glyph name="arrow" />
             </button>
           </form>
-          <button
-            disabled={busy}
-            onClick={() =>
-              void act(async () => {
-                if (pending.type === 'recovery') await sendRecoveryCode(pending.email);
-                else await resendConfirmationCode(pending.email);
-                setCode('');
-              })
-            }
-          >
-            Resend code
-          </button>
-          <button disabled={busy} onClick={() => switchMode(mode)}>
-            Back
-          </button>
+          <div className="access-links">
+            <button
+              disabled={busy}
+              onClick={() =>
+                void act(async () => {
+                  if (pending.type === 'recovery') await sendRecoveryCode(pending.email);
+                  else await resendConfirmationCode(pending.email);
+                  setCode('');
+                })
+              }
+            >
+              Resend code
+            </button>
+            <button disabled={busy} onClick={() => switchMode(mode)}>
+              Back
+            </button>
+          </div>
         </>
       ) : (
         <>
-          {!ready && (
-            <p role="status" className="account-status">
-              Account email is being configured. You can continue as a guest.
-            </p>
-          )}
-          {mode === 'signin' ? (
-            <>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void act(async () => {
-                    accept(await signInPassword(identifier, password), true);
-                    setPassword('');
-                  });
-                }}
-              >
-                <label>
-                  Login name or email
-                  <input
+          {mode !== 'recovery' && <AccessSwitch mode={mode} busy={busy} select={switchMode} />}
+          <div
+            className="access-body"
+            {...(mode !== 'recovery'
+              ? { role: 'tabpanel', id: 'access-fields', 'aria-labelledby': 'tab-' + mode }
+              : {})}
+          >
+            {ready === false && (
+              <p role="status" className="account-status">
+                Account email is being configured. You can continue as a guest.
+              </p>
+            )}
+            {mode === 'signin' ? (
+              <>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void act(async () => {
+                      accept(await signInPassword(identifier, password), true);
+                      setPassword('');
+                    });
+                  }}
+                >
+                  <AccountField
+                    caption="Login name or email"
+                    icon="person"
                     required
                     autoComplete="username"
                     maxLength={320}
@@ -335,10 +372,19 @@ export default function AccountPanel({
                     disabled={busy}
                     onChange={(e) => setIdentifier(e.target.value)}
                   />
-                </label>
-                <label>
-                  Password
-                  <input
+                  <AccountField
+                    caption="Password"
+                    icon="lock"
+                    action={
+                      <button
+                        className="access-text"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => switchMode('recovery')}
+                      >
+                        Forgot password?
+                      </button>
+                    }
                     required
                     type="password"
                     autoComplete="current-password"
@@ -347,45 +393,36 @@ export default function AccountPanel({
                     disabled={busy}
                     onChange={(e) => setPassword(e.target.value)}
                   />
-                </label>
-                <button className="primary" disabled={busy}>
-                  Sign in
+                  <button className="primary" disabled={busy}>
+                    Sign in
+                    <Glyph name="arrow" />
+                  </button>
+                </form>
+                <button
+                  className="access-text legacy-login"
+                  disabled={busy}
+                  onClick={() => switchMode('recovery')}
+                >
+                  Used email codes? Set your first password
                 </button>
-              </form>
-              <button
-                className="create-account-secondary"
-                disabled={busy}
-                onClick={() => switchMode('signup')}
+              </>
+            ) : mode === 'signup' ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void act(async () => {
+                    matchedPassword();
+                    const next = await registerAccount(email, loginName, password, name);
+                    setPassword('');
+                    setRepeat('');
+                    if (next) accept(next, true);
+                    else setPending({ email: email.trim(), type: 'email' });
+                  });
+                }}
               >
-                Create account
-              </button>
-              <button className="account-link" disabled={busy} onClick={() => switchMode('recovery')}>
-                Forgot password?
-              </button>
-              <button className="account-link" disabled={busy} onClick={() => switchMode('recovery')}>
-                Existing email-code account? Set your first password
-              </button>
-              <p className="muted">
-                Save your champion pools and manage your player library. You can also play as a guest.
-              </p>
-            </>
-          ) : mode === 'signup' ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void act(async () => {
-                  matchedPassword();
-                  const next = await registerAccount(email, loginName, password, name);
-                  setPassword('');
-                  setRepeat('');
-                  if (next) accept(next, true);
-                  else setPending({ email: email.trim(), type: 'email' });
-                });
-              }}
-            >
-              <label>
-                Email address
-                <input
+                <AccountField
+                  caption="Email address"
+                  icon="mail"
                   required
                   type="email"
                   autoComplete="email"
@@ -393,11 +430,10 @@ export default function AccountPanel({
                   disabled={busy}
                   onChange={(e) => setEmail(e.target.value)}
                 />
-              </label>
-              {credentials}
-              <label>
-                Room display name
-                <input
+                {credentials}
+                <AccountField
+                  caption="Room display name"
+                  icon="person"
                   required
                   maxLength={32}
                   autoComplete="nickname"
@@ -405,29 +441,25 @@ export default function AccountPanel({
                   disabled={busy}
                   onChange={(e) => setName(e.target.value)}
                 />
-              </label>
-              <button className="primary" disabled={busy || !ready}>
-                Create account
-              </button>
-            </form>
-          ) : (
-            <>
-              <p className="muted">
-                Use the email linked to your account to reset your password or set your first one. Your
-                profile and champion lists stay.
-              </p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void act(async () => {
-                    await sendRecoveryCode(email);
-                    setPending({ email: email.trim(), type: 'recovery' });
-                  });
-                }}
-              >
-                <label>
-                  Email address
-                  <input
+                <button className="primary" disabled={busy || !ready}>
+                  Create account
+                  <Glyph name="arrow" />
+                </button>
+              </form>
+            ) : (
+              <>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void act(async () => {
+                      await sendRecoveryCode(email);
+                      setPending({ email: email.trim(), type: 'recovery' });
+                    });
+                  }}
+                >
+                  <AccountField
+                    caption="Email address"
+                    icon="mail"
                     required
                     type="email"
                     autoComplete="email"
@@ -435,21 +467,17 @@ export default function AccountPanel({
                     disabled={busy}
                     onChange={(e) => setEmail(e.target.value)}
                   />
-                </label>
-                <button className="primary" disabled={busy || !ready}>
-                  Send recovery code
+                  <button className="primary" disabled={busy || !ready}>
+                    Send recovery code
+                    <Glyph name="arrow" />
+                  </button>
+                </form>
+                <button disabled={busy} onClick={() => switchMode('signin')}>
+                  Back to sign in
                 </button>
-              </form>
-              <button disabled={busy} onClick={() => switchMode('signin')}>
-                Back to sign in
-              </button>
-            </>
-          )}
-          {mode === 'signup' && (
-            <button className="account-link" disabled={busy} onClick={() => switchMode('signin')}>
-              Back to sign in
-            </button>
-          )}
+              </>
+            )}
+          </div>
         </>
       )}
       {error && (
@@ -457,9 +485,19 @@ export default function AccountPanel({
           {error}
         </p>
       )}
-      <div className="account-guide">
-        <GuideLink />
-      </div>
+      {!account && !pending && mode === 'signin' && (
+        <div className="access-foot">
+          <button
+            disabled={busy}
+            onClick={() => {
+              if (location.pathname.startsWith('/library')) location.assign('/');
+              else onClose();
+            }}
+          >
+            Continue as a guest <Glyph name="arrow" />
+          </button>
+        </div>
+      )}
     </dialog>
   );
 }

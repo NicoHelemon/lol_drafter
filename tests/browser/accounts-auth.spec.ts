@@ -174,7 +174,7 @@ test('password sign-in closes the dialog, remembers the session and creates room
  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Save my Mid pool',exact:true}).click();await expect.poll(()=>server.saves).toBe(2);expect(server.profile).toMatchObject({display_name:'Room name',rank:'Diamond III',main_role:'Top',role_pools:{Top:['58'],Jungle:['64'],Mid:['103','84'],ADC:['202'],Support:['89']}});expect(server.recoveryRequests).toBe(0);
 });
 test('new registration separates names, rejects a taken name and confirms email only once',async({page})=>{
- const server=await mock(page);await open(page);await page.getByRole('button',{name:'Create account',exact:true}).click();await page.getByLabel('Email address',{exact:true}).fill('player@example.test');await page.getByLabel('Login name',{exact:true}).fill('taken_name');await page.getByLabel('Password',{exact:true}).fill('new-valid-password');await page.getByLabel('Confirm password',{exact:true}).fill('new-valid-password');await page.getByLabel('Room display name',{exact:true}).fill('Visible room name');await page.getByRole('button',{name:'Create account',exact:true}).click();await expect(page.getByRole('alert')).toContainText('already taken');expect(server.signups).toBe(0);
+ const server=await mock(page);await open(page);await page.getByRole('tab',{name:'Create account',exact:true}).click();await page.getByLabel('Email address',{exact:true}).fill('player@example.test');await page.getByLabel('Login name',{exact:true}).fill('taken_name');await page.getByLabel('Password',{exact:true}).fill('new-valid-password');await page.getByLabel('Confirm password',{exact:true}).fill('new-valid-password');await page.getByLabel('Room display name',{exact:true}).fill('Visible room name');await page.getByRole('button',{name:'Create account',exact:true}).click();await expect(page.getByRole('alert')).toContainText('already taken');expect(server.signups).toBe(0);
  await page.getByLabel('Login name',{exact:true}).fill('Private_New');await page.getByRole('button',{name:'Create account',exact:true}).click();await page.getByLabel('Confirmation code',{exact:true}).fill('11111111');await page.getByRole('button',{name:'Verify code',exact:true}).click();await expect(page.getByRole('alert')).toContainText('invalid or expired');await page.getByLabel('Confirmation code',{exact:true}).fill('12345678');await page.getByRole('button',{name:'Verify code',exact:true}).click();await expect(page.getByRole('dialog',{name:'My profile'})).not.toContainText('private_new');await expect(page.getByLabel('Display name',{exact:true})).toHaveValue('Visible room name');expect(server.hasPassword).toBe(true);expect(server.passwordUpdates).toBe(0);await expect(page.getByRole('heading',{name:'Set up your player profile',exact:true})).toBeVisible();await page.reload();await expect(page.getByRole('heading',{name:'Set up your player profile',exact:true})).toBeVisible();await page.getByRole('button',{name:'Edit Mid pool',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Ahri');await page.getByRole('button',{name:'Ahri',exact:true}).click();await page.getByRole('button',{name:'Save profile',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);expect(server.profile.onboarding_complete).toBe(true);expect(server.profile.role_pools.Mid).toEqual(['103']);await page.reload();await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 test('signed-in legacy account sets its first private login and password without recreating its profile',async({page})=>{
@@ -184,10 +184,10 @@ test('signed-out legacy account recovers access and adds its first password with
  const server=await mock(page,{legacy:true});const before=structuredClone(server.profile);await open(page);await recovery(page);await page.getByLabel('Login name',{exact:true}).fill('Legacy_Login');await password(page);await page.getByRole('button',{name:'Save login and password',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);expect(server.profile).toEqual(before);expect(server.loginName).toBe('legacy_login');expect(server.recoveryRequests).toBe(1);expect(server.signups).toBe(0);
 });
 test('forgotten password keeps the existing login name and profile',async({page})=>{
- const server=await mock(page);const before=structuredClone(server.profile);await open(page);await recovery(page);await expect(page.getByLabel('Login name',{exact:true})).toHaveValue('private_nico');await expect(page.getByLabel('Login name',{exact:true})).toBeDisabled();await password(page);await page.getByRole('button',{name:'Save login and password',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);expect(server.passwordUpdates).toBe(1);expect(server.profile).toEqual(before);
+ const server=await mock(page);const before=structuredClone(server.profile);await open(page);await recovery(page);await expect(page.getByLabel('Login name',{exact:true})).toHaveValue('private_nico');await expect(page.getByLabel('Login name',{exact:true})).toBeDisabled();await password(page);await page.getByRole('button',{name:'Save password',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);expect(server.passwordUpdates).toBe(1);expect(server.profile).toEqual(before);
 });
 test('email setup gate preserves guest entry and password sign-in while blocking new confirmation emails',async({page})=>{
- const server=await mock(page,{ready:false});await open(page);await expect(page.getByRole('dialog')).toContainText('Account email is being configured');await expect(page.getByRole('dialog').getByRole('button',{name:'Sign in',exact:true})).toBeEnabled();await page.getByRole('button',{name:'Create account',exact:true}).click();await expect(page.getByRole('button',{name:'Create account',exact:true})).toBeDisabled();expect(server.recoveryRequests).toBe(0);await page.getByRole('button',{name:'Close account',exact:true}).click();await page.getByLabel('Display name',{exact:true}).fill('Guest');await expect(page.getByRole('button',{name:/Create room/})).toBeEnabled();
+ const server=await mock(page,{ready:false});await open(page);await expect(page.getByRole('dialog')).toContainText('Account email is being configured');await expect(page.getByRole('dialog').getByRole('button',{name:'Sign in',exact:true})).toBeEnabled();await page.getByRole('tab',{name:'Create account',exact:true}).click();await expect(page.getByRole('button',{name:'Create account',exact:true})).toBeDisabled();expect(server.recoveryRequests).toBe(0);await page.getByRole('button',{name:'Close account',exact:true}).click();await page.getByLabel('Display name',{exact:true}).fill('Guest');await expect(page.getByRole('button',{name:/Create room/})).toBeEnabled();
 });
 
 test('role departure clears candidates and the observers area releases the role while preserving personal lists',async({page})=>{
@@ -350,7 +350,7 @@ test('settings, sign-out and reauthentication leave game fields untouched', asyn
   await expect(page.getByRole('dialog')).toContainText('private_nico');
   await button(page, 'Change password').click();
   await password(page);
-  await button(page, 'Save login and password').click();
+  await button(page, 'Save password').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(server.passwordUpdates).toBe(1);
   await button(page, 'Sign out').click();
@@ -362,4 +362,32 @@ test('settings, sign-out and reauthentication leave game fields untouched', asyn
   await expect(page.getByLabel('Rank', { exact: true })).toHaveValue('Gold I');
   expect(server.profile).toEqual(before);
   expect(server.saves).toBe(0);
+});
+
+test('access tabs support keyboard navigation and guest entry keeps the invitation', async ({page}) => {
+  const server=await mock(page,{invitation:true});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(invitedUrl);
+  await button(page,'Sign in').click();
+  const dialog=page.getByRole('dialog',{name:'Account access'});
+  const signIn=dialog.getByRole('tab',{name:'Sign in'});
+  const create=dialog.getByRole('tab',{name:'Create account'});
+  await expect(signIn).toHaveAttribute('aria-selected','true');
+  await page.getByLabel('Password',{exact:true}).fill('not-submitted');
+  await signIn.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(create).toBeFocused();
+  await expect(create).toHaveAttribute('aria-selected','true');
+  await expect(page.getByLabel('Password',{exact:true})).toHaveValue('');
+  await expect(page.getByLabel('Email address')).toHaveAttribute('autocomplete','email');
+  expect(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth)).toBe(true);
+  await page.keyboard.press('ArrowLeft');
+  await expect(signIn).toBeFocused();
+  await button(page,'Continue as a guest').click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByLabel('Display name',{exact:true}).fill('Visitor');
+  await page.getByRole('button',{name:/^Join room/}).click();
+  await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();
+  expect(server.joinedName).toBe('Visitor');
+  expect(server.passwordLogins).toEqual([]);
 });

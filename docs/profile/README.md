@@ -53,11 +53,20 @@ Captures Chromium avec comptes, champions sélectionnés et statistiques de dém
 ![Rang Master choisi dans le brouillon](rank.webp)
 ![Grand pool de 44 champions](large.webp)
 
-### Compte et première configuration
+### UX-3B bis — Compte et première configuration
+
+La connexion et l’inscription partagent un sélecteur utilisable avec les flèches du clavier. **Continue as a guest** ferme la fenêtre en conservant une invitation en cours. Depuis la page privée Library, ce choix ramène à l’accueil. Dans **Account settings**, Identity regroupe les informations privées et Security donne accès au changement de mot de passe. Les flux de vérification, de récupération et de configuration initiale conservent leurs contrats.
+
+Captures sur ordinateur et mobile, avec données fictives. Les champs de mot de passe se disposent en colonne sur téléphone. Sur un écran de 320 × 568, l’inscription défile verticalement dans la fenêtre.
+
 ![Connexion](signin1366.webp)
+![Connexion mobile](signin390.webp)
+![Inscription en hauteur réduite](signup1280.webp)
 ![Inscription mobile](signup390.webp)
 ![Récupération mobile](recovery390.webp)
+![Vérification par code](verify1366.webp)
 ![Paramètres privés](settings.webp)
+![Paramètres sur mobile](settings390.webp)
 ![Mot de passe](password.webp)
 ![Première configuration](initial.webp)
 
