@@ -1,3 +1,4 @@
+import {rosterSize,validateRoster} from '../domain/scouting';
 import {ROLES,type Role,type ScoutPlayer,type ScoutTeam} from '../domain/types';
 
 /** Identity and every secondary-role pool survive independently of the assigned seat. */
@@ -26,8 +27,8 @@ export function importAnalysisPlayer(team:AnalysisTeam,role:Role,player:ScoutPla
  return next;
 }
 export function importAnalysisTeam(source:ScoutTeam,players:ScoutPlayer[]):AnalysisTeam {
- if(new Set(Object.values(source.roster)).size!==5)throw Error('A team needs five different players');
- let team=emptyAnalysisTeam();for(const r of ROLES){const p=players.find(p=>p.id===source.roster[r]);if(!p)throw Error('A team player is unavailable. Reload the library.');team=importAnalysisPlayer(team,r,p);}
+ validateRoster(source.roster,players);if(!rosterSize(source))throw Error('No players added yet');
+ let team=emptyAnalysisTeam();for(const r of ROLES){if(source.roster[r]===null)continue;const p=players.find(p=>p.id===source.roster[r]);if(!p)throw Error('A team player is unavailable. Reload the library.');team=importAnalysisPlayer(team,r,p);}
  team.source={id:source.id,name:source.name,version:source.version};return team;
 }
 export function editAnalysisPool(team:AnalysisTeam,role:Role,pool:string[]):AnalysisTeam {

@@ -1,3 +1,4 @@
+import { rosterSize } from '../../domain/scouting';
 import { memo, useMemo, useState } from 'react';
 import { ROLES } from '../../domain/types';
 import { RANKS } from '../../domain/scouting';
@@ -152,10 +153,15 @@ export const Directory = memo(function Directory({
               title={t.name}
               onClick={() => edit(t)}
             >
-              {t.name}
+              <span>{t.name}</span>
+              <small>{rosterSize(t)}/5 players</small>
             </button>
             {ROLES.map((role) => (
-              <Slot key={role} role={role} player={index.players.get(t.roster[role])} />
+              <Slot
+                key={role}
+                role={role}
+                player={t.roster[role] === null ? null : index.players.get(t.roster[role])}
+              />
             ))}
           </div>
         ))}

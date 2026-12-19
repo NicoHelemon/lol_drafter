@@ -213,7 +213,7 @@ export function TeamEditor({
 }) {
   const { panel, jump } = useMobilePanel();
   const assigned = (r: Role) => players.find((p) => p.id === team.roster[r]);
-  function assign(r: Role, id: string) {
+  function assign(r: Role, id: string | null) {
     change({ ...team, roster: { ...team.roster, [r]: id } });
   }
   const count = ROLES.filter(assigned).length;
@@ -231,7 +231,7 @@ export function TeamEditor({
           />
         </label>
         <h3>
-          Roster <span>{count}/5</span>
+          Roster <span>{count}/5 players</span>
         </h3>
         <div role="tablist" aria-label="Team positions" aria-orientation="vertical">
           {ROLES.map((r) => {
@@ -248,7 +248,7 @@ export function TeamEditor({
                   }}
                 >
                   <Position role={r} />
-                  <span>{player?.name ?? 'Choose player'}</span>
+                  <span>{player?.name ?? (team.roster[r] === null ? 'Choose player' : 'Unavailable')}</span>
                 </button>
                 {player && (
                   <>
@@ -257,7 +257,7 @@ export function TeamEditor({
                       aria-label={'Remove ' + roleName(r) + ' player'}
                       title="Remove from team"
                       onClick={() => {
-                        assign(r, '');
+                        assign(r, null);
                         select(r);
                       }}
                     >
@@ -271,7 +271,7 @@ export function TeamEditor({
         </div>
         <p className="lib-note">
           {count < 5
-            ? 'Choose five different players to save this team.'
+            ? 'Save now or add more players later.'
             : 'Each position uses the player’s pool for that role.'}
         </p>
       </div>
@@ -283,8 +283,10 @@ export function TeamEditor({
           key={role}
           role={role}
           players={players}
-          value={team.roster[role]}
-          used={ROLES.filter((other) => other !== role).map((other) => team.roster[other])}
+          value={team.roster[role] ?? ''}
+          used={ROLES.filter((other) => other !== role)
+            .map((other) => team.roster[other])
+            .filter((id) => id !== null)}
           disabled={busy}
           onChoose={(id) => {
             assign(role, id);

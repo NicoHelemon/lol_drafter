@@ -81,10 +81,11 @@ Room, pas un droit d’édition de la bibliothèque.
   active peuvent différer. Vérifier l’accès effectif ; une ancienne erreur de jeton
   n’est pas une propriété permanente du projet. Ne pas transmettre de secret au chat.
 
-**31 migrations** sont présentes, jusqu’à
-[`202612190031_personal_profile.sql`](../supabase/migrations/202612190031_personal_profile.sql).
+**32 migrations** sont présentes, jusqu’à
+[`202612190032_partial_team_rosters.sql`](../supabase/migrations/202612190032_partial_team_rosters.sql).
 028 crée la bibliothèque ; 029 les modes de lobby ; 030 l’occupant unique d’un poste.
-031 prépare [le profil personnel, les paramètres du compte et le rang en Room](profile/README.md). Cette migration a été testée uniquement en local dans UX-3B.
+031 apporte [le profil personnel, les paramètres du compte et le rang en Room](profile/README.md). Elle a été appliquée et validée sur Supabase en production avant la fusion de la PR #14.
+032 prépare [les équipes partielles](partial-teams/README.md). Elle reste locale en attente de validation.
 Git ne certifie pas leur application distante. Lors des dernières interventions,
 le registre standard de migrations était absent : application directe par SQL après
 inspection. Sur une base existante, vérifier fonctions/permissions/déclencheurs et
@@ -297,7 +298,7 @@ et indice ne sont pas des winrates prédits.
   sortie supprimant la Room. Fermer l’onglet conserve la place jusqu’au retour/expiration.
 - [Library, galerie et notes UX-3A](library/README.md) sur `/library`. Liste des joueurs avec
   recherche, filtres, tris et aperçu du rôle principal. Cartes des équipes avec le
-  pool du **poste attribué**. Chaque équipe référence cinq joueurs distincts.
+  pool du **poste attribué**. Les cinq clés sont obligatoires et acceptent chacune une fiche de scouting distincte ou null. Une équipe vide se sauvegarde mais ne s’importe pas. La suppression confirmée d’un joueur libère ses postes et incrémente les versions concernées. Un import remplace les cinq postes, sauf les participants alliés qui conservent leur place et leur pool face à une vacance.
   Le joueur créé depuis une équipe est enregistré séparément et survit à son abandon.
   Le sélecteur commun aux Rooms et à Analysis peut ouvrir Library sur place,
   puis actualiser les choix avant l’import d’une copie indépendante.

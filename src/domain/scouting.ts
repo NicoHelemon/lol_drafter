@@ -2,8 +2,27 @@ import {ROLES,type Role,type Team,type State,type ScoutPlayer,type ScoutTeam} fr
 import {copyDraftState} from './stateCopy';
 export const RANKS=[...['Iron','Bronze','Silver','Gold','Platinum','Emerald','Diamond'].flatMap(t=>['IV','III','II','I'].map(d=>`${t} ${d}`)),'Master','Grandmaster','Challenger'];
 export const emptyRolePools=():Record<Role,string[]>=>({Top:[],Jungle:[],Mid:[],ADC:[],Support:[]});
-export function validateRoster(roster:Record<Role,string>,players:ScoutPlayer[]){
- if(ROLES.some(r=>!roster[r]||!players.some(p=>p.id===roster[r]))||new Set(Object.values(roster)).size!==5)throw Error('Choose five different players, one for each role');
+export const rosterSize=(team:ScoutTeam)=>ROLES.filter(r=>team.roster[r]!==null).length;
+export function rosterError(roster:ScoutTeam['roster'],players:ScoutPlayer[]){
+ if(!roster||Object.keys(roster).length!==5)return 'Provide all five roles';
+ const used=new Set<string>();
+ for(const role of ROLES){
+  const id=roster[role];
+  if(id===null)continue;
+  if(!id||!players.some(p=>p.id===id))return 'A team player is unavailable. Reload the library.';
+  if(used.has(id))return 'Choose different players for each position';
+  used.add(id);
+ }
+}
+export function validateRoster(roster:ScoutTeam['roster'],players:ScoutPlayer[]){
+ const error=rosterError(roster,players);
+ if(error)throw Error(error);
+}
+export function releasePlayer(team:ScoutTeam,id:string){
+ if(!Object.values(team.roster).includes(id))return team;
+ const roster={...team.roster};
+ for(const role of ROLES)if(roster[role]===id)roster[role]=null;
+ return {...team,roster,version:team.version+1};
 }
 export function importProfiles(state:State,team:Team,players:Partial<Record<Role,ScoutPlayer|null>>,source?:ScoutTeam):State{
  if(state.phase!=='setup')throw Error('Import profiles in the lobby');

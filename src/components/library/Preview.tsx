@@ -174,7 +174,7 @@ export function Memberships({ teams }: { teams: ScoutTeam[] }) {
     </div>
   );
 }
-export function Slot({ role, player }: { role: Role; player?: ScoutPlayer }) {
+export function Slot({ role, player }: { role: Role; player?: ScoutPlayer | null }) {
   return (
     <div className="lib-slot">
       <span title={roleName(role)} aria-label={roleName(role)}>
@@ -187,7 +187,7 @@ export function Slot({ role, player }: { role: Role; player?: ScoutPlayer }) {
           <PoolPreview role={role} player={player} />
         </>
       ) : (
-        <span className="lib-none">Vacant</span>
+        <span className="lib-none">{player === null ? 'Vacant' : 'Unavailable'}</span>
       )}
     </div>
   );

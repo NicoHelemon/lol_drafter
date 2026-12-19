@@ -18,7 +18,17 @@ beforeAll(async()=>{db=new PGlite();await db.exec("create role anon;create role 
   await db.exec(`update auth.users set is_anonymous=false,email_confirmed_at=now() where id in ('${ids[0]}','${ids[1]}');begin`);
   const profile=await player('Upgrade');let r=await room();r=(await as<{r:Room}>(ids[0],'select public.claim_role($1,$2,$3) r',[r.id,'Top',r.version])).r;r=await load(r,profile);r=await save(r,{...r.state,openDraft:true});r=await save(r,startDraft(r.state));r=await save(r,addRoleCandidate(r.state,'ally','Top','58',ids[0],true));upgradeBefore=r;await db.exec("commit;set request.jwt.claim.sub=''");
  }
- await db.exec(readFileSync('supabase/migrations/'+f,'utf8'));
+ if(f==='202612190032_partial_team_rosters.sql'){
+  await db.exec('begin');
+  const roster:Record<string,string>={};
+  for(const role of ROLES)roster[role]=(await player(role)).id;
+  const legacy=await saveTeam(roster);
+  await expect(saveTeam({...roster,Top:null})).rejects.toThrow('five different');
+  await db.exec("commit;set request.jwt.claim.sub=''");
+  await db.exec(readFileSync('supabase/migrations/'+f,'utf8'));
+  expect((await db.query('select to_jsonb(t) team from scout_teams t')).rows).toEqual([{team:legacy}]);
+  await db.exec('delete from scout_teams');
+ }else await db.exec(readFileSync('supabase/migrations/'+f,'utf8'));
 }
  upgradeAfter=(await db.query<Room>('select * from public.rooms where id=$1',[upgradeBefore.id])).rows[0];
  upgradeGuards=(await db.query<{name:string}>("select tgname name from pg_trigger where tgrelid='public.rooms'::regclass and tgenabled='O' and tgname in ('aab_guard_room_lineups','guard_live_roles')")).rows.map(r=>r.name);
@@ -173,4 +183,53 @@ for(const previous of ['open','tournament'] as const)it(`isolates shared Ranked 
  r=await save(r,startDraft(r.state));
  expect(rolePool(r.state,'enemy','Top')).toEqual(['58','164']);
  expect(rolePool(r.state,'enemy','Mid')).toEqual(['7']);
+});
+
+const vacant={Top:null,Jungle:null,Mid:null,ADC:null,Support:null};
+const saveTeam=async(roster:unknown,old?:ScoutTeam)=>(await as<{t:ScoutTeam}>(ids[0],
+ "select save_scout_team($1,'Squad',$2,$3) t",[old?.id??null,JSON.stringify(roster),old?.version??0])).t;
+it('032 validates five explicit keys, owners and distinct non-null references across 0–5 players',async()=>{
+ let t=await saveTeam(vacant);
+ for(const role of ROLES)t=await saveTeam({...t.roster,[role]:(await player(role)).id},t);
+ expect(t.version).toBe(6);
+ const foreign=await player('Other',ids[1]);
+ for(const invalid of [{},[],{...vacant,Other:null}, {...vacant,Top:undefined},...['',false,{},foreign.id,ids[3]].map(Top=>({...vacant,Top})),{...t.roster,Top:t.roster.Mid}]){
+  await expect(saveTeam(invalid)).rejects.toThrow();
+ }
+ await expect(saveTeam(vacant,{...t,version:4})).rejects.toThrow('Conflict');
+ expect((await saveTeam(vacant,t)).roster).toEqual(vacant);
+});
+it('032 refuses stale confirmations, releases only referenced seats once and preserves copies',async()=>{
+ const p=await player(),q=await player('Second');
+ const a=await saveTeam({...vacant,Top:p.id,Mid:q.id}),b=await saveTeam({...vacant,Mid:p.id});
+ const drop=(versions:unknown,uid=ids[0],v=1)=>as(uid,'select delete_scout_player($1,$2,$3)',[p.id,v,versions]);
+ const first={[a.id]:1,[b.id]:1};
+ await expect(drop({[a.id]:1})).rejects.toThrow('Conflict');
+ await expect(drop(first,ids[1])).rejects.toThrow('Conflict');
+ await expect(drop(first,ids[2])).rejects.toThrow('Sign in');
+ await expect(drop(first,ids[0],0)).rejects.toThrow('Conflict');
+ await saveTeam({...b.roster,Jungle:q.id},b);
+ await expect(drop(first)).rejects.toThrow('Conflict');
+ const r=await load(await room(),p);
+ await drop({...first,[b.id]:2});
+ const teams=(await db.query<ScoutTeam>('select * from scout_teams')).rows;
+ expect(teams.find(t=>t.id===a.id)).toMatchObject({version:2,roster:{...vacant,Mid:q.id}});
+ expect(teams.find(t=>t.id===b.id)).toMatchObject({version:3,roster:{...vacant,Jungle:q.id}});
+ expect((await db.query<Room>('select * from rooms where id=$1',[r.id])).rows[0].state).toEqual(r.state);
+ await expect(saveTeam(a.roster,a)).rejects.toThrow('not found');
+});
+it('032 blocks legacy partial imports, empty teams, stale versions, Ranked enemy and private helper access',async()=>{
+ const p=await player(),t=await saveTeam(vacant),r=await load(await room(),p,'Top','enemy');
+ const apply=(team:ScoutTeam,room=r,v=team.version,uid=ids[0])=>as<{r:Room}>(uid,"select import_scouting($1,'enemy',null,null,$2,$3,$4) r",[room.id,team.id,room.version,v]);
+ await expect(apply(t)).rejects.toThrow('No players');
+ const u=await saveTeam({...vacant,Mid:p.id},t);
+ await expect(apply(t)).rejects.toThrow('Conflict');
+ await expect(apply(u,r,u.version,ids[1])).rejects.toThrow('not found');
+ await expect(apply(u,await room('ranked'))).rejects.toThrow('Invalid team');
+ await expect(as(ids[0],"select import_scouting($1,'enemy',null,null,$2,$3)",[r.id,u.id,r.version])).rejects.toThrow('Reload');
+ await expect(as(ids[0],"select apply_scouting_snapshot($1,'enemy',null,null,$2,$3)",[r.id,u.id,r.version])).rejects.toThrow('permission denied');
+ const next=(await apply(u)).r;
+ expect(Object.keys(next.state.lineups!.enemy!)).toEqual(['Mid']);
+ expect(next.state.rolePools?.enemy).toEqual({...emptyRolePools(),Mid:['103']});
+ await expect(apply(u)).rejects.toThrow('Conflict');
 });

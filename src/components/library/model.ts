@@ -13,6 +13,7 @@ export function indexLibrary(library: ScoutLibrary) {
   const memberships = new Map<string, ScoutTeam[]>();
   for (const team of [...library.teams].sort(alpha)) {
     for (const id of Object.values(team.roster)) {
+      if(id===null)continue;
       const list = memberships.get(id) ?? [];
       list.push(team);
       memberships.set(id, list);
@@ -54,6 +55,7 @@ export function findTeams(library: ScoutLibrary, index: ReturnType<typeof indexL
       (t) =>
         match(t, query) ||
         Object.values(t.roster).some((id) => {
+          if(id===null)return false;
           const player = index.players.get(id);
           return player && match(player, query);
         }),

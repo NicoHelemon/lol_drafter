@@ -159,10 +159,9 @@
 .player-card {
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(120px, 1.1fr) minmax(105px, 0.68fr) minmax(135px, 0.8fr) minmax(
-      122px,
-      2.45fr
-    ) minmax(100px, 1fr) 12px;
+  grid-template-columns:
+    minmax(120px, 1.1fr) minmax(105px, 0.68fr) minmax(135px, 0.8fr) minmax(122px, 2.45fr)
+    minmax(100px, 1fr) 12px;
   gap: clamp(8px, 1.2vw, 24px);
   padding: 0 16px;
 }
@@ -975,4 +974,65 @@ body:has(.lib-dialog[open]) {
     font-size: 12px;
     margin-left: 0;
   }
+}
+.lib-card .lib-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.lib-card .lib-open span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lib-card .lib-open small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  flex: none;
+}
+.lib-confirm:not([open]) {
+  display: none;
+}
+.lib-confirm {
+  width: min(420px, 92vw);
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.lib-confirm::backdrop {
+  background: #040a13bb;
+}
+.lib-confirm h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.lib-confirm ul {
+  max-height: 25dvh;
+  overflow: auto;
+  padding-left: 20px;
+  color: var(--gold);
+}
+.lib-confirm footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.lib-confirm footer button:first-child {
+  color: inherit;
+}
+.import-roster > span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.import-roster .role-image {
+  flex: none;
 }

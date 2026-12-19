@@ -32,7 +32,7 @@ test('team autocomplete suggests dynamically and imports replace immediately wit
 });
 test('team editor has five simultaneous positions and one search with contextual creation, and protects unsaved edits on tab changes',async({page})=>{
  await seed(page);await library(page,'Teams');await page.getByRole('button',{name:'Create your first team',exact:true}).click();await page.getByLabel('Team name',{exact:true}).fill('New roster');
- await expect(page.getByRole('tablist',{name:'Team positions'}).getByRole('tab')).toHaveCount(5);await expect(page.getByRole('combobox')).toHaveCount(1);await expect(page.getByRole('button',{name:'Create player',exact:true})).toHaveCount(1);await expect(page.getByRole('button',{name:'Save team',exact:true})).toBeDisabled();
+ await expect(page.getByRole('tablist',{name:'Team positions'}).getByRole('tab')).toHaveCount(5);await expect(page.getByRole('combobox')).toHaveCount(1);await expect(page.getByRole('button',{name:'Create player',exact:true})).toHaveCount(1);await expect(page.getByRole('button',{name:'Save team',exact:true})).toBeEnabled();
  await page.getByRole('tab',{name:/^Mid /}).click();await page.getByRole('combobox',{name:'Mid team player',exact:true}).fill('Joh');await page.getByRole('option',{name:'John Mid',exact:true}).click();await expect(page.getByRole('tab',{name:/^Mid /})).toContainText('John Mid');
  const tabs=await page.getByRole('tablist',{name:'Team positions'}).getByRole('tab').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));expect(new Set(tabs).size).toBe(5);
  page.once('dialog',d=>d.dismiss());await page.getByRole('tab',{name:/^Players/}).click();await expect(page.getByLabel('Team name',{exact:true})).toHaveValue('New roster');
