@@ -36,7 +36,14 @@ export function chooseBan(s:State,team:Team,slot:number,id:string|null):State{
 }
 export function resetDraft(s:State):State{return {...copyDraftState(s),picks:{ally:[],enemy:[]},bans:{ally:Array(5).fill(null),enemy:Array(5).fill(null)},...(s.draftMode?{draftStep:0,draftHistory:[]}: {})};}
 export function backDraft(s:State){if(!s.draftMode||!s.draftStep)throw Error('No previous draft step');const next=copyDraftState(s),previous=next.draftHistory!.pop()!;next.draftStep!--;for(const team of ['ally','enemy'] as Team[])next.picks[team]=next.picks[team].filter(p=>previous.picks[team].includes(p.championId));next.bans=previous.bans;return next;}
-export function startDraft(s:State):State{return {...copyDraftState(s),phase:'live',...(s.draftMode?{draftStep:0,draftHistory:[]}: {})};}
+export function isRankedEnemy(s:State,team:Team){
+ return team==='enemy'&&s.draftMode==='ranked'&&!s.openDraft;
+}
+export function startDraft(s:State):State{
+ const next=copyDraftState(s);
+ // The lobby RPC keeps candidate lists. Expire the previous run even on a Ranked restart.
+ delete next.rankedEnemyPools;
+ return {...next,phase:'live',...(s.draftMode?{draftStep:0,draftHistory:[]}: {})};}
 const stable=(v:unknown):unknown=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b)).map(([k,x])=>[k,stable(x)])):v;
 const same=(a:unknown,b:unknown)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
 export function validateGuidedState(s:State){

@@ -1,18 +1,22 @@
 import {copyDraftState} from './stateCopy';
 import {ROLES,type Role,type State,type Team} from './types';
 import {automaticPool} from './automaticCandidates';
-import {canPick,finishChoice} from './progression';
+import {canPick,finishChoice,isRankedEnemy} from './progression';
 import {place,record} from './state';
 import {canSelectPick} from './pickPermissions';
 import {unavailable} from './scoring';
 
 export function rolePool(s:State,team:Team,role:Role):string[]{
+ if(isRankedEnemy(s,team))return s.phase==='live'?s.rankedEnemyPools?.[role]??[]:[];
  if(s.lineups?.[team]?.[role])return s.rolePools?.[team]?.[role]??[];
  return (team==='ally'?s.players.find(p=>p.role===role)?.pool:undefined)??s.rolePools?.[team]?.[role]??[];
 }
 export function setRolePool(s:State,team:Team,role:Role,pool:string[]):State{
  validatePool(pool);const next=copyDraftState(s),owner=team==='ally'&&!s.lineups?.[team]?.[role]?next.players.find(p=>p.role===role):undefined;
- if(owner)owner.pool=[...pool];
+ if(isRankedEnemy(s,team)&&s.phase==='live'){
+  next.rankedEnemyPools??={};
+  next.rankedEnemyPools[role]=[...pool];
+ }else if(owner)owner.pool=[...pool];
  else {next.rolePools??={};next.rolePools[team]??={};next.rolePools[team]![role]=[...pool];}
  return next;
 }

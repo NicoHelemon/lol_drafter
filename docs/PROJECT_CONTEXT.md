@@ -247,8 +247,10 @@ et indice ne sont pas des winrates prédits.
   barre du lobby, avec une description du mode actif. Seul l’hôte change le mode,
   uniquement au lobby. Back to lobby réinitialise la draft, avec
   confirmation si des choix, des étapes ou un historique partagé sont en jeu. En Ranked les cinq cases adverses restent visibles en attente. Le changement de mode
-  conserve les profils et pools adverses. Le moteur actuel les utilise dès la draft,
-  même en Ranked. Reset draft reste annulable et garde le mode et le côté.
+  conserve les profils et pools adverses. Ranked les ignore pendant toute la draft.
+  Les candidats adverses saisis en Ranked restent disponibles après Reset draft,
+  Undo et Redo. Back to lobby les désactive. Open et Tournament retrouvent la
+  préparation initiale. Voir [le cycle des pools Ranked](lobby/README.md#ranked).
 - [Lobby Compact (UX-2)](lobby/README.md) : la carte unique sélectionne le côté
   allié. Les deux colonnes gardent leur position. PoolStrip gère la capacité
   et l’expansion sur les deux écrans. En préparation, seules les listes explicites

@@ -7,7 +7,7 @@ import {rolePool,toggleRoleCandidate} from '../domain/rolePools';
 import {draftCandidates} from '../domain/automaticCandidates';
 import {teamAdvantage} from '../domain/teamScore';
 import TeamAdvantage from '../components/TeamAdvantage';
-import {canPick,canBan} from '../domain/progression';
+import {canPick,canBan,isRankedEnemy} from '../domain/progression';
 import {canSelectPick,canRequestPickMove} from '../domain/pickPermissions';
 import DraftProgress from '../components/DraftProgress';
 import {fitReference,exceptionalFit} from '../domain/exceptionalPicks';
@@ -134,7 +134,7 @@ export default function DraftPage({ onObserve,tools,dataPanel,version,state, uid
           </button>
         {(['ally','enemy'] as Team[]).map(team => {
           const player = team === 'ally' ? associatedPlayers.get(role) : undefined;
-          const imported=state.lineups?.[team]?.[role];
+          const imported=isRankedEnemy(state,team)?undefined:state.lineups?.[team]?.[role];
           const pick = state.picks[team].find(p => p.role === role);
           const explicit=rolePool(state,team,role),{bestFits,options,reference}=cells.get(`${team}:${role}`)!;
           const editable=!readOnly&&canSelectPick(state,uid,host,team,role)&&canPick(state,team,pick?.championId);

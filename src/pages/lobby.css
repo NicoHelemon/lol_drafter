@@ -64,6 +64,8 @@
 .lobby .pool-tile .remove-champion {opacity:0;pointer-events:none;top:-7px;right:-5px;width:20px;height:20px;font-size:12px}
 .lobby .pool-tile:is(:hover,:focus-within) .remove-champion,.lobby .draft-catalogue .remove-champion {opacity:1;pointer-events:auto}
 .lobby .pool-grid .pool-tile {margin-bottom:6px}
+.ranked-lock {color:var(--muted);cursor:help}
+.lobby .draft-cell:has(.waiting-slots) {opacity:.8}
 .waiting-slots {display:flex;width:100%;align-items:center;gap:var(--spacing)}
 .waiting-slots img {opacity:.5;margin-right:auto;width:25px}
 .waiting-slots i {width:var(--tile);aspect-ratio:1;border:1px dashed #425068;border-radius:6px;background:#0c142140}
