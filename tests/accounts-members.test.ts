@@ -197,3 +197,33 @@ it('snapshots only rank for registered observers and loads the assigned pool irr
   r = await claim(r, null);
   expect(r.state.players[0]).toMatchObject({ role: null, rank: 'Master' });
 });
+
+it('032 preserves mixed occupants, private data and rank snapshots through partial imports and Save pool', async()=>{
+ const pools={...emptyPools(),Top:['58'],Mid:['103']};
+ await personal(ids[0],0,'Mid','Master',pools);
+ await personal(ids[1],0,'ADC',null);
+ const profiles=async()=>(await db.query('select * from public.user_profiles order by user_id')).rows;
+ const before=await profiles();
+ let r=await join(await join(await room(),ids[1]),ids[2]);
+ r=await claim(await claim(await claim(r,'Top'),'Mid',ids[1]),'Jungle',ids[2]);
+ const state=structuredClone(r.state);state.players[0].pool=['86'];r=await save(r,state);
+ const humans=structuredClone(r.state.players);
+ const {id}=await as<{id:string}>(ids[0],"select save_scout_player(null,'Scout','Mid','Silver II',$1,0)->>'id' id",[pools]);
+ const apply=async(role:Role)=>{
+  const roster={Top:null,Jungle:null,Mid:null,ADC:null,Support:null,[role]:id};
+  const {tid}=await as<{tid:string}>(ids[0],"select save_scout_team(null,'Flex',$1,0)->>'id' tid",[roster]);
+  return (await as<{r:Room}>(ids[0],"select import_scouting($1,'ally',null,null,$2,$3,1) r",[r.id,tid,r.version])).r;
+ };
+ r=await apply('Support');
+ expect(r.state.players).toEqual(humans);
+ expect(await profiles()).toEqual(before);
+ const {p}=await as<{p:AccountProfile}>(ids[0],"select save_my_role_pool('Top',$1,1) p",[JSON.stringify(r.state.players[0].pool)]);
+ expect(p).toMatchObject({rank:'Master',main_role:'Mid',role_pools:{...pools,Top:['86']}});
+ const saved=await profiles();
+ r=await apply('Top');
+ expect(r.state.players).toEqual([{...humans[0],role:null,pool:[]},...humans.slice(1)]);
+ expect(r.state.players[0].rank).toBe('Master');
+ expect(r.state.lineups?.ally).toEqual({Top:{id,name:'Scout',rank:'Silver II',main_role:'Mid'}});
+ expect(r.state.rolePools?.ally?.Top).toEqual(['58']);
+ expect(await profiles()).toEqual(saved);
+});

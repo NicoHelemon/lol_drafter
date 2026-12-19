@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { rosterError, rosterSize } from '../../domain/scouting';
 import { ROLES, type Team, type Role, type State, type ScoutPlayer } from '../../domain/types';
 import { roleName } from '../../domain/roles';
 import { errorMessage } from '../../lib/errors';
@@ -35,6 +36,8 @@ export default function ImportPicker({
     [allowed, allow] = useState(!supabase || !!state),
     [retry, setRetry] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
+  const [checking, setChecking] = useState(false);
+  const pending = busy || checking;
   const analysis = !state;
   useEffect(() => {
     const el = dialog.current!;
@@ -61,6 +64,7 @@ export default function ImportPicker({
       active = false;
     };
   }, [manage, retry, analysis]);
+
   const index = library && indexLibrary(library);
   const entries =
     library && index
@@ -77,10 +81,10 @@ export default function ImportPicker({
       aria-label={manage ? 'My library' : title}
       onCancel={(e) => {
         e.preventDefault();
-        if (!manage && !busy) onClose();
+        if (!manage && !pending) onClose();
       }}
       onClick={(e) => {
-        if (e.target !== dialog.current || busy || manage) return;
+        if (e.target !== dialog.current || pending || manage) return;
         const box = dialog.current!.getBoundingClientRect();
         if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
           onClose();
@@ -95,7 +99,7 @@ export default function ImportPicker({
               Import {kind}
               {role ? ' for ' + roleName(role) : ''} <small>{team === 'ally' ? 'Ally' : 'Enemy'} team</small>
             </h2>
-            <button disabled={busy} aria-label="Close import" onClick={onClose}>
+            <button disabled={pending} aria-label="Close import" onClick={onClose}>
               ×
             </button>
           </div>
@@ -119,21 +123,37 @@ export default function ImportPicker({
               {entries.map((entry) => {
                 const used =
                   role && ROLES.some((r) => r !== role && state?.lineups?.[team]?.[r]?.id === entry.id);
+                const reason =
+                  'roster' in entry
+                    ? (rosterError(entry.roster, library!.players) ??
+                      (!rosterSize(entry) ? 'No players added yet' : undefined))
+                    : undefined;
                 return (
                   <button
                     key={entry.id}
                     className="import-result"
                     aria-label={
                       analysis
-                        ? entry.name + ' ' + ('roster' in entry ? 'Five players' : roleName(entry.main_role))
+                        ? entry.name +
+                          ' ' +
+                          ('roster' in entry ? rosterSize(entry) + '/5 players' : roleName(entry.main_role))
                         : undefined
                     }
-                    disabled={busy || !!used}
-                    onClick={() => {
+                    disabled={pending || !!used || !!reason}
+                    onClick={async () => {
                       try {
-                        onChoose(entry, library.players);
+                        if ('roster' in entry && analysis) {
+                          setChecking(true);
+                          const fresh = await readLibrary();
+                          if (!dialog.current?.open) return;
+                          if (fresh.teams.find((t) => t.id === entry.id)?.version !== entry.version)
+                            throw Error('Team changed. Reopen the selector.');
+                          onChoose(entry, fresh.players);
+                        } else onChoose(entry, library.players);
                       } catch (e) {
                         setError(errorMessage(e));
+                      } finally {
+                        setChecking(false);
                       }
                     }}
                   >
@@ -161,12 +181,17 @@ export default function ImportPicker({
                       </>
                     ) : (
                       <span>
-                        <b>{entry.name}</b>
+                        <b>
+                          {entry.name} <small>{rosterSize(entry)}/5 players</small>
+                        </b>
+                        {reason && <small>{reason}</small>}
                         <span className="import-roster">
                           {ROLES.map((r) => (
                             <span key={r}>
                               <RoleIcon role={r} />
-                              {index?.players.get(entry.roster[r])?.name ?? 'Missing player'}
+                              {entry.roster[r] === null
+                                ? '—'
+                                : (index?.players.get(entry.roster[r])?.name ?? 'Missing player')}
                             </span>
                           ))}
                         </span>
@@ -190,12 +215,16 @@ export default function ImportPicker({
             <small>
               {analysis
                 ? 'Imports replace the selected ' + (role ? 'role' : 'team') + ' in this analysis only.'
-                : (role ? 'Replaces this role and its pool.' : 'Replaces all five roles and pools.') +
-                  (team === 'ally' ? ' Replaced participants become observers.' : '')}
+                : role
+                  ? 'Replaces this role and its pool.' +
+                    (team === 'ally' ? ' Replaced participants become observers.' : '')
+                  : team === 'ally'
+                    ? 'Vacancies clear scouting but keep seated participants and their pools. Replaced participants become observers.'
+                    : 'Replaces all five roles. Vacancies clear previous profiles and pools.'}
             </small>
             {allowed && (
               <button
-                disabled={busy}
+                disabled={pending}
                 onClick={() => {
                   history.pushState({ ...history.state, libraryImport: true }, '');
                   setManage(true);

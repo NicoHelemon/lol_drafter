@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ROLES, type Role, type ScoutPlayer, type ScoutTeam } from '../domain/types';
+import { releasePlayer, rosterError } from '../domain/scouting';
+import { type Role, type ScoutPlayer, type ScoutTeam } from '../domain/types';
 import { roleName } from '../domain/roles';
 import {
   readLibrary,
@@ -51,12 +52,9 @@ export function ScoutingLibrary({
   const referenced = player?.id
     ? (library?.teams.filter((t) => Object.values(t.roster).includes(player.id)) ?? [])
     : [];
+  const confirmation = useRef<HTMLDialogElement>(null);
   const valid =
-    entry?.name.trim() &&
-    (player ||
-      (team &&
-        new Set(Object.values(team.roster)).size === 5 &&
-        ROLES.every((r) => library?.players.some((p) => p.id === team.roster[r]))));
+    entry?.name.trim() && (player || (team && library && !rosterError(team.roster, library.players)));
   useEffect(() => {
     let live = true;
     readLibrary()
@@ -140,6 +138,11 @@ export function ScoutingLibrary({
   }, [editing]);
   useEffect(() => {
     function back() {
+      if (confirmation.current?.open) {
+        confirmation.current.close();
+        history.pushState({ ...history.state, libraryEditor: true }, '');
+        return;
+      }
       if (!editing) {
         if (embedded && !history.state?.libraryImport) onClose();
         return;
@@ -162,6 +165,7 @@ export function ScoutingLibrary({
     if (!entry || !library || lock.current || (!remove && !valid)) return;
     if (
       remove &&
+      !referenced.length &&
       !confirm(
         player
           ? 'Delete ' + player.name + '?'
@@ -174,10 +178,13 @@ export function ScoutingLibrary({
     setError('');
     try {
       if (remove) {
-        await deleteScoutEntry(entry, player ? 'player' : 'team');
+        await deleteScoutEntry(entry, player ? 'player' : 'team', referenced);
         setLibrary(
           player
-            ? { ...library, players: library.players.filter((p) => p.id !== entry.id) }
+            ? {
+                teams: library.teams.map((t) => releasePlayer(t, entry.id)),
+                players: library.players.filter((p) => p.id !== entry.id),
+              }
             : { ...library, teams: library.teams.filter((t) => t.id !== entry.id) },
         );
       } else if (player) {
@@ -316,13 +323,49 @@ export function ScoutingLibrary({
               )}
               {entry.id && (
                 <div className="lib-delete">
-                  <button disabled={!!referenced.length} onClick={() => void commit(true)}>
+                  <button
+                    onClick={() =>
+                      referenced.length ? confirmation.current?.showModal() : void commit(true)
+                    }
+                  >
                     Delete {kind}
                   </button>
                   {!!referenced.length && (
-                    <span>
-                      Remove this player from {referenced.map((t) => t.name).join(', ')} before deleting.
-                    </span>
+                    <>
+                      <span>Assigned to {referenced.map((t) => t.name).join(', ')}</span>
+                      <dialog
+                        className="lib-confirm"
+                        ref={confirmation}
+                        aria-labelledby="delete-name"
+                        onKeyDown={(e) => e.stopPropagation()}
+                      >
+                        <h2 id="delete-name">Delete {original.current?.name}?</h2>
+                        <p>
+                          This player is assigned to {referenced.length}{' '}
+                          {referenced.length === 1 ? 'team' : 'teams'}. Those positions will become empty. The
+                          teams themselves will be kept.
+                        </p>
+                        <ul>
+                          {referenced.map((t) => (
+                            <li key={t.id}>{t.name}</li>
+                          ))}
+                        </ul>
+                        <footer>
+                          <button autoFocus onClick={() => confirmation.current?.close()}>
+                            Cancel
+                          </button>
+                          <button
+                            className="danger"
+                            onClick={() => {
+                              confirmation.current?.close();
+                              void commit(true);
+                            }}
+                          >
+                            Delete player
+                          </button>
+                        </footer>
+                      </dialog>
+                    </>
                   )}
                 </div>
               )}

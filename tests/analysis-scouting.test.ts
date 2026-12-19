@@ -59,3 +59,14 @@ it('imports all five profiles without flattening their secondary roles or mutati
  editAnalysisPool(imported,'Top',[]);expect(players[0].role_pools.Top).toEqual(['122']);expect(source.roster.Top).toBe('0');
  expect(()=>importAnalysisTeam(source,players.slice(1))).toThrow('unavailable');
 });
+
+it('distinguishes vacancies from identified players without candidates',()=>{
+ const p=player('s','Scout','Mid');p.role_pools.Top=[];
+ const t:ScoutTeam={id:'t',name:'Team',version:1,roster:{Top:null,Jungle:null,Mid:null,ADC:null,Support:null}};
+ expect(()=>importAnalysisTeam(t,[p])).toThrow('No players');
+ t.roster.Top=p.id;
+ const {seats}=importAnalysisTeam(t,[p]);
+ expect(seats.Top.player?.identity.id).toBe(p.id);
+ expect(seats.Top.poolEnabled).toBe(true);
+ expect(seats.Mid).toEqual(emptyAnalysisTeam().seats.Mid);
+});

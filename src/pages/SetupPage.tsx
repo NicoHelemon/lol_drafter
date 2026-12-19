@@ -67,7 +67,7 @@ function TeamHeading({ team, props, waiting }: { team: Team; props: Props; waiti
     ? 'Only the host can import profiles'
     : !canImport
       ? 'Sign in before creating a room to import your library'
-      : 'Load five players and their pools';
+      : 'Load a team and its pools';
   return (
     <div className={'lobby-team ' + team} data-side={blue ? 'blue' : 'red'}>
       <div className="team-caption">
@@ -84,7 +84,7 @@ function TeamHeading({ team, props, waiting }: { team: Team; props: Props; waiti
       </div>
       {name && (
         <b className="imported-team-name" title={name}>
-          {name}
+          {Object.keys(state.lineups?.[team] ?? {}).length < 5 ? "From " + name : name}
         </b>
       )}
       {waiting ? (

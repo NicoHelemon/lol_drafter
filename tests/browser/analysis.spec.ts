@@ -124,7 +124,7 @@ test('imports complete teams locally, edits uniform enemy pools and reports exac
  await expect(page.getByRole('button',{name:'Edit team Scouted team'})).toBeVisible();
  await page.goBack();
  await expect(page.getByLabel('Search scouting library')).toHaveValue('Scouted');
- await page.getByRole('button',{name:'Scouted team Five players'}).click();
+ await page.getByRole('button',{name:'Scouted team 5/5 players'}).click();
  await expect(page.getByRole('combobox',{name:/enemy population/})).toHaveCount(0);await analyze(page);await expect(page.getByRole('region',{name:'Composition analysis results'})).toContainText('Exact distribution over 3 legal enemy compositions');await expect(page.locator('.analysis-metrics>div').first().locator('b')).toHaveText('+0.333');await expect(page.locator('.analysis-metrics>div').filter({hasText:'Worst 10% average'})).toBeVisible();
  await expect(page.locator('.enemy-threats tbody tr')).toHaveCount(4);
  await expect(page.locator('.enemy-threats')).toContainText('33.3%');
@@ -159,7 +159,7 @@ async function searchTeam(page:Page){
  const server=await backend(page);server.compact='good';const pools=[['58','43'],['64','13'],['103','7'],['202','22'],['89','40']];
  server.players=ROLES.map((r,i)=>({id:'ally-'+i,name:'Ally '+r,main_role:r,rank:null,version:1,role_pools:{Top:[],Jungle:[],Mid:[],ADC:[],Support:[],[r]:pools[i]}}));
  server.players[0].role_pools.Mid=['13'];server.teams=[{id:'allies',name:'Search team',version:1,roster:Object.fromEntries(ROLES.map((r,i)=>[r,'ally-'+i])) as ScoutTeam['roster']}];
- await page.goto('/analysis');await page.getByRole('button',{name:'Import ally team',exact:true}).click();await page.getByRole('button',{name:'Search team Five players'}).click();return server;
+ await page.goto('/analysis');await page.getByRole('button',{name:'Import ally team',exact:true}).click();await page.getByRole('button',{name:'Search team 5/5 players'}).click();return server;
 }
 test('keeps details independent, sorts headers, and explicitly selects a recommendation for analysis and variants',async({page})=>{
  const server=await searchTeam(page),errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
@@ -554,7 +554,7 @@ test('reset controls detach local imports, preserve the other side and retain th
  await expect(page.locator('.setup-team.ally .imported-player')).toHaveCount(0);
  await expect(page.locator('.setup-team.enemy .tile-selected')).toHaveCount(1);
  await expect(btn('Unban Garen')).toBeVisible();
- await btn('Import ally team').click();await btn('Search team Five players').click();
+ await btn('Import ally team').click();await btn('Search team 5/5 players').click();
  await expect(page.locator('.setup-team.ally [data-champion]')).toHaveCount(10);
  await btn('Reset all').click();
  await expect(page.getByText('Solo Queue pick rates',{exact:true})).toHaveCount(10);
@@ -603,4 +603,23 @@ test.describe('mobile insights',()=>{
   await expect(insights.locator('th').nth(3)).toHaveAttribute('aria-sort','descending');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  });
+});
+
+test('partial scouting replaces the selected side and distinguishes vacancies from an empty pool',async({page})=>{
+ const server=await backend(page,true);
+ server.players=[{id:'p',name:'Scout',rank:null,main_role:'Jungle',role_pools:{Top:[],Jungle:['56'],Mid:[],ADC:[],Support:[]},version:1}];
+ server.teams=[{id:'t',name:'Partial',version:1,roster:{Top:'p',Jungle:null,Mid:null,ADC:null,Support:null}}];
+ await page.goto('/analysis');await example(page);
+ const btn=(name:string)=>page.getByRole('button',{name,exact:true});
+ const ally=page.locator('.analysis-role[aria-label*="ally"]');
+ const before=await ally.allTextContents();
+ await btn('Import enemy team').click();
+ server.teams[0].version++;
+ await btn('Partial 1/5 players').click();
+ await expect(page.getByText(/Team changed/)).toBeVisible();
+ await btn('Retry').click();
+ await btn('Partial 1/5 players').click();
+ await expect(page.getByLabel('Top enemy configuration')).toContainText('No candidates for this role');
+ await expect(page.getByLabel('Jungle enemy configuration')).toContainText('Solo Queue pick rates');
+ expect(await ally.allTextContents()).toEqual(before);
 });
