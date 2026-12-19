@@ -7,7 +7,7 @@ Depuis l'accueil, **Library** ouvre `/library` avec la session existante. L'acc�
 - **Players** permet de comparer le rôle principal, le rang et le pool principal. La recherche porte aussi sur les équipes. Les filtres se combinent. Les compteurs de débordement donnent accès aux autres portraits ou appartenances. Les filtres et la position dans la liste sont locaux à la visite.
 - **Teams** montre le pool du poste attribué, y compris quand le joueur a un autre rôle principal. Modifier un joueur actualise toutes les équipes qui le référencent. Un import déjà réalisé reste une copie indépendante.
 - **Édition**. Les cinq postes restent visibles ensemble. Le catalogue de Compact démarre sur le rôle choisi. Un second clic sur ce filtre donne accès aux champions atypiques. La sauvegarde est explicite. Sur une fenêtre étroite, la sélection du poste amène au catalogue ou au sélecteur sous les cinq lignes.
-- **Création depuis une équipe**. Rechercher un joueur, puis choisir une suggestion ou créer une fiche préremplie. L’enregistrement du joueur l’affecte au poste courant. Il reste dans la bibliothèque même en cas d’abandon de l’équipe. Il faut toujours cinq joueurs distincts pour enregistrer une équipe. Supprimer l’équipe conserve ses joueurs.
+- **Création depuis une équipe**. Rechercher un joueur, puis choisir une suggestion ou créer une fiche préremplie. L’enregistrement du joueur l’affecte au poste courant. Il reste dans la bibliothèque même en cas d’abandon de l’équipe. Avec [UX-3C](../partial-teams/README.md), un nom suffit et les postes peuvent rester vacants. Supprimer l’équipe conserve ses joueurs.
 - **Sécurité des modifications**. Annulation, sortie et retour navigateur protègent les modifications locales. Une erreur de version conserve le formulaire. Relever les changements à reporter avant de recharger la version du serveur. Aucun brouillon durable après rechargement.
 
 ### Architecture
@@ -50,7 +50,7 @@ Captures Chromium locales sur données fictives, y compris les statistiques du c
 - Le parcours Tournament crée les cinq joueurs depuis l’équipe, modifie le Top, retrouve l’équipe dans le sélecteur, puis retire un champion de la copie en Room. [Analysis](../../tests/browser/analysis.spec.ts) vérifie séparément le retour au sélecteur, l’import d’une équipe fictive et les modifications locales. Les deux tests utilisent des jeux de données distincts.
 - Tests locaux en mode démo ou avec réponses Supabase simulées. À vérifier avec un compte de test dédié sur la preview, le cycle connecté complet avec le même effectif en Room et Analysis, la concurrence entre deux sessions réelles et le confort tactile sur appareil physique. Ne pas utiliser les données personnelles de joueurs pour ces essais.
 
-## Dépendances des prochaines phases
+## Dépendances identifiées lors de UX-3A (historique)
 
 | Sujet | Évolution à prévoir |
 | --- | --- |

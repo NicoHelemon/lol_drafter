@@ -14,7 +14,7 @@ Sur l’accueil connecté, **My profile** ouvre un éditeur plein écran. Il con
 
 ## Migration 031
 
-[202612190031_personal_profile.sql](../../supabase/migrations/202612190031_personal_profile.sql) est préparée dans Git et exécutée uniquement sur PostgreSQL local éphémère via PGlite. Aucune migration hébergée, modification de compte réel ou publication de production pendant UX-3B. La preview utilise la configuration Supabase du site. Elle ne constitue pas une base isolée.
+[202612190031_personal_profile.sql](../../supabase/migrations/202612190031_personal_profile.sql) a été appliquée et validée en production avant la fusion de la PR #14. La preview utilise la configuration Supabase du site et ne constitue pas une base isolée.
 
 ### Contrats
 
@@ -29,7 +29,7 @@ Sur l’accueil connecté, **My profile** ouvre un éditeur plein écran. Il con
 
 Les fonctions d’écriture sont réservées à authenticated et contrôlent le compte vérifié. La fonction de déclencheur n’est pas appelable par les clients. La RLS de 018 et les contrats de connexion, de consentement et de chargement des pools restent en place. Le champ optionnel de Room ne transporte ni rôle principal, ni identifiants de connexion, ni pools secondaires. Aucun changement de l’Edge Function de connexion.
 
-### Avant et après activation
+### Procédure historique d’activation (terminée)
 
 1. Avant migration, ouvrir la preview avec un compte de test dédié. Une réponse sans les deux colonnes déclenche une indication de compatibilité. Le pseudonyme et les pools restent enregistrables avec les préférences non renseignées. Si une préférence est demandée et la nouvelle RPC manque, la sauvegarde échoue explicitement, sans écriture partielle ni perte du brouillon. Les badges humains nécessitent le déclencheur. Les imports de scouting restent fonctionnels. Les écritures historiques peuvent atteindre la base partagée.
 2. Après accord explicite, vérifier sur une base isolée puis sur la cible les définitions de 018, 020, 028 et 030, les privilèges, les déclencheurs de Room et l’absence de 031. Préparer une sauvegarde selon la procédure du projet. Appliquer uniquement 031 dans sa transaction, idéalement avant le nouveau frontend. Prévoir un bref verrou DDL sur les tables concernées. Aucun remplissage des lignes existantes. Attendre la visibilité des RPC dans le cache PostgREST et recharger la page.
