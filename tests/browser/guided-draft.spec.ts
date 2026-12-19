@@ -144,10 +144,16 @@ test('host can observe, transfer hosting with confirmation, and header actions e
 test('dropping your role into the observers area clears its candidates while keeping the selected champion',async({page})=>{
  await page.setViewportSize({width:1440,height:1600});
  await create(page,'tournament');await page.getByRole('group',{name:'Top role',exact:true}).getByRole('button',{name:'Join',exact:true}).click();await page.getByRole('button',{name:'Add champion to Top pool',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Renekton');await page.getByRole('button',{name:'Renekton',exact:true}).click();await page.getByRole('button',{name:'Close',exact:true}).click();await selectMode(page,'open');await page.getByRole('button',{name:'Start draft'}).click();await page.getByRole('region',{name:'Top ally picks',exact:true}).getByRole('button',{name:'Pick Renekton Top ally',exact:true}).click();await expect(page.getByRole('button',{name:'Move your Top role',exact:true})).toHaveAttribute('draggable','true');const handle=page.getByRole('button',{name:'Move your Top role',exact:true}),target=page.locator('.observe-drop');
+ await expect(target).toHaveCount(0);
  await handle.hover();await page.mouse.down();
  const box=(await handle.boundingBox())!;
  await page.mouse.move(box.x+6,box.y+8,{steps:6});
+ await expect(target).toBeVisible();
+ const drop=(await target.boundingBox())!;
+ expect(drop.y+drop.height).toBeCloseTo(page.viewportSize()!.height,0);
+ expect(drop.y).toBeGreaterThan(box.y+box.height);
  await target.hover();await page.mouse.up();
+ await expect(target).toHaveCount(0);
  await page.getByRole('button',{name:'1 participant'}).click();
  await expect(page.getByRole('button',{name:'Join observers',exact:true})).toBeDisabled();await expect(page.locator('.tile-selected')).toHaveCount(1);const result=await state(page);expect(result.players[0].role).toBeNull();expect(result.rolePools?.ally?.Top).toEqual([]);expect(result.picks.ally).toContainEqual({role:'Top',championId:'58'});
 });
