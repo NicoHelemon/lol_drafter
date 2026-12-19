@@ -16,7 +16,18 @@ async function room(){const s=initialState(ids[0],'Host','tournament');s.dataset
 const profile=async(uid:string,pools=emptyPools(),version=0)=>(await as<{p:AccountProfile}>(uid,'select public.save_my_profile($1,$2::jsonb,$3) p',['Nico',JSON.stringify(pools),version])).p;
 
 async function startOpen(r:Room){r=(await as<{r:Room}>(ids[0],'select public.set_lobby_mode($1,$2,$3) r',[r.id,r.version,'open'])).r;return save(r,startDraft(r.state));}
-beforeAll(async()=>{db=new PGlite();await db.exec("create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,is_anonymous boolean default true,email_confirmed_at timestamptz,email text,encrypted_password text,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;");for(let i=0;i<ids.length;i++)await db.query('insert into auth.users(id,is_anonymous,email_confirmed_at) values($1,$2,$3)',[ids[i],i>1,i<2?'2026-11-16T00:00:00Z':null]);for(const f of readdirSync('supabase/migrations').sort())await db.exec(readFileSync('supabase/migrations/'+f,'utf8'));},30000);
+beforeAll(async()=>{db=new PGlite();await db.exec("create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key,is_anonymous boolean default true,email_confirmed_at timestamptz,email text,encrypted_password text,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;");for(let i=0;i<ids.length;i++)await db.query('insert into auth.users(id,is_anonymous,email_confirmed_at) values($1,$2,$3)',[ids[i],i>1,i<2?'2026-11-16T00:00:00Z':null]);
+ const migrations=readdirSync('supabase/migrations').sort();
+ const upgrade='202612190031_personal_profile.sql';
+ for(const f of migrations.filter(f=>f<upgrade))await db.exec(readFileSync('supabase/migrations/'+f,'utf8'));
+ // Exercise an actual upgrade from 030 with populated, incomplete and empty pools.
+ const legacy=(await db.query<AccountProfile>('insert into public.user_profiles(user_id,display_name,role_pools,version,onboarding_complete) values($1,$2,$3,7,false) returning *',
+  [ids[0],'Legacy',{...emptyPools(),Top:['58'],ADC:['202']}])).rows[0];
+ await db.exec(readFileSync('supabase/migrations/'+upgrade,'utf8'));
+ expect((await db.query('select * from public.user_profiles')).rows).toEqual([{...legacy,main_role:null,rank:null}]);
+ await db.query('delete from public.user_profiles where user_id=$1',[ids[0]]);
+ for(const f of migrations.filter(f=>f>upgrade))await db.exec(readFileSync('supabase/migrations/'+f,'utf8'));
+},30000);
 afterAll(()=>db.close());beforeEach(()=>db.exec('begin'));afterEach(()=>db.exec('rollback'));
 it('recovers invitations for existing members without changing the room or invalidating older links',async()=>{
  const r=await room(),before=structuredClone(r);
@@ -114,4 +125,75 @@ it('returns compact public reference pairs for the published role catalogue and 
  for(const bad of [null,{},Array(11).fill(picks[0]),[{championId:'122',role:'Unknown'}],[{championId:122,role:'Top'}]])await fails(()=>as(ids[3],'select public.draft_reference_pairs($1,$2::jsonb)',[sid,JSON.stringify(bad)]),'Invalid reference context');
  await db.exec('savepoint anon_read;set role anon');await expect(db.query('select public.draft_reference_pairs($1,$2::jsonb)',[sid,'[]'])).rejects.toThrow('permission denied');await db.exec('rollback to anon_read;release anon_read');
  expect((await db.query<{n:number}>('select count(*)::int n from public.rooms')).rows[0].n).toBe(0);
+});
+
+const personal = async (
+  uid: string,
+  version: number,
+  role: string | null,
+  rank: string | null,
+  pools = emptyPools(),
+) =>
+  (
+    await as<{ p: AccountProfile }>(uid, 'select public.save_my_player_profile($1,$2::jsonb,$3,$4,$5) p', [
+      'Player',
+      JSON.stringify(pools),
+      version,
+      role,
+      rank,
+    ])
+  ).p;
+it('keeps private preferences across legacy writes and single-role saves, including version conflicts', async () => {
+  const all = { Top: ['58'], Jungle: ['64'], Mid: ['103'], ADC: ['202'], Support: ['89'] };
+  const p = await personal(ids[0], 0, 'ADC', 'Diamond III', all);
+  expect(p).toMatchObject({ main_role: 'ADC', rank: 'Diamond III', role_pools: all, version: 1 });
+  await fails(() => personal(ids[2], 0, 'Mid', null), 'verified');
+  await fails(() => personal(ids[0], 1, 'Bottom', null), 'Invalid main role');
+  await fails(() => personal(ids[0], 1, null, 'Gold V'), 'Invalid rank');
+  await fails(() => personal(ids[0], 0, null, null), 'Conflict');
+  expect(await as(ids[1], 'select * from public.user_profiles')).toBeUndefined();
+  const legacy = await profile(ids[0], all, 1);
+  expect(legacy).toMatchObject({ main_role: 'ADC', rank: 'Diamond III', version: 2 });
+  await db.query('update user_profiles set onboarding_complete=false where user_id=$1', [ids[0]]);
+  const pool = (version: number, role = 'Top', uid = ids[0]) =>
+    as<{ p: AccountProfile }>(uid, 'select public.save_my_role_pool($1,$2::jsonb,$3) p', [
+      role,
+      '["122"]',
+      version,
+    ]);
+  await fails(() => pool(2, 'adc'), 'Invalid');
+  await fails(() => pool(2, 'Mid', ids[2]), 'verified');
+  await fails(() => pool(2, 'Mid', ids[1]), 'Conflict');
+  expect((await pool(2)).p).toMatchObject({
+    display_name: 'Nico',
+    onboarding_complete: false,
+    role_pools: { ...all, Top: ['122'] },
+    rank: 'Diamond III',
+    main_role: 'ADC',
+    version: 3,
+  });
+  await fails(() => pool(2), 'Conflict');
+  expect(await personal(ids[0], 3, null, null)).toMatchObject({
+    main_role: null,
+    rank: null,
+    onboarding_complete: true,
+  });
+});
+it('snapshots only rank for registered observers and loads the assigned pool irrespective of preference', async () => {
+  await personal(ids[0], 0, 'Top', 'Master', { ...emptyPools(), Top: ['58'], Mid: ['103'] });
+  await personal(ids[1], 0, 'Mid', 'Gold IV');
+  let r = await room();
+  expect(r.state.players[0]).toEqual({ id: ids[0], name: 'Host', role: null, pool: [], rank: 'Master' });
+  r = await join(r, ids[1]);
+  r = await join(r, ids[2]);
+  expect(r.state.players[1]).toEqual({ id: ids[1], name: 'Guest', role: null, pool: [], rank: 'Gold IV' });
+  expect(r.state.players[2]).not.toHaveProperty('rank');
+  await personal(ids[1], 1, null, null);
+  r = await claim(r, 'Top');
+  expect(r.state.players[0].pool).toEqual(['58']);
+  r = await claim(r, 'Mid');
+  expect(r.state.players[0]).toMatchObject({ rank: 'Master', pool: ['103'] });
+  expect(r.state.players[1].rank).toBe('Gold IV');
+  r = await claim(r, null);
+  expect(r.state.players[0]).toMatchObject({ role: null, rank: 'Master' });
 });

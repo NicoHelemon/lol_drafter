@@ -42,11 +42,50 @@ export async function setAccountPassword(loginName:string,password:string){
  return readAccount();
 }
 export async function signOutAccount(){if(!supabase)throw Error('Email accounts require the hosted site');const {error}=await supabase.auth.signOut({scope:'local'});if(error)throw error;}
-export async function saveProfile(name:string,pools:Record<Role,string[]>,version:number){
- if(!supabase)throw Error('Profiles require an email account on the hosted site');for(const role of ROLES)validatePool(pools[role]);
- const {data,error}=await supabase.rpc('save_my_profile',{new_name:name.trim(),new_pools:pools,expected_version:version});if(error)throw error;return data as AccountProfile;
+export function supportsPreferences(profile: AccountProfile | null) {
+  return !!profile && 'main_role' in profile && 'rank' in profile;
 }
-export async function saveRoomPool(role:Role,pool:string[],fallbackName:string){const current=await readProfile();const pools={...emptyPools(),...current?.role_pools,[role]:[...pool]};return saveProfile(current?.display_name??fallbackName,pools,current?.version??0);}
+export async function saveProfile(
+  name: string,
+  pools: Record<Role, string[]>,
+  version: number,
+  preferences?: { main_role: Role | null; rank: string | null },
+) {
+  if (!supabase) throw Error('Profiles require an email account on the hosted site');
+  for (const role of ROLES) validatePool(pools[role]);
+  const args = { new_name: name.trim(), new_pools: pools, expected_version: version };
+  const { data, error } = preferences
+    ? await supabase.rpc('save_my_player_profile', {
+        ...args,
+        new_main_role: preferences.main_role,
+        new_rank: preferences.rank,
+      })
+    : await supabase.rpc('save_my_profile', args);
+  if (error) {
+    if (preferences && error.code === 'PGRST202')
+      throw Error(
+        'Main role and rank cannot be saved until the profile update is available. Your changes are still here.',
+      );
+    throw error;
+  }
+  return data as AccountProfile;
+}
+export async function saveRoomPool(role: Role, pool: string[], fallbackName: string) {
+  const current = await readProfile();
+  validatePool(pool);
+  if (supabase && current && supportsPreferences(current)) {
+    const { data, error } = await supabase.rpc('save_my_role_pool', {
+      target_role: role,
+      new_pool: pool,
+      expected_version: current.version,
+    });
+    if (error) throw error;
+    return data as AccountProfile;
+  }
+  // Pre-031 servers and legacy accounts without a profile row.
+  const pools = { ...emptyPools(), ...current?.role_pools, [role]: [...pool] };
+  return saveProfile(current?.display_name ?? fallbackName, pools, current?.version ?? 0);
+}
 export async function accountRoleCatalogue():Promise<RoleCatalogue|undefined>{
  if(!supabase)return;const current=await supabase.from('statistics_current').select('snapshot_id').maybeSingle();if(current.error)throw current.error;if(!current.data)return;
  const {data,error}=await supabase.from('statistics_role_catalogues').select('catalogue').eq('snapshot_id',current.data.snapshot_id).maybeSingle();if(error)throw error;return data?.catalogue;
