@@ -166,7 +166,7 @@ export default function DraftPage({ onObserve,tools,dataPanel,version,state, uid
             </div>
             <div className="board-seat">
               <div className="seat-player">
-                <span className="identity-name" title={[name,imported?.rank,player?.id===hostId?'Host':''].filter(Boolean).join(' / ')}>{name}</span>
+                <span className="identity-name" title={[name,imported?.rank ?? player?.rank,player?.id===hostId?'Host':''].filter(Boolean).join(' / ')}>{name}</span>
                 {player?.id===uid&&<b>You</b>}
                 {player?.id===uid&&onSavePool&&<button className="save-personal" disabled={busy} title={`Save these candidates to your personal ${roleName(role)} pool`} onClick={()=>onSavePool(role)} aria-label="Save pool">⇧</button>}
 
