@@ -1,0 +1,194 @@
+body:has(dialog.account-panel[open]) {
+  overflow: hidden;
+}
+dialog.account-panel {
+  --gold: #f2ce87;
+  --muted: #a8bad0;
+  color: #edf2f9;
+  background: #101c2c;
+  border: 1px solid #3a4f69;
+  border-radius: 12px;
+  width: min(440px, calc(100vw - 24px));
+  max-width: none;
+  max-height: 94dvh;
+  margin: auto;
+  padding: clamp(16px, 3vw, 26px);
+  font:
+    14px/1.4 'Segoe UI',
+    Arial,
+    sans-serif;
+  text-align: left;
+  box-shadow: 0 22px 70px #020812aa;
+  overflow-wrap: anywhere;
+}
+dialog.account-panel[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+dialog.account-panel::backdrop {
+  background: #020812bc;
+  backdrop-filter: blur(4px);
+}
+dialog.account-panel .section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #30425a;
+  padding-bottom: 12px;
+  margin: 0;
+}
+dialog.account-panel h2 {
+  font-size: 20px;
+  letter-spacing: 0;
+  margin: 0;
+}
+dialog.account-panel .section-heading button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+dialog.account-panel form {
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+dialog.account-panel p {
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.4;
+}
+dialog.account-panel label {
+  align-items: stretch;
+  text-align: left;
+  font-size: 13px;
+  color: #d4e0ef;
+  gap: 4px;
+}
+dialog.account-panel input {
+  min-width: 0;
+  height: 40px;
+  background: #0a1321;
+  border: 1px solid #364b65;
+  text-align: left;
+  padding: 8px 12px;
+  font-size: 15px;
+}
+dialog.account-panel input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+dialog.account-panel button.primary {
+  margin-top: 4px;
+  background: var(--gold);
+  color: #111a25;
+  font-size: 14px;
+  min-height: 40px;
+}
+dialog.account-panel .create-account-secondary {
+  align-self: stretch;
+  font-size: 14px;
+  padding: 9px;
+}
+dialog.account-panel .account-link {
+  color: #b7d9ff;
+  font-size: 13px;
+}
+dialog.account-panel .account-guide {
+  align-self: stretch;
+  display: flex;
+  border-top: 1px solid #30425a;
+  padding-top: 10px;
+  justify-content: flex-end;
+}
+dialog.account-panel .account-details {
+  display: grid;
+  gap: 12px;
+}
+dialog.account-panel .account-details p {
+  flex-wrap: wrap;
+}
+dialog.account-panel .account-error {
+  border-left: 3px solid #fa9292;
+  background: #44232e;
+  color: #ffced0;
+  padding: 10px;
+}
+.account-home .account-exit {
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+}
+.account-home b {
+  overflow-wrap: anywhere;
+}
+.personal .profile-summary,
+.personal .profile-help,
+.personal .profile-compat {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  margin: 0;
+}
+.personal .profile-compat {
+  color: #f2ce87;
+  margin-bottom: 10px;
+}
+.personal .profile-help {
+  margin-top: 10px;
+}
+.personal .lib-actions {
+  flex-shrink: 0;
+}
+.personal .lib-head button {
+  padding: 6px 10px;
+}
+.personal .lib-head h1 {
+  margin-block: 0;
+  text-align: left;
+}
+.personal .lib-nav {
+  gap: 12px;
+}
+.personal .lib-nav button {
+  white-space: nowrap;
+}
+.personal .lib-alert {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+@media (max-width: 759px) {
+  .personal .lib-actions {
+    justify-content: flex-end;
+  }
+  .personal .lib-head .brand {
+    display: none;
+  }
+  .personal .lib-head h1 {
+    border: none;
+    padding: 0;
+  }
+  .personal .profile-summary {
+    font-size: 12px;
+  }
+  .personal .lib-nav {
+    gap: 6px;
+  }
+  dialog.account-panel input {
+    font-size: 16px;
+  }
+}
+@media (min-width: 1024px) and (max-height: 700px) {
+  .personal .lib-role {
+    min-height: 62px;
+    padding-block: 8px;
+    margin-bottom: 6px;
+  }
+  .personal .lib-profile h3 {
+    margin: 14px 0 8px;
+  }
+  .personal .library-editor {
+    padding-top: 14px;
+  }
+}
