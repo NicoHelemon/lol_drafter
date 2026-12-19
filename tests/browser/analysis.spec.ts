@@ -4,12 +4,12 @@ import {ROLES,type ScoutPlayer,type ScoutTeam} from '../../src/domain/types';
 import {AnalysisCorpus} from '../../src/analysis/model';
 import {champions} from '../../src/data/provider';
 import {analysisFixture,analysisSnapshot} from '../fixtures/analysis-state';
-async function backend(page:Page){
+async function backend(page:Page,registered=false){
  // Trigger the UI change on the actual first sampling message, avoiding a race
  // against a transient progress label on fast machines.
  await page.addInitScript(()=>{const Base=Worker;window.Worker=class extends Base{constructor(...args:ConstructorParameters<typeof Base>){super(...args);this.addEventListener('message',event=>{const w=window as unknown as {samplingInterrupt?:string;interruptedAt?:number};if(w.samplingInterrupt&&event.data.type==='progress'&&event.data.phase==='simulating'){const label=w.samplingInterrupt;w.samplingInterrupt=undefined;w.interruptedAt=event.data.done;document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();}});}};});
- const server={large:false,sid:analysisSnapshot,shards:0,pointerReads:0,delay:0,fail:false,drop:false,gone:false,compact:'none',artifactRequests:0,compactDelay:0,players:[] as ScoutPlayer[],teams:[] as ScoutTeam[]};const now=Math.floor(Date.now()/1000),user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',is_anonymous:true,app_metadata:{provider:'anonymous',providers:['anonymous']},user_metadata:{},created_at:new Date().toISOString()};const b=(x:unknown)=>Buffer.from(JSON.stringify(x)).toString('base64url');
- const session={access_token:`${b({alg:'HS256',typ:'JWT'})}.${b({sub:user.id,role:'authenticated',is_anonymous:true,exp:now+3600,iat:now})}.dGVzdA`,refresh_token:'test-refresh',expires_in:3600,expires_at:now+3600,token_type:'bearer',user};
+ const server={large:false,sid:analysisSnapshot,shards:0,pointerReads:0,delay:0,fail:false,drop:false,gone:false,compact:'none',artifactRequests:0,compactDelay:0,players:[] as ScoutPlayer[],teams:[] as ScoutTeam[]};const now=Math.floor(Date.now()/1000),user={id:'11111111-1111-4111-8111-111111111111',aud:'authenticated',role:'authenticated',is_anonymous:!registered,app_metadata:{provider:'anonymous',providers:['anonymous']},user_metadata:{},created_at:new Date().toISOString()};const b=(x:unknown)=>Buffer.from(JSON.stringify(x)).toString('base64url');
+ const session={access_token:`${b({alg:'HS256',typ:'JWT'})}.${b({sub:user.id,role:'authenticated',is_anonymous:!registered,exp:now+3600,iat:now})}.dGVzdA`,refresh_token:'test-refresh',expires_in:3600,expires_at:now+3600,token_type:'bearer',user};
  await page.context().route('http://127.0.0.1:54321/**',async route=>{
   const req=route.request(),url=new URL(req.url());if(req.method()==='OPTIONS')return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});
   const path=url.pathname;let value:unknown;
@@ -115,12 +115,16 @@ test('existing v1 row caches are preserved and used without an unnecessary compa
 });
 
 test('imports complete teams locally, edits uniform enemy pools and reports exact results without saving profiles',async({page})=>{
- const server=await backend(page);server.compact='good';
+ const server=await backend(page,true);server.compact='good';
  const pools=[['122','164'],['122','56'],['84'],['51'],['267']];
  server.players=ROLES.map((r,i)=>({id:'scout-'+i,name:'Scout '+r,main_role:r,rank:null,version:1,role_pools:{Top:[],Jungle:[],Mid:[],ADC:[],Support:[],[r]:pools[i]}}));
  server.players[0].role_pools.Mid=['13'];
  server.teams=[{id:'team',name:'Scouted team',version:1,roster:Object.fromEntries(ROLES.map((r,i)=>[r,'scout-'+i])) as ScoutTeam['roster']}];
- await page.goto('/analysis');await example(page);await page.getByRole('button',{name:'Import enemy team',exact:true}).click();await page.getByLabel('Search scouting library').fill('Scouted');await page.getByRole('button',{name:'Scouted team Five players'}).click();
+ await page.goto('/analysis');await example(page);await page.getByRole('button',{name:'Import enemy team',exact:true}).click();await page.getByLabel('Search scouting library').fill('Scouted');await page.getByRole('button',{name:'Open library'}).click();
+ await expect(page.getByRole('button',{name:'Edit team Scouted team'})).toBeVisible();
+ await page.goBack();
+ await expect(page.getByLabel('Search scouting library')).toHaveValue('Scouted');
+ await page.getByRole('button',{name:'Scouted team Five players'}).click();
  await expect(page.getByRole('combobox',{name:/enemy population/})).toHaveCount(0);await analyze(page);await expect(page.getByRole('region',{name:'Composition analysis results'})).toContainText('Exact distribution over 3 legal enemy compositions');await expect(page.locator('.analysis-metrics>div').first().locator('b')).toHaveText('+0.333');await expect(page.locator('.analysis-metrics>div').filter({hasText:'Worst 10% average'})).toBeVisible();
  await expect(page.locator('.enemy-threats tbody tr')).toHaveCount(4);
  await expect(page.locator('.enemy-threats')).toContainText('33.3%');

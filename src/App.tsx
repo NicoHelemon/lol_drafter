@@ -70,9 +70,10 @@ export type Picker =
   | {kind:'ban';team:Team;slot:number}
   | {kind:'bans';team:Team;target?:{slot:number;id:string|null}};
 const ScoutingLibrary=lazy(()=>import('./components/ScoutingLibrary').then(m=>({default:m.ScoutingLibrary})));
-const ScoutImportPicker=lazy(()=>import('./components/ScoutingLibrary').then(m=>({default:m.ScoutImportPicker})));
+const ScoutImportPicker=lazy(()=>import('./components/library/ImportPicker'));
+const libraryPage=/^\/library\/?$/.test(location.pathname);
 export default function App() {
-  const [libraryOpen,setLibraryOpen]=useState(false),[libraryRequested,setLibraryRequested]=useState(false),[scoutPicker,setScoutPicker]=useState<{team:Team;role:Role|null}|null>(null);
+  const [libraryRequested,setLibraryRequested]=useState(false),[scoutPicker,setScoutPicker]=useState<{team:Team;role:Role|null}|null>(null);
   const [account,setAccount]=useState<Account|null>(null),[accountOpen,setAccountOpen]=useState(false);
   const [room, setRoomState] = useState<Room | null>(null),
     [uid, setUid] = useState(""),
@@ -117,6 +118,7 @@ export default function App() {
     void run(async () => {
       setUid(await identity());
       const signed=await readAccount();setAccount(signed);if(signed?.profile?.display_name)setNickname(signed.profile.display_name);if(signed?.profile?.onboarding_complete===false)setAccountOpen(true);
+      if(libraryPage){if(!signed&&supabase)setAccountOpen(true);return;}
       const saved = localStorage.getItem("draftroom-current");
       const id = inviteRoom ?? saved;
       if (id) {
@@ -305,8 +307,8 @@ export default function App() {
   async function takeRole(role:Role|null){if(!room||busy)return;await run(async()=>{try{setRoom(await claimRole(room,role));}catch(e){setRoom(await readRoom(room.id));throw e;}});}
   async function handOver(target:string){if(!room||busy)return;const name=room.state.players.find(p=>p.id===target)?.name;if(!name||!confirm(`Make ${name} the host? You will lose host controls.`))return;await run(async()=>{try{setRoom(await transferHost(room,target));}catch(e){setRoom(await readRoom(room.id));throw e;}});}
   async function savePersonal(role:Role){if(!room||!account||busy)return;const me=room.state.players.find(p=>p.id===uid&&p.role===role);if(!me||!confirm(`Save these ${roleName(role)} candidates as your personal ${roleName(role)} pool?`))return;await run(async()=>{const profile=await saveRoomPool(role,rolePool(room.state,'ally',role),me.name);setAccount({...account,profile});setSync('Personal pool saved');});}
-  function openLibrary(){if(!supabase||account)setLibraryOpen(true);else{setLibraryRequested(true);setAccountOpen(true);}}
-  useEffect(()=>{if(!libraryRequested||accountOpen)return;if(account&&account.profile?.onboarding_complete!==false)setLibraryOpen(true);setLibraryRequested(false);},[libraryRequested,accountOpen,account?.id,account?.profile?.onboarding_complete]);
+  function openLibrary(){if(!supabase||account)location.assign("/library");else{setLibraryRequested(true);setAccountOpen(true);}}
+  useEffect(()=>{if(!libraryRequested||accountOpen)return;if(account&&account.profile?.onboarding_complete!==false)location.assign("/library");setLibraryRequested(false);},[libraryRequested,accountOpen,account?.id,account?.profile?.onboarding_complete]);
   async function loadScouting(target:{team:Team;role:Role|null},entry:ScoutPlayer|ScoutTeam|null){
     if(!room||busy)return;
     await run(async()=>{try{setRoom(await importScouting(room,target.team,target.role,entry));setScoutPicker(null);}catch(e){setRoom(await readRoom(room.id));throw e;}});
@@ -419,11 +421,11 @@ export default function App() {
   const needsPoolSetup=account?.profile?.onboarding_complete===false;
   const scoutOrigin=useRef<HTMLElement|null>(null);
   useEffect(()=>{
-    if(!busy&&!scoutPicker&&!libraryOpen&&scoutOrigin.current){
+    if(!busy&&!scoutPicker&&scoutOrigin.current){
       scoutOrigin.current.focus({preventScroll:true});
       scoutOrigin.current=null;
     }
-  },[scoutPicker,libraryOpen,busy]);
+  },[scoutPicker,busy]);
   const pickerOrigin=useRef<HTMLElement|null>(null);
   useEffect(()=>{
     if(!busy&&!picker&&pickerOrigin.current){
@@ -440,6 +442,15 @@ export default function App() {
     window.addEventListener('keydown',escape);
     return ()=>window.removeEventListener('keydown',escape);
   },[picker]);
+  if(libraryPage){
+    if(initializing)return <main role="status">Opening library…</main>;
+    if(supabase&&(!account||accountOpen||account.profile?.onboarding_complete===false))return <main>
+      <a href="/">← Home</a> {error&&<p role="alert">{error}</p>}
+      <button onClick={()=>setAccountOpen(true)}>Sign in to open your library</button>
+      {accountOpen&&<AccountPanel account={account} onChange={next=>void refreshAccount(next)} onClose={()=>setAccountOpen(false)}/>}
+    </main>;
+    return <Suspense fallback={<main role="status">Loading library…</main>}><ScoutingLibrary key={account?.id} onClose={()=>location.assign('/')}/></Suspense>;
+  }
   const live=room&&state?.phase==='live';
   const me=state?.players.find(p=>p.id===uid);
   return (
@@ -498,7 +509,7 @@ export default function App() {
                   }
                 })
             }>{inviteRoom?'Join room':'Create room'} <span aria-hidden="true">→</span></button>
-            <button className="card home-navigation-card" disabled={busy} onClick={openLibrary}>Manage players & teams <span aria-hidden="true">→</span></button>
+            <button className="card home-navigation-card" disabled={busy} onClick={openLibrary}>Library <span aria-hidden="true">→</span></button>
             <a className="card home-navigation-card" href="/analysis">Analyze composition <span aria-hidden="true">→</span></a>
           </div>
           {!supabase&&<p className="muted">Local demo (saved in this browser only)</p>}
@@ -586,11 +597,10 @@ export default function App() {
         <PickSwapPrompt key={request.id} request={request} state={state} uid={uid} busy={busy} onRespond={accept=>void championSwapReply(request.id,accept)}/>
       ))}
       {!room&&accountOpen&&<AccountPanel account={account} onChange={next=>void refreshAccount(next)} onClose={()=>setAccountOpen(false)}/> }
-      {(libraryOpen||room&&scoutPicker)&&<Suspense fallback={<div className="modal-backdrop"><section className="modal" role="status">Loading players & teams…</section></div>}>
-      {room&&scoutPicker&&<ScoutImportPicker {...scoutPicker} state={room.state} busy={busy} onChoose={entry=>void loadScouting(scoutPicker,entry)} onClose={()=>setScoutPicker(null)} onManage={()=>{setScoutPicker(null);setLibraryOpen(true);}}/>}
-      {libraryOpen&&<ScoutingLibrary onClose={()=>setLibraryOpen(false)}/>}
+      {(room&&scoutPicker)&&<Suspense fallback={<div className="modal-backdrop"><section className="modal" role="status">Loading players & teams…</section></div>}>
+        <ScoutImportPicker {...scoutPicker} roomError={error} state={room.state} busy={busy} onChoose={entry=>void loadScouting(scoutPicker,entry)} onClose={()=>setScoutPicker(null)}/>
       </Suspense>}
-      {error && (
+      {error && !scoutPicker && (
         <div className="error" role="alert">
           {error}
           <button onClick={() => setError("")} aria-label="Dismiss error">

@@ -1,9 +1,9 @@
 import {clearAnalysisSelections} from '../analysis/configuration';
-import {useEffect,useState} from 'react';
+import {useState} from 'react';
 import {ROLES,type Role,type RoleCatalogue} from '../domain/types';
 import {roleName} from '../domain/roles';
-import {readLibrary,type ScoutLibrary} from '../lib/scouting';
-import {errorMessage} from '../lib/errors';
+import ImportPicker from './library/ImportPicker';
+
 import {type AnalysisTeam,emptyAnalysisTeam,hasAnalysisTeam,seatPool,editAnalysisPool,importAnalysisPlayer,importAnalysisTeam,removeAnalysisPlayer} from '../analysis/teams';
 import {names,Portrait,Search} from './Champions';
 import {RoleIcon} from './RoleIcon';
@@ -11,8 +11,7 @@ import PlayerIdentity from './PlayerIdentity';
 
 type Picker={role:Role};
 export default function AnalysisTeamEditor({side,team,onChange,catalogue,blocked=new Set<string>()}:{side:'ally'|'enemy';team:AnalysisTeam;onChange:(team:AnalysisTeam)=>void;catalogue?:RoleCatalogue;blocked?:Set<string>}){
- const [picker,setPicker]=useState<Picker|null>(null),[importing,setImporting]=useState<Role|'team'|null>(null),[library,setLibrary]=useState<ScoutLibrary>(),[query,setQuery]=useState(''),[error,setError]=useState('');
- useEffect(()=>{if(!importing)return;let live=true;setLibrary(undefined);setError('');setQuery('');void readLibrary().then(l=>{if(live)setLibrary(l);}).catch(e=>{if(live)setError(errorMessage(e));});return()=>{live=false;};},[importing]);
+ const [picker,setPicker]=useState<Picker|null>(null),[importing,setImporting]=useState<Role|'team'|null>(null);
  const fixed=(role:Role,id?:string)=>{const next=structuredClone(team);next.seats[role].fixed=id;onChange(next);};
  const title=side==='ally'?'Ally':'Enemy';
  return <section className={`setup-team ${side} analysis-team-editor`} aria-label={`${title} team configuration`}>
@@ -47,6 +46,8 @@ export default function AnalysisTeamEditor({side,team,onChange,catalogue,blocked
    </article>;
   })}</div>
   {picker&&<div className="modal-backdrop" onClick={()=>setPicker(null)}><section className="modal analysis-picker" role="dialog" aria-modal="true" aria-label={`Choose ${side} candidate`} onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setPicker(null);}}}><div className="section-heading"><h2>Add {roleName(picker.role)} candidates</h2><button aria-label="Close candidate selector" onClick={()=>setPicker(null)}>×</button></div><Search initialRole={picker.role} catalogue={catalogue} selected={team.seats[picker.role].fixed?[team.seats[picker.role].fixed!]:[]} pinned={seatPool(team.seats[picker.role],picker.role)} blocked={new Set([...blocked,...seatPool(team.seats[picker.role],picker.role)])} onChoose={id=>onChange(editAnalysisPool(team,picker.role,[...seatPool(team.seats[picker.role],picker.role),id]))}/></section></div>}
-  {importing&&<div className="modal-backdrop" onClick={()=>setImporting(null)}><section className="modal scouting-import" role="dialog" aria-modal="true" aria-label={`Import ${side} ${importing==='team'?'team':'player'}`} onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setImporting(null);}}}><div className="section-heading"><h2>Import {title.toLowerCase()} {importing==='team'?'team':'player'}</h2><button aria-label="Close import" onClick={()=>setImporting(null)}>×</button></div><input autoFocus aria-label="Search scouting library" placeholder="Search by name…" value={query} onChange={e=>setQuery(e.target.value)}/>{error&&<p role="alert">{error}</p>}{!library&&!error&&<p role="status">Loading suggestions…</p>}{library&&<div className="import-results">{(importing==='team'?library.teams:library.players).filter(p=>p.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).sort((a,b)=>a.name.localeCompare(b.name)).map(entry=><button className="import-result" key={entry.id} onClick={()=>{try{onChange('roster' in entry?importAnalysisTeam(entry,library.players):importAnalysisPlayer(team,importing as Role,entry));setImporting(null);}catch(e){setError(errorMessage(e));}}}><b>{entry.name}</b><small>{'main_role' in entry?roleName(entry.main_role):'Five players'}</small></button>)}{!(importing==='team'?library.teams:library.players).some(p=>p.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))&&<p>No matching entries.</p>}</div>}<small>Imports and edits affect this analysis only. All secondary-role pools are retained.</small></section></div>}
+  {importing&&<ImportPicker team={side} role={importing==='team'?null:importing} onClose={()=>setImporting(null)} onChoose={(entry,players)=>{
+    onChange('roster' in entry?importAnalysisTeam(entry,players):importAnalysisPlayer(team,importing as Role,entry));setImporting(null);
+  }}/>}
  </section>;
 }

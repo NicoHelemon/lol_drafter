@@ -26,8 +26,9 @@ export function Search({
   blocked = new Set(),
   onChoose,
   disabled = false,
-  catalogue,pinned=[],initialRole,resetQueryAfterChoice=false,
+  catalogue,pinned=[],initialRole,resetQueryAfterChoice=false,autoFocus=true,
 }: {
+  autoFocus?:boolean;
   resetQueryAfterChoice?:boolean;
   selected?: string[];
   disabled?: boolean;
@@ -42,7 +43,7 @@ export function Search({
   return (
     <>
       <input
-        autoFocus
+        autoFocus={autoFocus}
         aria-label="Search champions"
         placeholder="Search champions…"
         value={q}
