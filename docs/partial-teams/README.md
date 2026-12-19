@@ -1,6 +1,6 @@
 # UX-3C — Scouting progressif
 
-Base `05486b3` (PR #14). La 031 est en production. La [032](../../supabase/migrations/202612190032_partial_team_rosters.sql) a été exécutée uniquement sur PostgreSQL local avec PGlite. La preview Netlify utilise la base du site. Avant 032, utiliser le mode démo local pour tester les écritures partielles. Ne pas utiliser un compte réel pour tester une suppression.
+Base `05486b3` (PR #14). Les migrations 031 et [032](../../supabase/migrations/202612190032_partial_team_rosters.sql) sont en production. La 032 a été appliquée et vérifiée avant la fusion de la PR #15. Les notes de déploiement ci-dessous décrivent la préparation de cette livraison.
 
 ## Parcours de revue
 
