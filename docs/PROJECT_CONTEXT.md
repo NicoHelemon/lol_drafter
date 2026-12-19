@@ -15,7 +15,7 @@ des **indices comparatifs**, pas des probabilités de victoire.
 | Entrée de l’accueil | Usage | Persistance |
 | --- | --- | --- |
 | Create room | Préparer puis suivre une draft à plusieurs, avec candidats, bans et scores contextuels. | Salle temporaire partagée sur Supabase. |
-| Manage players & teams | Créer des profils de scouting et des équipes sans leur créer de comptes. | Bibliothèque privée du compte propriétaire. |
+| Library | Créer des profils de scouting et des équipes sans leur créer de comptes. | Bibliothèque privée du compte propriétaire. |
 | Analyze composition (`/analysis`) | Évaluer une composition contre une distribution adverse ou rechercher des compositions dans les pools alliés. | Configuration et calcul locaux, indépendants des Rooms/profils sauvegardés. |
 
 Un compte réel et son pool personnel ne sont pas un profil de scouting. L’hôte
@@ -294,12 +294,12 @@ et indice ne sont pas des winrates prédits.
   au lobby ; draft stable jusqu’à Update data de l’hôte, sans perdre picks/bans/historique.
 - Leave room quitte personnellement, transfère l’hôte si nécessaire ; dernière
   sortie supprimant la Room. Fermer l’onglet conserve la place jusqu’au retour/expiration.
-- Bibliothèque en grille, onglets Players/Teams, recherche et tris des joueurs
-  nom/rôle/rang, icônes de rang. Profil : pseudo, rôle principal, rang facultatif,
-  cinq pools. Équipe : cinq joueurs distincts, un par poste ; rôle principal
-  indicatif, pool du **poste attribué** chargé. Éditeur d’équipe à onglets
-  horizontaux et recherche dynamique des joueurs existants. Les confirmations
-  d’abandon/suppression dans la bibliothèque sont distinctes des imports en Room.
+- [Library, galerie et notes UX-3A](library/README.md) sur `/library`. Liste des joueurs avec
+  recherche, filtres, tris et aperçu du rôle principal. Cartes des équipes avec le
+  pool du **poste attribué**. Chaque équipe référence cinq joueurs distincts.
+  Le joueur créé depuis une équipe est enregistré séparément et survit à son abandon.
+  Le sélecteur commun aux Rooms et à Analysis peut ouvrir Library sur place,
+  puis actualiser les choix avant l’import d’une copie indépendante.
 
 ### Analyze composition / recherche 2B
 

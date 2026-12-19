@@ -1,0 +1,271 @@
+import { useState, useEffect, useRef } from 'react';
+import { ROLES, type Role, type RoleCatalogue, type ScoutPlayer, type ScoutTeam } from '../../domain/types';
+import { RANKS } from '../../domain/scouting';
+import { roleName } from '../../domain/roles';
+import { Position, Slot, Rank } from './Preview';
+import { Portrait, names, Search } from '../Champions';
+import { accountRoleCatalogue } from '../../lib/accounts';
+import { supabase } from '../../lib/client';
+import { initialState } from '../../data/provider';
+import PlayerSearch from '../PlayerSearch';
+
+function useMobilePanel() {
+  const panel = useRef<HTMLDivElement>(null);
+  function jump() {
+    if (matchMedia('(max-width:759px)').matches)
+      requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'start' }));
+  }
+  return { panel, jump };
+}
+export function PlayerEditor({
+  player,
+  change,
+  busy,
+}: {
+  player: ScoutPlayer;
+  change: (p: ScoutPlayer) => void;
+  busy: boolean;
+}) {
+  const { panel, jump } = useMobilePanel();
+  const [role, select] = useState(player.main_role);
+  const [catalogue, set] = useState<RoleCatalogue>();
+  useEffect(() => {
+    let active = true;
+    if (!supabase) set(initialState('demo', 'Demo').roleCatalogue);
+    else
+      void accountRoleCatalogue()
+        .then((c) => {
+          if (active) set(c);
+        })
+        .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  const pool = player.role_pools[role];
+  function update(r: Role, ids: string[]) {
+    change({ ...player, role_pools: { ...player.role_pools, [r]: ids } });
+  }
+  return (
+    <div className="lib-split">
+      <div className="lib-profile">
+        <div className="lib-fields">
+          <label>
+            Player name
+            <input
+              autoFocus
+              placeholder="Summoner name"
+              maxLength={32}
+              value={player.name}
+              onChange={(e) => change({ ...player, name: e.target.value })}
+            />
+          </label>
+          <label>
+            Main role
+            <select
+              aria-label="Main role"
+              value={player.main_role}
+              onChange={(e) => {
+                const main = e.target.value as Role;
+                change({ ...player, main_role: main });
+                select(main);
+              }}
+            >
+              {ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {roleName(r)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Rank
+            <span className="lib-rank">
+              {player.rank && <Rank rank={player.rank} />}
+              <select
+                aria-label="Rank"
+                value={player.rank ?? ''}
+                onChange={(e) => change({ ...player, rank: e.target.value || null })}
+              >
+                <option value="">Not set</option>
+                {RANKS.map((rank) => (
+                  <option key={rank}>{rank}</option>
+                ))}
+              </select>
+            </span>
+          </label>
+        </div>
+        <h3>Champion pools</h3>
+        {ROLES.map((r) => (
+          <div className="lib-role" key={r} data-active={role === r}>
+            <button
+              aria-pressed={role === r}
+              aria-label={'Edit ' + roleName(r) + ' pool'}
+              onClick={() => {
+                select(r);
+                jump();
+              }}
+            >
+              <Position role={r} />
+              <b>{player.role_pools[r].length}</b>
+              {player.main_role === r && <small>Main</small>}
+            </button>
+            <div className="lib-tiles">
+              {player.role_pools[r].map((id) => (
+                <button
+                  key={id}
+                  aria-label={'Remove ' + names[id] + ' from ' + roleName(r)}
+                  title={'Remove ' + names[id]}
+                  onClick={() =>
+                    update(
+                      r,
+                      player.role_pools[r].filter((v) => v !== id),
+                    )
+                  }
+                >
+                  <Portrait id={id} />
+                  <span>×</span>
+                </button>
+              ))}
+              {!player.role_pools[r].length && <span className="lib-none">No champions</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div ref={panel} className="lib-catalogue draft-catalogue">
+        <h2>
+          <Position role={role} /> <span>Choose champions</span>
+          <button
+            className="lib-return"
+            onClick={() =>
+              panel.current
+                ?.closest('.library-editor')
+                ?.querySelector('[data-active=true]')
+                ?.scrollIntoView({ block: 'center' })
+            }
+          >
+            Pools ↑
+          </button>
+        </h2>
+        <Search
+          key={role}
+          autoFocus={false}
+          initialRole={role}
+          catalogue={catalogue}
+          selected={pool}
+          blocked={new Set(pool)}
+          disabled={busy}
+          resetQueryAfterChoice
+          onChoose={(id) => update(role, [...pool, id])}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function TeamEditor({
+  team,
+  change,
+  role,
+  select,
+  players,
+  create,
+  busy,
+}: {
+  team: ScoutTeam;
+  change: (t: ScoutTeam) => void;
+  role: Role;
+  select: (r: Role) => void;
+  players: ScoutPlayer[];
+  create: (query: string) => void;
+  busy: boolean;
+}) {
+  const { panel, jump } = useMobilePanel();
+  const assigned = (r: Role) => players.find((p) => p.id === team.roster[r]);
+  function assign(r: Role, id: string) {
+    change({ ...team, roster: { ...team.roster, [r]: id } });
+  }
+  const count = ROLES.filter(assigned).length;
+  return (
+    <div className="lib-split lib-roster">
+      <div className="lib-profile">
+        <label>
+          Team name
+          <input
+            autoFocus
+            placeholder="Team name"
+            maxLength={32}
+            value={team.name}
+            onChange={(e) => change({ ...team, name: e.target.value })}
+          />
+        </label>
+        <h3>
+          Roster <span>{count}/5</span>
+        </h3>
+        <div role="tablist" aria-label="Team positions" aria-orientation="vertical">
+          {ROLES.map((r) => {
+            const player = assigned(r);
+            return (
+              <div key={r} className="lib-seat" data-active={r === role}>
+                <button
+                  role="tab"
+                  aria-selected={r === role}
+                  aria-label={roleName(r) + ' ' + (player?.name ?? 'Vacant')}
+                  onClick={() => {
+                    select(r);
+                    jump();
+                  }}
+                >
+                  <Position role={r} />
+                  <span>{player?.name ?? 'Choose player'}</span>
+                </button>
+                {player && (
+                  <>
+                    <Slot role={r} player={player} />
+                    <button
+                      aria-label={'Remove ' + roleName(r) + ' player'}
+                      title="Remove from team"
+                      onClick={() => {
+                        assign(r, '');
+                        select(r);
+                      }}
+                    >
+                      ×
+                    </button>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <p className="lib-note">
+          {count < 5
+            ? 'Choose five different players to save this team.'
+            : 'Each position uses the player’s pool for that role.'}
+        </p>
+      </div>
+      <div ref={panel} className="lib-lookup">
+        <h2>
+          <Position role={role} /> <span>{assigned(role) ? 'Replace player' : 'Choose player'}</span>
+        </h2>
+        <PlayerSearch
+          key={role}
+          role={role}
+          players={players}
+          value={team.roster[role]}
+          used={ROLES.filter((other) => other !== role).map((other) => team.roster[other])}
+          disabled={busy}
+          onChoose={(id) => {
+            assign(role, id);
+            if (matchMedia('(max-width:759px)').matches)
+              panel.current
+                ?.closest('.library-editor')
+                ?.querySelector('[data-active=true]')
+                ?.scrollIntoView({ block: 'center' });
+          }}
+          create={create}
+        />
+      </div>
+    </div>
+  );
+}
