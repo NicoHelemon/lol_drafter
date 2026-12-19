@@ -6,14 +6,17 @@ export default function PlayerIdentity({name,rank,online,host=false,isYou=false,
  name?:string;rank?:string|null;online?:boolean;host?:boolean;isYou?:boolean;
  actions?:ReactNode;children?:ReactNode;className?:string;
 }){
+ const labels=<>{host&&<b className="host-badge">HOST</b>}{isYou&&<small>you</small>}</>;
+ const besideName=isYou&&!!rank;
  return <div className={`player-identity ${className}`} data-empty={!name}>
   <div className="identity-main">
    <span className="identity-name"><i aria-hidden="true" className={`identity-presence${online===undefined?' placeholder':online?' online':' offline'}`}/><b title={name}>{name}</b></span>
+   {besideName&&labels}
    {actions&&<div className="identity-actions">{actions}</div>}
   </div>
   <div className="identity-details">
    {rank!==undefined&&<RankBadge rank={rank}/>}
-   {host&&<b className="host-badge">HOST</b>}{isYou&&<small>you</small>}
+   {!besideName&&labels}
    {children}
   </div>
  </div>;

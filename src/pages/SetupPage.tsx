@@ -258,7 +258,7 @@ function LobbySeat({
               <PlayerIdentity
                 className={profile ? 'imported-player' : 'seat-name'}
                 name={profile?.name ?? player?.name}
-                rank={profile?.rank ?? undefined}
+                rank={profile ? profile.rank ?? undefined : player?.rank}
                 online={player ? online.includes(player.id) : undefined}
                 host={player?.id === hostId}
                 isYou={mine}

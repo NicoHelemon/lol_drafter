@@ -81,9 +81,10 @@ Room, pas un droit d’édition de la bibliothèque.
   active peuvent différer. Vérifier l’accès effectif ; une ancienne erreur de jeton
   n’est pas une propriété permanente du projet. Ne pas transmettre de secret au chat.
 
-**30 migrations** sont présentes, jusqu’à
-[`202612160030_single_seat_occupants.sql`](../supabase/migrations/202612160030_single_seat_occupants.sql).
+**31 migrations** sont présentes, jusqu’à
+[`202612190031_personal_profile.sql`](../supabase/migrations/202612190031_personal_profile.sql).
 028 crée la bibliothèque ; 029 les modes de lobby ; 030 l’occupant unique d’un poste.
+031 prépare [le profil personnel, les paramètres du compte et le rang en Room](profile/README.md). Cette migration a été testée uniquement en local dans UX-3B.
 Git ne certifie pas leur application distante. Lors des dernières interventions,
 le registre standard de migrations était absent : application directe par SQL après
 inspection. Sur une base existante, vérifier fonctions/permissions/déclencheurs et

@@ -26,8 +26,32 @@ export function PlayerEditor({
   change: (p: ScoutPlayer) => void;
   busy: boolean;
 }) {
+  return (
+    <GameProfileEditor
+      player={player}
+      busy={busy}
+      change={(next) => {
+        if (next.main_role) change({ ...player, ...next, main_role: next.main_role });
+      }}
+    />
+  );
+}
+
+// Share only editable game fields. Account credentials, ownership and saves stay outside.
+export type GameFields = Pick<ScoutPlayer, 'name' | 'role_pools' | 'rank'> & { main_role: Role | null };
+export function GameProfileEditor({
+  player,
+  change,
+  busy,
+  personal = false,
+}: {
+  player: GameFields;
+  change: (next: GameFields) => void;
+  busy: boolean;
+  personal?: boolean;
+}) {
   const { panel, jump } = useMobilePanel();
-  const [role, select] = useState(player.main_role);
+  const [role, select] = useState<Role>(player.main_role ?? 'Top');
   const [catalogue, set] = useState<RoleCatalogue>();
   useEffect(() => {
     let active = true;
@@ -51,9 +75,10 @@ export function PlayerEditor({
       <div className="lib-profile">
         <div className="lib-fields">
           <label>
-            Player name
+            {personal ? 'Display name' : 'Player name'}
             <input
               autoFocus
+              autoComplete={personal ? 'nickname' : 'off'}
               placeholder="Summoner name"
               maxLength={32}
               value={player.name}
@@ -64,13 +89,14 @@ export function PlayerEditor({
             Main role
             <select
               aria-label="Main role"
-              value={player.main_role}
+              value={player.main_role ?? ''}
               onChange={(e) => {
-                const main = e.target.value as Role;
+                const main = (e.target.value || null) as Role | null;
                 change({ ...player, main_role: main });
-                select(main);
+                if (main) select(main);
               }}
             >
+              {personal && <option value="">No preference</option>}
               {ROLES.map((r) => (
                 <option key={r} value={r}>
                   {roleName(r)}
@@ -95,6 +121,11 @@ export function PlayerEditor({
             </span>
           </label>
         </div>
+        {personal && (
+          <p className="profile-help">
+            Your display name and rank are visible in rooms. Your main role is a preference only.
+          </p>
+        )}
         <h3>Champion pools</h3>
         {ROLES.map((r) => (
           <div className="lib-role" key={r} data-active={role === r}>

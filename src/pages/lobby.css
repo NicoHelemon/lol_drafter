@@ -151,3 +151,5 @@
 @media(max-width:1100px){
  .lobby .identity-details:has(.rank-badge) .profile-tag {display:none}
 }
+.lobby-seat .identity-main>small {font-size:10px;color:var(--muted)}
+.lobby-seat .identity-main>.host-badge {flex:none;margin-inline:3px}

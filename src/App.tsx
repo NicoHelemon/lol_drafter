@@ -74,6 +74,7 @@ const ScoutImportPicker=lazy(()=>import('./components/library/ImportPicker'));
 const libraryPage=/^\/library\/?$/.test(location.pathname);
 export default function App() {
   const [libraryRequested,setLibraryRequested]=useState(false),[scoutPicker,setScoutPicker]=useState<{team:Team;role:Role|null}|null>(null);
+  const [settings,setSettings]=useState(false);
   const [account,setAccount]=useState<Account|null>(null),[accountOpen,setAccountOpen]=useState(false);
   const [room, setRoomState] = useState<Room | null>(null),
     [uid, setUid] = useState(""),
@@ -307,7 +308,7 @@ export default function App() {
   async function takeRole(role:Role|null){if(!room||busy)return;await run(async()=>{try{setRoom(await claimRole(room,role));}catch(e){setRoom(await readRoom(room.id));throw e;}});}
   async function handOver(target:string){if(!room||busy)return;const name=room.state.players.find(p=>p.id===target)?.name;if(!name||!confirm(`Make ${name} the host? You will lose host controls.`))return;await run(async()=>{try{setRoom(await transferHost(room,target));}catch(e){setRoom(await readRoom(room.id));throw e;}});}
   async function savePersonal(role:Role){if(!room||!account||busy)return;const me=room.state.players.find(p=>p.id===uid&&p.role===role);if(!me||!confirm(`Save these ${roleName(role)} candidates as your personal ${roleName(role)} pool?`))return;await run(async()=>{const profile=await saveRoomPool(role,rolePool(room.state,'ally',role),me.name);setAccount({...account,profile});setSync('Personal pool saved');});}
-  function openLibrary(){if(!supabase||account)location.assign("/library");else{setLibraryRequested(true);setAccountOpen(true);}}
+  function openLibrary(){if(!supabase||account&&account.profile?.onboarding_complete!==false)location.assign("/library");else{setLibraryRequested(true);setAccountOpen(true);}}
   useEffect(()=>{if(!libraryRequested||accountOpen)return;if(account&&account.profile?.onboarding_complete!==false)location.assign("/library");setLibraryRequested(false);},[libraryRequested,accountOpen,account?.id,account?.profile?.onboarding_complete]);
   async function loadScouting(target:{team:Team;role:Role|null},entry:ScoutPlayer|ScoutTeam|null){
     if(!room||busy)return;
@@ -447,7 +448,7 @@ export default function App() {
     if(supabase&&(!account||accountOpen||account.profile?.onboarding_complete===false))return <main>
       <a href="/">← Home</a> {error&&<p role="alert">{error}</p>}
       <button onClick={()=>setAccountOpen(true)}>Sign in to open your library</button>
-      {accountOpen&&<AccountPanel account={account} onChange={next=>void refreshAccount(next)} onClose={()=>setAccountOpen(false)}/>}
+      {accountOpen&&<AccountPanel account={account} onChange={next=>void refreshAccount(next)} settings={settings} onClose={()=>{setSettings(false);setAccountOpen(false)}}/>}
     </main>;
     return <Suspense fallback={<main role="status">Loading library…</main>}><ScoutingLibrary key={account?.id} onClose={()=>location.assign('/')}/></Suspense>;
   }
@@ -487,7 +488,15 @@ export default function App() {
       {!room ? (
         <main className="welcome">
           <h1>Draftroom</h1>
-          <div className="account-home">{account?<><span>Signed in as <b>{account.profile?.display_name||account.email}</b></span><button title="Manage your display name, champion pools and account settings" disabled={busy} onClick={()=>setAccountOpen(true)}>My profile</button>{needsPoolSetup&&<span className="account-setup-hint">Open My profile to set up your champion pools.</span>}{(!account.loginName||!account.hasPassword)&&<span className="account-setup-hint">Open My profile to set your login name and password. Your champion lists stay.</span>}<button title="Sign out before joining a room" disabled={busy} onClick={()=>void run(async()=>{await signOutAccount();setAccount(null);setUid(await identity());setNickname('');})}>Sign out</button></>:<button title="Optional account to keep your name and champion pools across visits" disabled={busy} onClick={()=>setAccountOpen(true)}>Sign in</button>}</div>
+          <div className="account-home">
+            {account?<><span>Signed in as <b>{account.profile?.display_name||'Player'}</b></span>
+              <button disabled={busy} onClick={()=>setAccountOpen(true)}>My profile</button>
+              <button disabled={busy} onClick={()=>{setSettings(true);setAccountOpen(true)}}>Account settings</button>
+              <button disabled={busy} className="account-exit" onClick={()=>void run(async()=>{await signOutAccount();setAccount(null);setUid(await identity());setNickname('');})}>Sign out</button>
+              {needsPoolSetup&&<span className="account-setup-hint">Open My profile to finish setup or set up later.</span>}
+              {(!account.loginName||!account.hasPassword)&&<span className="account-setup-hint">Finish setting up your login in Account settings.</span>}
+            </>:<button title="Optional account to keep your name and champion pools across visits" disabled={busy} onClick={()=>setAccountOpen(true)}>Sign in</button>}
+          </div>
           {!account&&<label className="home-display-name">Display name<input maxLength={32} value={nickname} onChange={e=>setNickname(e.target.value)} placeholder="Your name"/></label>}
           <div className="home-menu">
             <button className="card home-navigation-card" disabled={busy||!entryName.trim()||needsPoolSetup} onClick={() =>
@@ -596,7 +605,7 @@ export default function App() {
       {state?.phase === 'live' && pickSwaps.filter(r=>[r.requester_id,r.from_player_id,r.to_player_id].includes(uid)).slice(0,1).map(request=>(
         <PickSwapPrompt key={request.id} request={request} state={state} uid={uid} busy={busy} onRespond={accept=>void championSwapReply(request.id,accept)}/>
       ))}
-      {!room&&accountOpen&&<AccountPanel account={account} onChange={next=>void refreshAccount(next)} onClose={()=>setAccountOpen(false)}/> }
+      {!room&&accountOpen&&<AccountPanel account={account} onChange={next=>void refreshAccount(next)} settings={settings} onClose={()=>{setSettings(false);setAccountOpen(false)}}/> }
       {(room&&scoutPicker)&&<Suspense fallback={<div className="modal-backdrop"><section className="modal" role="status">Loading players & teams…</section></div>}>
         <ScoutImportPicker {...scoutPicker} roomError={error} state={room.state} busy={busy} onChoose={entry=>void loadScouting(scoutPicker,entry)} onClose={()=>setScoutPicker(null)}/>
       </Suspense>}
