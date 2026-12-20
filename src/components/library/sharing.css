@@ -1,0 +1,177 @@
+.lib-head:has(.sharing) {
+  flex-wrap: wrap;
+}
+.sharing,
+.share-modal header,
+.share-modal footer,
+.member-row,
+.sharing .space-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sharing {
+  min-width: 0;
+  flex: 1;
+}
+.sharing button,
+.share-modal button {
+  font-size: 13px;
+  margin: 0;
+  padding: 8px 12px;
+}
+.sharing .space-name {
+  color: var(--gold);
+  background: #111d2d;
+  max-width: 100%;
+  flex-wrap: nowrap;
+}
+.space-name b {
+  max-width: 32vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sharing small,
+.share-modal small,
+.shared-meta {
+  color: #a2b5cc;
+  font-size: 12px;
+}
+.share-modal {
+  background: #101c2c;
+  color: #edf2f9;
+  width: min(460px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 20px;
+  border: 1px solid #35485d;
+  border-radius: 12px;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.share-modal:not([open]) {
+  display: none;
+}
+.share-modal::backdrop {
+  background: #040914c7;
+}
+.share-modal header {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.share-modal h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.share-modal p,
+.share-modal h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.share-modal fieldset,
+.shared-search {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.share-modal fieldset {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.share-modal input,
+.share-modal select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+}
+.share-modal footer {
+  justify-content: flex-end;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #293b51;
+}
+.share-modal .space-row {
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.share-modal .space-row[aria-pressed='true'] {
+  background: #312b21;
+  color: #f2ce87;
+  border-color: #f2ce87;
+}
+.share-modal .danger,
+.share-modal [role='alert'] {
+  color: #ff9e99;
+}
+.member-row > span {
+  flex: 1;
+  min-width: 80px;
+}
+.member-row small {
+  display: block;
+}
+.member-row {
+  padding: 8px 0;
+  border-top: 1px solid #293b51;
+}
+.shared-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px var(--pad);
+  flex-wrap: wrap;
+}
+.shared-meta b,
+.lib-open span[title$='is editing'] {
+  color: var(--gold);
+}
+@media (max-width: 800px) {
+  .lib-head:has(.sharing) .brand {
+    display: none;
+  }
+  .sharing button,
+  .share-modal button {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  .sharing {
+    gap: 5px;
+  }
+  .space-name b {
+    max-width: 38vw;
+  }
+}
+.lib-head .sharing button {
+  margin-left: 0;
+}
+.lib-head .share-modal label {
+  display: block;
+}
+.lib-head .share-modal fieldset {
+  min-width: 0;
+}
+.lib-head .share-modal .space-row {
+  margin: 0;
+}
+.sharing .share-modal button:disabled {
+  cursor: not-allowed;
+}
+.sharing .share-modal input,
+.sharing .share-modal select {
+  min-width: 0;
+  max-width: 100%;
+}
+.lib-head .member-row span {
+  overflow-wrap: anywhere;
+}
+.shared-search {
+  display: contents;
+}

@@ -1,6 +1,6 @@
 # Library — UX-3A
 
-Depuis l'accueil, **Library** ouvre `/library` avec la session existante. L'accès reste privé. Depuis un import, **Open library** ouvre le même espace dans la page active. **Back to import** recharge les choix et garde la recherche. La Room reste connectée et la simulation d’Analysis reste montée. Seul le choix explicite d’une entrée déclenche l’import.
+Depuis l'accueil, **Library** ouvre `/library` avec la session existante. My library reste privée. Voir [UX-3D](../shared-libraries/README.md) pour les espaces partagés. Depuis un import, **Open library** ouvre le même espace dans la page active. **Back to import** recharge les choix et garde la recherche. La Room reste connectée et la simulation d’Analysis reste montée. Seul le choix explicite d’une entrée déclenche l’import.
 
 ## Repères pour la revue
 

@@ -1,0 +1,482 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { shared, inviteCode, type Snapshot, type Space } from '../../lib/shared';
+import { errorMessage } from '../../lib/errors';
+import type { ScoutPlayer } from '../../domain/types';
+import type { Spaces } from './useSpaces';
+import './sharing.css';
+
+type Panel = 'choose' | 'create' | 'members' | 'invite' | 'delete' | 'copy' | 'rename';
+function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current!;
+    d.showModal();
+    return () => d.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="share-modal"
+      aria-label={title}
+      onKeyDown={(e) => e.stopPropagation()}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+    >
+      <header>
+        <h2>{title}</h2>
+        <button aria-label="Close panel" onClick={close}>
+          ×
+        </button>
+      </header>
+      {children}
+    </dialog>
+  );
+}
+function spaceName(s: Space, list: Space[]) {
+  return (
+    s.name +
+    (list.filter((x) => x.name === s.name).length > 1 ? ' (' + s.id.slice(0, 6) + ')' : '') +
+    ' — ' +
+    (s.owner ? 'Owner' : 'Member')
+  );
+}
+export function Source({
+  scope,
+  disabled,
+  onChange,
+}: {
+  scope: Spaces;
+  disabled: boolean;
+  onChange: () => void;
+}) {
+  return scope.ready ? (
+    <select
+      aria-label="Source library"
+      disabled={disabled}
+      value={scope.space}
+      onFocus={() => void scope.refresh(scope.space)}
+      onChange={(e) => {
+        scope.select(e.target.value);
+        onChange();
+      }}
+    >
+      <option value="">My library — Private</option>
+      {scope.spaces.map((s) => (
+        <option key={s.id} value={s.id}>
+          {spaceName(s, scope.spaces)}
+        </option>
+      ))}
+    </select>
+  ) : null;
+}
+export function Sharing({
+  scope,
+  view,
+  sync,
+  allow,
+  blocked,
+  copy,
+  notify,
+}: {
+  scope: Spaces;
+  view?: Snapshot;
+  sync: () => Promise<void>;
+  allow: () => boolean;
+  blocked: boolean;
+  copy?: ScoutPlayer;
+  notify: (msg: string) => void;
+}) {
+  const [panel, open] = useState<Panel>(),
+    [name, setName] = useState(''),
+    [dest, target] = useState(''),
+    [error, fail] = useState(''),
+    [busy, wait] = useState(false),
+    [copied, mark] = useState(false);
+  const { space, spaces } = scope;
+  const [code, clear] = useState(() => inviteCode());
+  const [invitation, describe] = useState<{ name: string; joined: boolean; id: string }>();
+  useEffect(() => {
+    if (!code) return;
+    let live = true;
+    shared<{ name: string; joined: boolean; id: string }>('invitation', { code, accept_link: false })
+      .then((i) => {
+        if (live) describe(i);
+      })
+      .catch((e) => {
+        if (live) fail(errorMessage(e));
+      });
+    return () => {
+      live = false;
+    };
+  }, [code]);
+  function dismiss() {
+    history.replaceState(history.state, '', location.pathname);
+    clear('');
+    fail('');
+  }
+  async function run(fn: () => Promise<void>) {
+    if (busy) return;
+    wait(true);
+    fail('');
+    try {
+      await fn();
+    } catch (e) {
+      fail(errorMessage(e));
+    } finally {
+      wait(false);
+    }
+  }
+  function show(next?: Panel) {
+    if (busy) return;
+    open(next);
+    setName(next === 'rename' ? (view?.name ?? '') : '');
+    fail('');
+    mark(false);
+    target(space ? '' : (spaces[0]?.id ?? ''));
+  }
+  async function manage(action: string, person?: string) {
+    const id = await shared<string | null>('manage', {
+      space: space || null,
+      action,
+      label: name,
+      person: person ?? null,
+      counts: view ? [view.players.length, view.teams.length] : null,
+    });
+    if (action === 'create' || !id) {
+      open(undefined);
+      await scope.refresh(id ?? '');
+      return;
+    }
+    if (action === 'transfer' || action === 'rename') open(undefined);
+    await sync();
+    await scope.refresh(space);
+  }
+  if (code)
+    return (
+      <Modal title="Library invitation" close={dismiss}>
+        {invitation && (
+          <>
+            <h3>
+              {invitation.joined ? 'Already a member of ' : 'You’ve been invited to '}
+              {invitation.name}
+            </h3>
+            <p>
+              Members can view, edit and delete shared players and teams. Your personal profile stays private.
+            </p>
+          </>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <footer>
+          <button disabled={busy} onClick={dismiss}>
+            Cancel
+          </button>
+          {invitation && (
+            <button
+              disabled={busy}
+              className="primary"
+              onClick={() =>
+                void run(async () => {
+                  const info = await shared<{ id: string }>('invitation', { code, accept_link: true });
+                  dismiss();
+                  await scope.refresh(info.id);
+                })
+              }
+            >
+              {invitation.joined ? 'Open library' : 'Join library'}
+            </button>
+          )}
+        </footer>
+      </Modal>
+    );
+  if (!scope.ready) return <h1>My library</h1>;
+  const titles = {
+    choose: 'Switch library',
+    create: 'Create library',
+    members: 'Members',
+    invite: 'Invite members',
+    delete: 'Delete library',
+    copy: 'Copy to library',
+    rename: 'Rename library',
+  };
+  const link = view?.code ? location.origin + '/library#join=' + view.code : '';
+  const change = (id: string) => {
+    if (id !== space && !allow()) return;
+    show();
+    scope.select(id);
+  };
+  return (
+    <div className="sharing">
+      <button
+        className="space-name"
+        disabled={blocked}
+        onClick={() => {
+          show('choose');
+          void scope.refresh(space);
+        }}
+      >
+        <b>{space ? (view?.name ?? 'Loading…') : 'My library'}</b>
+        <small>{space ? (view?.owner ? 'Owner' : 'Member') : 'Private'}</small> ▾
+      </button>
+      {view && (
+        <button disabled={blocked} onClick={() => show('members')}>
+          {view.members.length} member{view.members.length !== 1 ? 's' : ''}
+        </button>
+      )}
+      {view?.owner && (
+        <button disabled={blocked} onClick={() => show('invite')}>
+          Invite members
+        </button>
+      )}
+      {copy && !!spaces.length && (
+        <button disabled={blocked} onClick={() => show('copy')}>
+          Copy to library…
+        </button>
+      )}
+      {panel && (
+        <Modal title={titles[panel]} close={() => show()}>
+          <fieldset disabled={busy}>
+            {panel === 'choose' && (
+              <>
+                <button className="space-row" aria-pressed={!space} onClick={() => change('')}>
+                  My library — Private
+                </button>
+                {spaces.map((s) => (
+                  <button
+                    key={s.id}
+                    className="space-row"
+                    aria-pressed={space === s.id}
+                    onClick={() => change(s.id)}
+                  >
+                    {spaceName(s, spaces)}
+                  </button>
+                ))}
+                <footer>
+                  <button className="primary" onClick={() => show('create')}>
+                    Create library
+                  </button>
+                </footer>
+              </>
+            )}
+            {(panel === 'create' || panel === 'rename') && (
+              <>
+                {panel === 'create' && <p>Prepare players and teams together in a new shared library.</p>}
+                <label>
+                  Library name
+                  <input autoFocus maxLength={32} value={name} onChange={(e) => setName(e.target.value)} />
+                </label>
+                <footer>
+                  <button onClick={() => show()}>Cancel</button>
+                  <button
+                    className="primary"
+                    disabled={!name.trim()}
+                    onClick={() => {
+                      if (panel === 'rename' || allow()) void run(() => manage(panel));
+                    }}
+                  >
+                    {titles[panel]}
+                  </button>
+                </footer>
+              </>
+            )}
+            {panel === 'invite' && view?.owner && (
+              <>
+                <p>
+                  Anyone with this invitation can join <b>{view.name}</b> and edit or delete its players and
+                  teams. Links last seven days.
+                </p>
+                {link && (
+                  <>
+                    <input
+                      aria-label="Invitation link"
+                      readOnly
+                      value={link}
+                      onFocus={(e) => e.target.select()}
+                    />
+                    <small>Expires {new Date(view.expires!).toLocaleString()}</small>
+                    <button
+                      className="primary"
+                      onClick={() =>
+                        void run(async () => {
+                          try {
+                            await navigator.clipboard.writeText(link);
+                            mark(true);
+                          } catch {
+                            throw Error('Select the invitation link above and copy it manually.');
+                          }
+                        })
+                      }
+                    >
+                      {copied ? 'Copied' : 'Copy link'}
+                    </button>
+                  </>
+                )}
+                <footer>
+                  {link && <button onClick={() => void run(() => manage('revoke'))}>Revoke link</button>}
+                  <button
+                    onClick={() => {
+                      if (!link || confirm('Replace the current invitation link?'))
+                        void run(async () => {
+                          mark(false);
+                          await manage('invite');
+                        });
+                    }}
+                  >
+                    {link ? 'Replace link' : 'Generate link'}
+                  </button>
+                </footer>
+              </>
+            )}
+            {panel === 'members' && view && (
+              <>
+                <h3>{view.name}</h3>
+                {view.members.map((m) => (
+                  <div className="member-row" key={m.id}>
+                    <span>
+                      {m.name}
+                      {m.self ? ' (you)' : ''}
+                      <small>{m.owner ? 'Owner' : 'Member'}</small>
+                    </span>
+                    {view.owner && !m.self && (
+                      <>
+                        <button
+                          onClick={() => {
+                            if (
+                              confirm(
+                                'Transfer ownership to ' +
+                                  m.name +
+                                  '? You will become a Member and the invitation link will be revoked.',
+                              )
+                            )
+                              void run(() => manage('transfer', m.id));
+                          }}
+                        >
+                          Transfer
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (
+                              confirm(
+                                'Remove ' +
+                                  m.name +
+                                  ' from ' +
+                                  view.name +
+                                  '? They lose access. Players and teams stay. Any active link will be revoked.',
+                              )
+                            )
+                              void run(() => manage('remove', m.id));
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ))}
+                <footer>
+                  {view.owner ? (
+                    <>
+                      <button onClick={() => show('rename')}>Rename library</button>
+                      <button className="danger" onClick={() => show('delete')}>
+                        Delete library
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        if (
+                          allow() &&
+                          confirm('Leave ' + view.name + '? Players and teams will stay in this library.')
+                        )
+                          void run(() => manage('leave'));
+                      }}
+                    >
+                      Leave library
+                    </button>
+                  )}
+                </footer>
+              </>
+            )}
+            {panel === 'delete' && view?.owner && (
+              <>
+                <p>
+                  All members will lose access. Permanently delete {view.players.length}{' '}
+                  {view.players.length === 1 ? 'player' : 'players'} and {view.teams.length}{' '}
+                  {view.teams.length === 1 ? 'team' : 'teams'} in this library only. Existing imports will
+                  stay.
+                </p>
+                <label>
+                  Type <b>{view.name}</b> to confirm
+                  <input autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
+                </label>
+                <footer>
+                  <button onClick={() => show()}>Cancel</button>
+                  <button
+                    disabled={name !== view.name}
+                    className="danger"
+                    onClick={() => {
+                      if (allow()) void run(() => manage('delete'));
+                    }}
+                  >
+                    Delete library
+                  </button>
+                </footer>
+              </>
+            )}
+            {panel === 'copy' && copy && (
+              <>
+                <p>
+                  Copy the saved profile of <b>{copy.name}</b> and all five pools. Future changes will be
+                  independent.
+                </p>
+                <select
+                  aria-label="Destination library"
+                  value={dest}
+                  onChange={(e) => target(e.target.value)}
+                >
+                  {space && <option value="">My library — Private</option>}
+                  {spaces
+                    .filter((s) => s.id !== space)
+                    .map((s) => (
+                      <option value={s.id} key={s.id}>
+                        {spaceName(s, spaces)}
+                      </option>
+                    ))}
+                </select>
+                <footer>
+                  <button onClick={() => show()}>Cancel</button>
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      void run(async () => {
+                        const args = {
+                          source_id: space || null,
+                          destination: dest || null,
+                          entry_id: copy.id,
+                          expected: copy.version,
+                        };
+                        try {
+                          await shared('copy', args);
+                        } catch (e) {
+                          if (errorMessage(e) !== 'Duplicate name') throw e;
+                          if (!confirm('This name already exists. Create a separate copy?')) return;
+                          await shared('copy', { ...args, allow_duplicate: true });
+                        }
+                        open(undefined);
+                        notify('Player copied');
+                      })
+                    }
+                  >
+                    Copy player
+                  </button>
+                </footer>
+              </>
+            )}
+          </fieldset>
+          {error && <p role="alert">{error}</p>}
+        </Modal>
+      )}
+    </div>
+  );
+}

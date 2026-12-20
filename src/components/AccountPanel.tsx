@@ -142,7 +142,7 @@ export default function AccountPanel({
           icon: 'lock' as const,
         };
       case 'signin':
-        return { title: 'Welcome back', subtitle: 'Sign in to access your saved pools and teams.' };
+        return { title: 'Welcome back', subtitle: location.pathname.startsWith('/library')&&location.hash.startsWith('#join=')?'Sign in or create an account to review your shared library invitation.':'Sign in to access your saved pools and teams.' };
     }
   }
   const credentials = (

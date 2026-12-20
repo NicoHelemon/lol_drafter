@@ -15,7 +15,7 @@ des **indices comparatifs**, pas des probabilités de victoire.
 | Entrée de l’accueil | Usage | Persistance |
 | --- | --- | --- |
 | Create room | Préparer puis suivre une draft à plusieurs, avec candidats, bans et scores contextuels. | Salle temporaire partagée sur Supabase. |
-| Library | Créer des profils de scouting et des équipes sans leur créer de comptes. | Bibliothèque privée du compte propriétaire. |
+| Library | Créer des profils de scouting et des équipes sans leur créer de comptes. | My library privée et bibliothèques partagées sur invitation après 033. |
 | Analyze composition (`/analysis`) | Évaluer une composition contre une distribution adverse ou rechercher des compositions dans les pools alliés. | Configuration et calcul locaux, indépendants des Rooms/profils sauvegardés. |
 
 Un compte réel et son pool personnel ne sont pas un profil de scouting. L’hôte
@@ -81,11 +81,12 @@ Room, pas un droit d’édition de la bibliothèque.
   active peuvent différer. Vérifier l’accès effectif ; une ancienne erreur de jeton
   n’est pas une propriété permanente du projet. Ne pas transmettre de secret au chat.
 
-**32 migrations** sont présentes, jusqu’à
-[`202612190032_partial_team_rosters.sql`](../supabase/migrations/202612190032_partial_team_rosters.sql).
+**33 migrations** sont présentes, jusqu’à
+[`202612190033_shared_libraries.sql`](../supabase/migrations/202612190033_shared_libraries.sql).
 028 crée la bibliothèque ; 029 les modes de lobby ; 030 l’occupant unique d’un poste.
 031 apporte [le profil personnel, les paramètres du compte et le rang en Room](profile/README.md). Elle a été appliquée et validée sur Supabase en production avant la fusion de la PR #14.
-032 prépare [les équipes partielles](partial-teams/README.md). Elle reste locale en attente de validation.
+032 apporte [les équipes partielles](partial-teams/README.md). Elle a été appliquée en production avec la PR #15. Sa contrainte et sa RPC de suppression ont été reconfirmées en lecture seule.
+033 introduit [les bibliothèques collaboratives](shared-libraries/README.md). Validation PostgreSQL locale uniquement, en attente d’accord pour la base hébergée.
 Git ne certifie pas leur application distante. Lors des dernières interventions,
 le registre standard de migrations était absent : application directe par SQL après
 inspection. Sur une base existante, vérifier fonctions/permissions/déclencheurs et
@@ -300,12 +301,13 @@ et indice ne sont pas des winrates prédits.
   recherche, filtres, tris et aperçu du rôle principal. Cartes des équipes avec le
   pool du **poste attribué**. Les cinq clés sont obligatoires et acceptent chacune une fiche de scouting distincte ou null. Une équipe vide se sauvegarde mais ne s’importe pas. La suppression confirmée d’un joueur libère ses postes et incrémente les versions concernées. Un import remplace les cinq postes, sauf les participants alliés qui conservent leur place et leur pool face à une vacance.
   Le joueur créé depuis une équipe est enregistré séparément et survit à son abandon.
+  [UX-3D](shared-libraries/README.md) ajoute des espaces isolés par adhésion, un propriétaire unique, des liens collectifs de sept jours et des baux de modification par fiche. Aucun compte ne devient joueur par adhésion. Les données privées restent rattachées à owner_id, les partagées à library_id exclusivement.
   Le sélecteur commun aux Rooms et à Analysis peut ouvrir Library sur place,
   puis actualiser les choix avant l’import d’une copie indépendante.
 
 ### Analyze composition / recherche 2B
 
-- Imports privés ou pools manuels édités localement, sans réécriture des profils.
+- Imports privés ou partagés et pools manuels édités localement, sans réécriture des profils.
   [`teams.ts`](../src/analysis/teams.ts) sépare identité, affectation, cinq pools
   d’origine et cinq pools éditables : pas d’aplatissement irréversible.
 - **Ici `+` ajoute sans sélectionner.** Un candidat doré est imposé ; recliquer le
