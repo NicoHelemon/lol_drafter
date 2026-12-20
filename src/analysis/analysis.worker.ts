@@ -1,3 +1,4 @@
+import {fixedMatchup} from './fixed';
 import {preparePool,analyzePool} from './pool';
 import {enemyDiagnostics} from './enemies';
 import {findBestCompositions,validatePoolInput,validateSearchInput,searchLoadingInput} from './search';
@@ -87,6 +88,6 @@ async function run(job:Exclude<AnalysisWorkerRequest,{type:'cancel'}>,signal:Abo
   const {prepared,ready,sampled,result}=await evaluate();
   const enemies=await enemyDiagnostics(result,prepared,checkpoint);
   const finished=performance.now();check();
-  send({type:'result',id:job.id,result,enemies,loading,timings:{loadingMs:loaded-start,preparationMs:ready-loaded,simulationMs:sampled-ready,statisticsMs:finished-sampled,totalMs:finished-start}},[result.teams.buffer,result.scores.buffer,...(result.allyTeams?[result.allyTeams.buffer]:[]),...(result.weights?[result.weights.buffer]:[])]);
+  send({type:'result',id:job.id,result,enemies,fixed:fixedMatchup(data,result,job.type==='run'?job.input.picks:[]),loading,timings:{loadingMs:loaded-start,preparationMs:ready-loaded,simulationMs:sampled-ready,statisticsMs:finished-sampled,totalMs:finished-start}},[result.teams.buffer,result.scores.buffer,...(result.allyTeams?[result.allyTeams.buffer]:[]),...(result.weights?[result.weights.buffer]:[])]);
  }catch(error){if(signal.aborted||active!==job.id)return;controller?.abort();const message=error instanceof Error?error.message:'Analysis could not be completed. Retry.';scope.postMessage({type:'error',id:job.id,message,kind:error instanceof NoLegalTeamsError?'population':error instanceof SamplingLimitError?'sampling':'data'});}
 }

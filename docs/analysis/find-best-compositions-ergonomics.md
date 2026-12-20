@@ -1,5 +1,7 @@
 # Révision ergonomique 2B
 
+> Historique. Pour l’interface actuelle, consulter le [rapport UX-4](../compact-analysis/README.md).
+
 Cette itération adapte l’interface de la PR #1. Le scoring, la calibration, la simulation, la recherche progressive et la diversification ne sont pas modifiés.
 
 ## Choix de comportement

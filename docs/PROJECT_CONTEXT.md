@@ -1,8 +1,8 @@
 # Draftroom — contexte du projet
 
 Point d’entrée pour reprendre le développement sans l’historique des conversations.
-Base de l’étape 4A après fusion de la PR #8 (finition Analyze composition et textes) — **`94347a8`**.
-Cette version inclut Suggested swaps dans les Rooms.
+Base d’UX-4 après fusion de la PR #17 (profils liés et équipes mixtes) — **`6d4f3d1`**.
+Le [rapport UX-4](compact-analysis/README.md) décrit l’interface d’Analyze composition introduite par la PR #18.
 Cette passation ne constitue pas une nouvelle vérification distante du schéma,
 de la fraîcheur des statistiques ou du déploiement.
 
@@ -86,7 +86,7 @@ Room, pas un droit d’édition de la bibliothèque.
 031 apporte [le profil personnel, les paramètres du compte et le rang en Room](profile/README.md). Elle a été appliquée et validée sur Supabase en production avant la fusion de la PR #14.
 032 apporte [les équipes partielles](partial-teams/README.md). Elle a été appliquée en production avec la PR #15. Sa contrainte et sa RPC de suppression ont été reconfirmées en lecture seule.
 033 introduit [les bibliothèques collaboratives](shared-libraries/README.md). Déployée en production avec la PR #16 et reconfirmée en lecture seule.
-034 prépare [les profils liés et équipes mixtes](linked-profiles/README.md). Migration validée localement, en attente d’accord pour Supabase. La preview sur 033 conserve les fonctionnalités UX-3D.
+034 introduit [les profils liés et équipes mixtes](linked-profiles/README.md). Déployée avec UX-3E. UX-4 ne requiert aucune migration.
 Git ne certifie pas leur application distante. Lors des dernières interventions,
 le registre standard de migrations était absent : application directe par SQL après
 inspection. Sur une base existante, vérifier fonctions/permissions/déclencheurs et
@@ -316,25 +316,31 @@ et indice ne sont pas des winrates prédits.
   Reset team rend les cinq rôles anonymes et détache les imports locaux de ce
   camp. Reset all efface aussi l’autre camp, les bans et les résultats, même
   après un calcul anonyme. Simulation settings conserve la graine.
-- [Présentation](analysis/find-best-compositions-ergonomics.md) à 94 % de la
-  largeur disponible sur ordinateur, plafonnée à 1 600 px. Les sections Worst
-  et Calculation details sont fermées par défaut. Les critères de précision
-  restent consultables dans les détails, les définitions dans les infobulles.
+- [Interface Compact](compact-analysis/README.md) sur un plateau unique. Le catalogue
+  regroupe les changements jusqu’à Apply. Undo et Redo gardent 50 configurations.
+  Worst matchups, Worst enemy compositions et Calculation details s’ouvrent dans
+  des fenêtres à la demande. Les définitions sont accessibles sur les libellés par
+  survol, focus ou toucher. Sur écran tactile, le second appui trie la colonne.
+- La référence temporaire conserve la configuration, la graine, le contexte d’une
+  éventuelle inspection et les indicateurs. Un rechargement des données la supprime.
 - Carte vierge ou vidée manuellement sans profil, dans chaque camp : général ; pool multiple : uniforme ;
   singleton : fixe ; sélection dorée prioritaire. Profil importé vide : incomplet.
   Pool épuisé par exclusions : invalide, jamais remplacé silencieusement par général.
-- Un rôle allié anonyme suffit pour ouvrir directement Analyze pools.
-  Si les cinq postes sont personnalisés, Analyze composition pour une seule
-  composition légale, Find best compositions pour plusieurs. Les profils vides
-  et incompatibilités désactivent le calcul.
-  Matching sur les dix postes ; bornes combinatoires distinguées des effectifs exacts.
+- Analyze s’applique à toute configuration légale, y compris dix rôles anonymes.
+  Le premier lancement active les recalculs, jusqu’à Reset all, un import d’équipe
+  ou un rechargement des données. Un résultat exact à une confrontation affiche
+  les deux équipes, les contributions et les scores individuels.
+- Find best compositions s’active avec cinq postes alliés personnalisés,
+  plusieurs solutions et un budget cartésien admissible. La recherche est
+  toujours explicite. L’appariement porte sur les dix postes et distingue
+  bornes combinatoires et effectifs exacts.
 - Recherche par **espérance**, rôles fixes : facteurs/adversaires communs,
   conditionnement propre à chaque A, présélection, raffinement, finale exacte ou
   100 000 scénarios communs indépendants. Ce nombre n’est pas l’effectif compatible
   par A. Compatibilité rare : repli conditionnel 2A ou erreur explicite.
 - Diversité gloutonne après classement moyen, distance `5 − |champions communs|`,
-  indépendante des rôles. Best overall : pur ; **Balanced par défaut : deux**
-  champions différents minimum ; High : trois. La présélection garde aussi des
+  indépendante des rôles. Best overall : pur ; **Balanced par défaut avec deux**
+  champions différents minimum. High en exige trois. Best overall devient le défaut si un seul rôle allié peut varier. La présélection garde aussi des
   finalistes diversifiés ; pas d’optimisation globale d’un ensemble de résultats.
 - Cinq recommandations initiales, jusqu’à 50 finalistes consultables. Tri d’une
   colonne = tri de la liste retenue, sans réoptimisation. View details ne change
@@ -348,15 +354,14 @@ légales, 160 Mio de facteurs hors corpus/buffers ; dépassement explicite, sans
 troncature. Le chemin approximatif ne garantit pas l’optimum global.
 Algorithme détaillé : [implémentation 2B](analysis/find-best-compositions.md).
 
-**3A** — Sous l’histogramme individuel, y compris depuis View details, [Enemy picks et Worst enemy compositions](analysis/enemy-threats.md) exploitent les scénarios déjà évalués. Le seuil de 200 apparitions concerne uniquement le classement des menaces en simulation.
+**3A** — Dans l’analyse individuelle, y compris depuis View details, [Enemy threats et Worst enemy compositions](analysis/enemy-threats.md) exploitent les scénarios déjà évalués. Le seuil de 200 apparitions concerne uniquement le classement des menaces en simulation.
 
 **3B / 3B bis** — [Pool analysis](analysis/pool-analysis.md) est accessible
-directement avec des alliés anonymes ou comme second onglet de Find best
-compositions. Calcul au premier accès sur les dix rôles, indépendant du
-classement. Normaliser globalement le produit des poids sur les confrontations
+directement via Analyze avec des pools complets ou des alliés anonymes.
+Le Worker évalue les dix rôles indépendamment du classement. Normaliser globalement le produit des poids sur les confrontations
 légales. Exact jusqu’à 100 000 combinaisons, sinon 100 000 scénarios acceptés.
 Champion insights présente Allied picks (Impact décroissant, meilleurs 10 %)
-et Enemy picks (Impact croissant, pires 10 %) sur ces mêmes confrontations.
+et Enemy threats (Impact croissant, pires 10 %) sur ces mêmes confrontations.
 En analyse partielle, Allied picks privilégie le seul rôle personnalisé variable
 ou Custom pools s’il y en a plusieurs. All roles reste accessible.
 Worst matchups conserve les deux camps. Les limites de recherche 2B ne

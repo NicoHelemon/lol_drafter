@@ -58,10 +58,10 @@ des données sources. Une option jamais tirée peut échapper à l’estimation.
 
 Changer d’onglet, trier et développer les lignes reste local. Ban ajoute un
 champion aux dix emplacements partagés et invalide les réponses, le classement
-et le cache de détails. La relance attend la nouvelle clé complète. En analyse
+et les détails pour la nouvelle configuration. La relance attend la nouvelle clé complète. En analyse
 globale elle recalcule uniquement la distribution, individuelle si la composition
 devient unique. Depuis View details elle reprend les cinq picks affichés sans
-les imposer. Refresh recommendations demande explicitement un nouveau classement.
+les imposer. Find best compositions demande explicitement un nouveau classement.
 Retirer un ban invalide les résultats comme toute édition manuelle. Chaque
 suggestion concerne une seule exclusion dans la configuration courante.
 

@@ -4,18 +4,18 @@
 
 Avec cinq postes alliés personnalisés, une seule composition réalisable
 conserve le parcours [individuel](../statistics/SCOUTING_ANALYSIS.md).
-Plusieurs compositions personnalisées ouvrent Find best compositions et le [classement 2B](find-best-compositions.md).
-Il compare les espérances conditionnelles de candidates. Pool analysis étudie au
-contraire toutes les confrontations possibles, y compris celles sans finaliste.
-Le premier accès déclenche un travail distinct du Worker. Le changement d’onglet
-préserve les résultats et filtres. Le classement peut dépasser son budget sans
-bloquer cet accès. Une modification effective des contraintes, de la graine ou
-du snapshot annule la tâche et invalide les deux vues et les détails individuels.
+Pour plusieurs compositions, [UX-4](../compact-analysis/README.md) sépare les deux questions.
+Analyze étudie toutes les confrontations possibles, y compris celles sans finaliste.
+Find best compositions compare les espérances conditionnelles des candidates du
+[classement 2B](find-best-compositions.md). Un dépassement du budget de recherche
+laisse l’analyse accessible. Chaque commande réutilise sa réponse pour des hypothèses
+inchangées. Une modification effective invalide le classement et actualise la
+distribution si l’analyse a déjà été activée. La recherche reste manuelle.
 
 ## 3B bis — rôles anonymes et analyse partielle
 
-Dès qu’un poste allié est anonyme, Analyze pools ouvre la distribution sans
-lancer le classement ni afficher ses onglets. Ce parcours reste valable quand
+Dès qu’un poste allié est anonyme, Analyze ouvre la distribution sans
+lancer le classement. Ce parcours reste valable quand
 les contraintes déterminent de fait une seule combinaison. La faisabilité
 repose sur un appariement des dix postes avec des champions distincts, sans
 énumérer les compositions alliées. Le seuil exact reste indépendant de ce choix.
@@ -34,7 +34,7 @@ repose sur un appariement des dix postes avec des champions distincts, sans
   admettent réellement plusieurs choix, y compris rares ou non observés.
   Un seul donne le rôle, plusieurs donnent Custom pools. Sans rôle variable
   ou avec cinq rôles personnalisés, All roles reste la valeur initiale.
-  Enemy picks commence toujours sur All roles. Les filtres sont locaux.
+  Enemy threats commence toujours sur All roles. Les filtres sont locaux.
 
 ### Vérifications et mesures de la 3B bis
 
@@ -161,12 +161,12 @@ pas le taux de victoire.
 
 Un seul tableau permet de consulter les deux camps dans Pool analysis.
 **Allied picks** est sélectionné par défaut, par Impact décroissant.
-**Enemy picks** commence par les impacts les plus négatifs. Les tris,
+**Enemy threats** commence par les impacts les plus négatifs. Les tris,
 filtres par rôle et limites de lignes sont indépendants. Cinq lignes sont
 visibles initialement. Changer de perspective ne sollicite pas le Worker.
 Depuis la 3C, [Suggested bans](suggested-bans.md) est disponible dans les deux
 modes. Appliquer un ban relance la distribution. Quand les cinq alliés sont
-déterminés, notamment dans View details, [Enemy picks](enemy-threats.md)
+déterminés, notamment dans View details, [Enemy threats](enemy-threats.md)
 est la perspective initiale et Allied picks est masqué.
 
 Pour chaque champion-rôle C, [le Worker](../../src/analysis/enemies.ts)
