@@ -12,7 +12,7 @@ import {
   type SearchResult,
 } from '../analysis/search';
 const definitions = {
-  mean: 'Average allied draft advantage. Rank follows this value. Sorting only reorders the displayed recommendations. Gold outlines mark changes from rank 1.',
+  mean: 'Average allied draft advantage. Rank follows this value. Sorting only reorders the displayed recommendations.',
   worst10Average: 'Average advantage across the least favorable 10% of drafts.',
   favorable: 'Share of drafts with a positive index. This is not a win probability.',
   standardDeviation: 'Spread of draft advantage across scenarios.',
@@ -117,9 +117,7 @@ export default function CompositionRecommendations({
           <thead>
             <tr>
               <th scope="col">
-                <MetricHelp text="Rank by expected advantage after applying diversity. Gold outlines show differences from rank 1, even after sorting.">
-                  Rank
-                </MetricHelp>
+                <MetricHelp text="Rank by expected advantage after applying diversity.">Rank</MetricHelp>
               </th>
               {ROLES.map((r) => (
                 <th key={r} scope="col" aria-label={roleName(r)}>
@@ -141,12 +139,8 @@ export default function CompositionRecommendations({
                   {available.indexOf(row) + 1}
                   <CoverageWarning coverage={row.coverage.overall} />
                 </td>
-                {row.picks.map((p, i) => (
-                  <td
-                    key={p.role}
-                    className={'rankpick ' + (available[0].picks[i].championId !== p.championId ? 'diff' : '')}
-                    title={roleName(p.role) + ' ' + names[p.championId]}
-                  >
+                {row.picks.map((p) => (
+                  <td key={p.role} className="rankpick" title={roleName(p.role) + ' ' + names[p.championId]}>
                     <Face id={p.championId} />
                     <small>{names[p.championId]}</small>
                   </td>

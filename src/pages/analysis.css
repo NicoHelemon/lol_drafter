@@ -870,13 +870,6 @@
   display: block;
   margin: 4px auto 0;
 }
-.uxa .rankpick.diff .pic {
-  outline: 1px solid var(--gold);
-  outline-offset: 1px;
-}
-.uxa .rankpick.diff small {
-  color: var(--gold);
-}
 .uxa .rowacts {
   justify-content: flex-end;
 }

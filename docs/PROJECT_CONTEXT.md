@@ -2,7 +2,7 @@
 
 Point d’entrée pour reprendre le développement sans l’historique des conversations.
 Base d’UX-4 après fusion de la PR #17 (profils liés et équipes mixtes) — **`6d4f3d1`**.
-Le [rapport UX-4](compact-analysis/README.md) décrit l’interface expérimentale d’Analyze composition.
+Le [rapport UX-4](compact-analysis/README.md) décrit l’interface d’Analyze composition introduite par la PR #18.
 Cette passation ne constitue pas une nouvelle vérification distante du schéma,
 de la fraîcheur des statistiques ou du déploiement.
 

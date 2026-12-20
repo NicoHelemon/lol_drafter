@@ -46,7 +46,7 @@ function changes(a: Frame, b: Frame) {
 const value = (v: number, pct: boolean) => (pct ? (100 * v).toFixed(1) + '%' : formatIndex(v));
 const delta = (d: number, pct: boolean) => (
   <span className={'change ' + tone(pct ? 100 * d : d, pct ? 1 : 3)}>
-    {pct ? signed(100 * d, 1) + ' pp' : formatIndex(d)}
+    {pct ? signed(100 * d, 1) + '%' : formatIndex(d)}
   </span>
 );
 function context(s: Reference) {

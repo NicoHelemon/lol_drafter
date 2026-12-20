@@ -683,6 +683,7 @@ test('pool analysis and ranking can be launched independently, switched and revi
   await page.getByLabel('Recommendation diversity').selectOption('overall');
   await button(page, 'Show more').click();
   await expect(rows).toHaveCount(25);
+  await expect(table.locator('.rankpick.diff')).toHaveCount(0);
   await button(page, 'Sort by Expected advantage').click();
   await expect(page.locator('.rankTable th').nth(6)).toHaveAttribute('aria-sort', 'ascending');
   const original = await rows.allTextContents();
@@ -1139,7 +1140,14 @@ test('reference and seeds restore across edits, undo, redo and snapshot changes'
   const dialog = page.getByRole('dialog', { name: 'Compare' });
   await expect(dialog).toContainText('Seed changed');
   await expect(dialog).toContainText('Banned Annie');
-  await expect(dialog).toContainText('pp');
+  const favorableChange = page
+    .locator('.analysis-metrics .metric')
+    .filter({ hasText: 'Favorable drafts' })
+    .locator('.change');
+  await expect(favorableChange).toHaveText(/^[+-]\d+\.\d%$/);
+  await expect(dialog.getByRole('row', { name: /Favorable drafts/ }).locator('.change')).toHaveText(
+    await favorableChange.innerText(),
+  );
   await button(page, 'Restore reference').click();
   await settled(page);
   expect(await summary.allTextContents()).toEqual(original);
