@@ -1,7 +1,9 @@
+import type { Account } from '../lib/accounts';
+import { LinkedDetails } from './library/Links';
 import { Sharing } from './library/Sharing';
 import { useSpaces, useSnapshot, useLease, type Spaces } from './library/useSpaces';
 import { saveShared, category } from '../lib/shared';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { releasePlayer, rosterError } from '../domain/scouting';
 import { type Role, type ScoutPlayer, type ScoutTeam } from '../domain/types';
 import { roleName } from '../domain/roles';
@@ -19,6 +21,7 @@ import { TeamEditor, PlayerEditor } from './library/Editors';
 import type { Entry, Section } from './library/model';
 import './library/library.css';
 
+const PersonalProfile = lazy(() => import('./PersonalProfile'));
 type Props = { onClose: () => void; initial?: Section; embedded?: boolean };
 export function ScoutingLibrary(props: Props) {
   const scope = useSpaces();
@@ -42,6 +45,9 @@ function LibraryBody({
     if (!embedded) document.title = 'My library | Draftroom';
   }, [embedded]);
   const [local, setLibrary] = useState<ScoutLibrary>();
+  const [personal, editPersonal] = useState<Account>();
+  const [linkedId, inspect] = useState('');
+  const linked = view?.links?.find((p) => p.id === linkedId);
   const library = space ? view : local;
   const [player, setPlayer] = useState<ScoutPlayer>(),
     [team, setTeam] = useState<ScoutTeam>(),
@@ -59,6 +65,7 @@ function LibraryBody({
   const root = team ?? player;
   const lease = useLease(space, root);
   const readOnly = !!(space && root?.id && !lease.ticket);
+  const revoked = error.startsWith('A linked player is no longer available.');
   const latest = root && view?.[team ? 'teams' : 'players'].find((v) => v.id === root.id);
   const editor = root && view?.leases.find((l) => l.kind === category(root) && l.id === root.id);
   const memberName = (id: string) => view?.members.find((m) => m.id === id)?.name ?? 'Former member';
@@ -109,9 +116,35 @@ function LibraryBody({
     if (latest && latest.version !== root.version) {
       original.current = latest;
       if ('roster' in latest) setTeam(latest);
-      else setPlayer(latest);
+      else if (latest.kind !== 'linked') setPlayer(latest);
     }
   }, [view, lease.ticket]);
+  useEffect(() => {
+    if (!view?.links) return;
+    if (linkedId && !linked) {
+      inspect('');
+      notify('This linked profile is no longer available.');
+    }
+    if (!team) return;
+    const roster = { ...team.roster };
+    let missing = false;
+    for (const role of Object.keys(roster) as Role[]) {
+      const id = roster[role];
+      if (id?.startsWith('profile:') && !view.links.some((p) => p.id === id)) {
+        roster[role] = null;
+        missing = true;
+      }
+    }
+    if (missing) {
+      setTeam({ ...team, roster });
+      const changed = team.id && latest?.version !== team.version;
+      if (changed) lease.lose();
+      setError(
+        'A linked player is no longer available. ' +
+          (changed ? 'The team changed. Reopen it before saving.' : 'Review the vacant positions.'),
+      );
+    }
+  }, [view]);
   function allow(unsaved = dirty || childDirty) {
     return !busy && (!unsaved || confirm('Discard unsaved library changes?'));
   }
@@ -153,6 +186,10 @@ function LibraryBody({
     notify('');
   }
   const edit = useCallback((item: Entry) => {
+    if (!('roster' in item) && item.kind === 'linked') {
+      inspect(item.id);
+      return;
+    }
     origin.current = document.activeElement as HTMLElement;
     offset.current = scroll.current?.scrollTop ?? 0;
     original.current = item;
@@ -173,6 +210,7 @@ function LibraryBody({
   }, [editing]);
   useEffect(() => {
     function back() {
+      if (linkedId || personal) return;
       if (confirmation.current?.open) {
         confirmation.current.close();
         history.pushState({ ...history.state, libraryEditor: true }, '');
@@ -213,7 +251,7 @@ function LibraryBody({
     setError('');
     try {
       if (remove) {
-        if (space) await saveShared(space, entry, lease.ticket, true, confirmed ?? []);
+        if (space) await saveShared(space, entry, lease.ticket, true, confirmed ?? [], !!view?.links);
         else await deleteScoutEntry(entry, player ? 'player' : 'team', confirmed ?? []);
         if (!space)
           setLibrary(
@@ -235,7 +273,9 @@ function LibraryBody({
           return;
         }
       } else if (team) {
-        const saved = space ? await saveShared(space, team, lease.ticket) : await saveScoutTeam(team);
+        const saved = space
+          ? await saveShared(space, team, lease.ticket, false, [], !!view?.links)
+          : await saveScoutTeam(team);
         if (!space)
           setLibrary({ ...library, teams: library.teams.filter((t) => t.id !== saved.id).concat(saved) });
       }
@@ -255,7 +295,7 @@ function LibraryBody({
     <div
       className="lib-page"
       onKeyDown={(e) => {
-        if (e.key === 'Escape' && !e.defaultPrevented) {
+        if (!personal && e.key === 'Escape' && !e.defaultPrevented) {
           e.preventDefault();
           e.stopPropagation();
           if (editing) cancel();
@@ -263,6 +303,19 @@ function LibraryBody({
         }
       }}
     >
+      {linked && <LinkedDetails player={linked} close={() => inspect('')} edit={editPersonal} />}
+      {personal && (
+        <Suspense fallback="Loading…">
+          <PersonalProfile
+            account={personal}
+            onChange={editPersonal}
+            onClose={() => {
+              editPersonal(undefined);
+              void sync();
+            }}
+          />
+        </Suspense>
+      )}
       <div className="lib-head">
         <span className="brand">
           ◈{' '}
@@ -334,14 +387,14 @@ function LibraryBody({
       )}
       {view && root?.id && (
         <div className="shared-meta">
-          {lease.problem && <span>{lease.problem}</span>}
+          {lease.problem && !revoked && <span>{lease.problem}</span>}
           {readOnly && editor && (
             <b>
               {memberName(editor.by)} is editing this {category(root)}.
             </b>
           )}
           {readOnly && !latest && <b>This record was deleted.</b>}
-          {readOnly && latest && latest.version !== root.version && (
+          {readOnly && !revoked && latest && latest.version !== root.version && (
             <b>
               A newer version is available. Copy any draft changes before closing and reopening this record.
             </b>

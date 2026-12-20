@@ -91,7 +91,10 @@ export function useSnapshot(scope: Spaces, paused = false) {
       if (seq !== serial.current) return;
       const combined = {
         ...next,
-        players: next.players ?? current.current?.players ?? [],
+        players: next.players ?? [
+          ...(current.current?.players ?? []).filter((p) => p.kind !== 'linked'),
+          ...(next.links ?? []),
+        ],
         teams: next.teams ?? current.current?.teams ?? [],
       };
       current.current = combined;

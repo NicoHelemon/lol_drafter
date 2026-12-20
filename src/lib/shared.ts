@@ -1,11 +1,12 @@
 import { supabase } from './client';
 import type { ScoutLibrary } from './scouting';
-import type { ScoutPlayer, ScoutTeam } from '../domain/types';
+import type { LinkedPlayer, ScoutPlayer, ScoutTeam } from '../domain/types';
 export type RecordItem = ScoutPlayer | ScoutTeam;
 export type Space = { id: string; name: string; owner: boolean };
 export type Member = Space & { self: boolean };
 export type Snapshot = ScoutLibrary &
   Omit<Space, 'id'> & {
+    links?: LinkedPlayer[];
     revision: number;
     members: Member[];
     leases: { id: string; kind: string; by: string }[];
@@ -25,8 +26,14 @@ export async function shared<T>(name: string, args: Record<string, unknown> = {}
     throw Error(error.code === 'PGRST202' ? 'Shared libraries require database update 033.' : error.message);
   return data;
 }
-export const snapshot = (space: string, known?: number) =>
-  shared<Snapshot>('snapshot', { space, known: known ?? null });
+export async function snapshot(space: string, known?: number): Promise<Snapshot> {
+  const args = { space, known: known ?? null };
+  const { data, error } = await supabase!.rpc('scout_linked_snapshot', args);
+  if (error?.code === 'PGRST202') return shared<Snapshot>('snapshot', args);
+  if (error) throw Error(error.message);
+  if (data.players) data.players.push(...data.links);
+  return data;
+}
 export const category = (entry: RecordItem) => ('roster' in entry ? 'team' : 'player');
 export const editLease = (space: string, entry: RecordItem, operation: string, lease?: string) =>
   shared<string>('edit', {
@@ -43,7 +50,10 @@ export function saveShared<T extends RecordItem>(
   lease?: string,
   remove = false,
   teams: ScoutTeam[] = [],
+  mixed = false,
 ) {
+  if (mixed && 'roster' in entry)
+    return shared<T>('save_team', { space, payload: entry, lease: lease ?? null, removing: remove });
   return shared<T>('write', {
     space,
     category: category(entry),

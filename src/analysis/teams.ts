@@ -1,9 +1,9 @@
 import {rosterSize,validateRoster} from '../domain/scouting';
-import {ROLES,type Role,type ScoutPlayer,type ScoutTeam} from '../domain/types';
+import {ROLES,type Role,type LibraryPlayer,type ScoutTeam} from '../domain/types';
 
 /** Identity and every secondary-role pool survive independently of the assigned seat. */
 export interface AnalysisPlayer {
- identity:{id:string;name:string;mainRole:Role;rank?:string|null;version:number};
+ identity:{id:string;name:string;mainRole:Role|null;rank?:string|null;version:number};
  importedPools:Record<Role,string[]>;
  pools:Record<Role,string[]>;
 }
@@ -17,7 +17,7 @@ export function hasAnalysisTeam(team:AnalysisTeam){
   return seat.fixed||seat.player||seat.manualPool.length;
  });
 }
-export function importAnalysisPlayer(team:AnalysisTeam,role:Role,player:ScoutPlayer):AnalysisTeam {
+export function importAnalysisPlayer(team:AnalysisTeam,role:Role,player:LibraryPlayer):AnalysisTeam {
  const next=structuredClone(team);delete next.source;
  // A player is assigned once per side. Moving their seat retains local secondary-role edits.
  const previous=ROLES.find(r=>next.seats[r].player?.identity.id===player.id),existing=previous?next.seats[previous].player:undefined;
@@ -26,7 +26,7 @@ export function importAnalysisPlayer(team:AnalysisTeam,role:Role,player:ScoutPla
  next.seats[role]={manualPool:[],poolEnabled:true,player:existing??{identity:{id:player.id,name:player.name,mainRole:player.main_role,rank:player.rank,version:player.version},importedPools:structuredClone(pools),pools}};
  return next;
 }
-export function importAnalysisTeam(source:ScoutTeam,players:ScoutPlayer[]):AnalysisTeam {
+export function importAnalysisTeam(source:ScoutTeam,players:LibraryPlayer[]):AnalysisTeam {
  validateRoster(source.roster,players);if(!rosterSize(source))throw Error('No players added yet');
  let team=emptyAnalysisTeam();for(const r of ROLES){if(source.roster[r]===null)continue;const p=players.find(p=>p.id===source.roster[r]);if(!p)throw Error('A team player is unavailable. Reload the library.');team=importAnalysisPlayer(team,r,p);}
  team.source={id:source.id,name:source.name,version:source.version};return team;

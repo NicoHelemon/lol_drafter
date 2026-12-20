@@ -175,3 +175,49 @@
 .shared-search {
   display: contents;
 }
+.linked-mark {
+  color: #81ded5;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.lib-head:has(.profile-links) {
+  flex-wrap: wrap;
+}
+.lib-head .profile-links {
+  font-size: 12px;
+  padding: 6px 9px;
+  color: #81ded5;
+}
+.share-modal:has(> .linked-row) {
+  width: min(690px, 95vw);
+}
+.linked-row {
+  display: grid;
+  grid-template-columns: min(30%, 105px) 1fr;
+  gap: 8px;
+  align-items: center;
+  border-top: 1px solid #304155;
+  padding: 10px 0;
+}
+.linked-row > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.linked-row > div > span {
+  display: grid;
+  width: 56px;
+  text-align: center;
+  justify-items: center;
+}
+.linked-row img {
+  width: 44px;
+  height: 44px;
+  border-radius: 5px;
+}
+.linked-row small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

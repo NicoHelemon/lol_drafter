@@ -1,12 +1,32 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ROLES, type Role, type ScoutPlayer, type ScoutTeam } from '../../domain/types';
+import { ROLES, type Role, type LibraryPlayer, type ScoutTeam } from '../../domain/types';
 import { roleName } from '../../domain/roles';
 import { RoleIcon } from '../RoleIcon';
 import RankBadge from '../RankBadge';
 import { Portrait, names } from '../Champions';
 import { poolCapacity } from '../CompactPool';
 
-export function Position({ role }: { role: Role }) {
+export function LinkedMark({ player }: { player?: LibraryPlayer }) {
+  if (player?.kind !== 'linked') return null;
+  const label = player.self ? 'Your linked profile' : 'Linked player profile';
+  return (
+    <span className="linked-mark" title={label} role="img" aria-label={label}>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      >
+        <path d="M10 13a5 5 0 0 0 7 .1l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.1l-4 4a5 5 0 0 0 7 7l2-2" />
+      </svg>
+    </span>
+  );
+}
+export function Position({ role }: { role: Role | null }) {
+  if (!role) return <span className="lib-position">No preference</span>;
   return (
     <span className="lib-position">
       <RoleIcon role={role} />
@@ -102,7 +122,7 @@ function More({ count, label, children }: { count: number; label: string; childr
     </div>
   );
 }
-export function PoolPreview({ player, role }: { player: ScoutPlayer; role: Role }) {
+export function PoolPreview({ player, role }: { player: LibraryPlayer; role: Role }) {
   const ref = useRef<HTMLDivElement>(null);
   const ids = player.role_pools[role];
   const [limit, setLimit] = useState(0);
@@ -174,7 +194,7 @@ export function Memberships({ teams }: { teams: ScoutTeam[] }) {
     </div>
   );
 }
-export function Slot({ role, player }: { role: Role; player?: ScoutPlayer | null }) {
+export function Slot({ role, player }: { role: Role; player?: LibraryPlayer | null }) {
   return (
     <div className="lib-slot">
       <span title={roleName(role)} aria-label={roleName(role)}>
@@ -182,7 +202,10 @@ export function Slot({ role, player }: { role: Role; player?: ScoutPlayer | null
       </span>
       {player ? (
         <>
-          <b title={player.name}>{player.name}</b>
+          <b title={player.name}>
+            <LinkedMark player={player} />
+            {player.name}
+          </b>
           <Rank rank={player.rank} />
           <PoolPreview role={role} player={player} />
         </>

@@ -1,9 +1,9 @@
-import {ROLES,type Role,type Team,type State,type ScoutPlayer,type ScoutTeam} from './types';
+import {ROLES,type Role,type Team,type State,type LibraryPlayer,type ScoutTeam} from './types';
 import {copyDraftState} from './stateCopy';
 export const RANKS=[...['Iron','Bronze','Silver','Gold','Platinum','Emerald','Diamond'].flatMap(t=>['IV','III','II','I'].map(d=>`${t} ${d}`)),'Master','Grandmaster','Challenger'];
 export const emptyRolePools=():Record<Role,string[]>=>({Top:[],Jungle:[],Mid:[],ADC:[],Support:[]});
 export const rosterSize=(team:ScoutTeam)=>ROLES.filter(r=>team.roster[r]!==null).length;
-export function rosterError(roster:ScoutTeam['roster'],players:ScoutPlayer[]){
+export function rosterError(roster:ScoutTeam['roster'],players:LibraryPlayer[]){
  if(!roster||Object.keys(roster).length!==5)return 'Provide all five roles';
  const used=new Set<string>();
  for(const role of ROLES){
@@ -14,7 +14,7 @@ export function rosterError(roster:ScoutTeam['roster'],players:ScoutPlayer[]){
   used.add(id);
  }
 }
-export function validateRoster(roster:ScoutTeam['roster'],players:ScoutPlayer[]){
+export function validateRoster(roster:ScoutTeam['roster'],players:LibraryPlayer[]){
  const error=rosterError(roster,players);
  if(error)throw Error(error);
 }
@@ -24,7 +24,7 @@ export function releasePlayer(team:ScoutTeam,id:string){
  for(const role of ROLES)if(roster[role]===id)roster[role]=null;
  return {...team,roster,version:team.version+1};
 }
-export function importProfiles(state:State,team:Team,players:Partial<Record<Role,ScoutPlayer|null>>,source?:ScoutTeam):State{
+export function importProfiles(state:State,team:Team,players:Partial<Record<Role,LibraryPlayer|null>>,source?:ScoutTeam):State{
  if(state.phase!=='setup')throw Error('Import profiles in the lobby');
  if(team==='enemy'&&state.draftMode==='ranked')throw Error('Enemy profiles are available in the tournament lobby');
  const next=copyDraftState(state);next.lineups??={};next.lineups[team]??={};next.rolePools??={};next.rolePools[team]??={};

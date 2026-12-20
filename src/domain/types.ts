@@ -12,9 +12,11 @@ export interface Dataset {id:string; patch:string; tier:string; source:string; i
 export interface RolePopularity {championId:string;role:Role;lanePercent:number;pickPercent:number;games:number}
 export interface RoleCatalogue {schemaVersion:1;capturedAt:string;source:string;context:Record<string,string|number>;entries:RolePopularity[];fictional?:boolean}
 export interface Player {rank?:string; id:string; name:string; role:Role|null; pool:string[]}
-export interface ScoutPlayer {id:string;name:string;main_role:Role;rank:string|null;role_pools:Record<Role,string[]>;version:number}
+export interface ScoutPlayer {kind?:"scout";id:string;name:string;main_role:Role;rank:string|null;role_pools:Record<Role,string[]>;version:number}
 export interface ScoutTeam {id:string;name:string;roster:Record<Role,string|null>;version:number}
-export type ImportedPlayer=Omit<ScoutPlayer,'role_pools'|'version'>;
+export type LinkedPlayer=Omit<ScoutPlayer,'kind'|'main_role'> & {kind:'linked';self:boolean;library_id:string;main_role:Role|null};
+export type LibraryPlayer=ScoutPlayer|LinkedPlayer;
+export type ImportedPlayer=Omit<LibraryPlayer,'kind'|'version'|'role_pools'>;
 export interface Pick {championId:string; role:Role}
 export type DraftMode='ranked'|'tournament';
 export interface DraftCheckpoint {picks:Record<Team,string[]>;bans:Record<Team,(string|null)[]>}

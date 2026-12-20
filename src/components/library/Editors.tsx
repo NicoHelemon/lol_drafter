@@ -1,8 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
-import { ROLES, type Role, type RoleCatalogue, type ScoutPlayer, type ScoutTeam } from '../../domain/types';
+import {
+  ROLES,
+  type Role,
+  type RoleCatalogue,
+  type LibraryPlayer,
+  type ScoutPlayer,
+  type ScoutTeam,
+} from '../../domain/types';
 import { RANKS } from '../../domain/scouting';
 import { roleName } from '../../domain/roles';
-import { Position, Slot, Rank } from './Preview';
+import { LinkedMark, Position, Slot, Rank } from './Preview';
 import { Portrait, names, Search } from '../Champions';
 import { accountRoleCatalogue } from '../../lib/accounts';
 import { supabase } from '../../lib/client';
@@ -211,7 +218,7 @@ export function TeamEditor({
   change: (t: ScoutTeam) => void;
   role: Role;
   select: (r: Role) => void;
-  players: ScoutPlayer[];
+  players: LibraryPlayer[];
   create: (query: string) => void;
   busy: boolean;
 }) {
@@ -253,7 +260,10 @@ export function TeamEditor({
                   }}
                 >
                   <Position role={r} />
-                  <span>{player?.name ?? (team.roster[r] === null ? 'Choose player' : 'Unavailable')}</span>
+                  <span>
+                    <LinkedMark player={player} />
+                    {player?.name ?? (team.roster[r] === null ? 'Choose player' : 'Unavailable')}
+                  </span>
                 </button>
                 {player && (
                   <>

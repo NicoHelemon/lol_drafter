@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Modal, Consent } from './Links';
+import { useEffect, useRef, useState } from 'react';
 import { shared, inviteCode, type Snapshot, type Space } from '../../lib/shared';
 import { errorMessage } from '../../lib/errors';
 import type { ScoutPlayer } from '../../domain/types';
@@ -6,34 +7,6 @@ import type { Spaces } from './useSpaces';
 import './sharing.css';
 
 type Panel = 'choose' | 'create' | 'members' | 'invite' | 'delete' | 'copy' | 'rename';
-function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current!;
-    d.showModal();
-    return () => d.close();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      className="share-modal"
-      aria-label={title}
-      onKeyDown={(e) => e.stopPropagation()}
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-    >
-      <header>
-        <h2>{title}</h2>
-        <button aria-label="Close panel" onClick={close}>
-          ×
-        </button>
-      </header>
-      {children}
-    </dialog>
-  );
-}
 function spaceName(s: Space, list: Space[]) {
   return (
     s.name +
@@ -88,6 +61,8 @@ export function Sharing({
   copy?: ScoutPlayer;
   notify: (msg: string) => void;
 }) {
+  const scouting = view?.players.filter((p) => p.kind !== 'linked').length ?? 0;
+  const mine = view?.links?.find((p) => p.self);
   const [panel, open] = useState<Panel>(),
     [name, setName] = useState(''),
     [dest, target] = useState(''),
@@ -142,7 +117,7 @@ export function Sharing({
       action,
       label: name,
       person: person ?? null,
-      counts: view ? [view.players.length, view.teams.length] : null,
+      counts: view ? [scouting, view.teams.length] : null,
     });
     if (action === 'create' || !id) {
       open(undefined);
@@ -283,8 +258,8 @@ export function Sharing({
             {panel === 'invite' && view?.owner && (
               <>
                 <p>
-                  Anyone with this invitation can join <b>{view.name}</b> and edit or delete its players and
-                  teams. Links last seven days.
+                  Anyone with this invitation can join <b>{view.name}</b> and edit or delete its scouting
+                  records and teams. Links last seven days.
                 </p>
                 {link && (
                   <>
@@ -331,6 +306,20 @@ export function Sharing({
             {panel === 'members' && view && (
               <>
                 <h3>{view.name}</h3>
+                {view.links && (
+                  <Consent
+                    key={mine?.id ?? scope.space}
+                    grant={{
+                      id: scope.space,
+                      name: view.name,
+                      ref: mine?.id,
+                      teams: view.teams
+                        .filter((t) => mine && Object.values(t.roster).includes(mine.id))
+                        .map((t) => t.name),
+                    }}
+                    done={sync}
+                  />
+                )}
                 {view.members.map((m) => (
                   <div className="member-row" key={m.id}>
                     <span>
@@ -362,7 +351,7 @@ export function Sharing({
                                   m.name +
                                   ' from ' +
                                   view.name +
-                                  '? They lose access. Players and teams stay. Any active link will be revoked.',
+                                  '? They lose access. Their linked profile is removed from teams. Scouting records stay. The invitation expires.',
                               )
                             )
                               void run(() => manage('remove', m.id));
@@ -387,7 +376,11 @@ export function Sharing({
                       onClick={() => {
                         if (
                           allow() &&
-                          confirm('Leave ' + view.name + '? Players and teams will stay in this library.')
+                          confirm(
+                            'Leave ' +
+                              view.name +
+                              '? Your linked profile will be removed from teams. Scouting records stay.',
+                          )
                         )
                           void run(() => manage('leave'));
                       }}
@@ -401,8 +394,8 @@ export function Sharing({
             {panel === 'delete' && view?.owner && (
               <>
                 <p>
-                  All members will lose access. Permanently delete {view.players.length}{' '}
-                  {view.players.length === 1 ? 'player' : 'players'} and {view.teams.length}{' '}
+                  All members will lose access and profile sharing ends. Permanently delete {scouting}{' '}
+                  {scouting === 1 ? 'player' : 'players'} and {view.teams.length}{' '}
                   {view.teams.length === 1 ? 'team' : 'teams'} in this library only. Existing imports will
                   stay.
                 </p>
