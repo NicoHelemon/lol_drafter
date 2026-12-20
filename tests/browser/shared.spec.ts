@@ -9,7 +9,7 @@ test('shared scouting between accounts, lease handover, independent import and r
   page,
   browser,
 }) => {
-  test.setTimeout(150000);
+  test.setTimeout(240000);
   const db = new PGlite();
   const bob = await browser.newPage();
   try {
@@ -52,6 +52,7 @@ test('shared scouting between accounts, lease handover, independent import and r
         token_type: 'bearer',
       };
       await p.addInitScript((s) => localStorage.setItem('sb-127-auth-token', JSON.stringify(s)), session);
+      await p.routeWebSocket(/realtime/, () => {});
       await p.route('http://127.0.0.1:54321/**', async (route) => {
         const req = route.request(),
           op = new URL(req.url()).pathname.split('/').pop()!;
@@ -61,11 +62,16 @@ test('shared scouting between accounts, lease handover, independent import and r
         try {
           if (op === 'user') json = user;
           if (op === 'user_profiles')
-            json = [
-              { user_id: uid, display_name: name, role_pools: pools, onboarding_complete: true, version: 1 },
-            ];
+            json = (await db.query('select * from user_profiles where user_id=$1', [uid])).rows;
+          if (op === 'rooms')
+            json = (await db.query('select * from rooms where host_id=$1', [uid])).rows[0] ?? null;
+          if (op === 'refresh_room_statistics')
+            json = (await db.query('select * from rooms where host_id=$1', [uid])).rows[0];
           if (op === 'my_account_login') json = { login_name: name, has_password: true };
-          if (/^scout_[a-z]+$/.test(op) && req.method() === 'POST') {
+          if (
+            (/^scout_[a-z_]+$/.test(op) || ['create_room', 'save_my_player_profile'].includes(op)) &&
+            req.method() === 'POST'
+          ) {
             const data = req.postDataJSON() ?? {};
             const keys = Object.keys(data);
             if (!keys.every((k) => /^[a-z_]+$/.test(k))) throw Error('Invalid parameter');
@@ -93,8 +99,15 @@ test('shared scouting between accounts, lease handover, independent import and r
     const btn = (p: Page, name: string) => p.getByRole('button', { name, exact: true });
     const click = (name: string) => btn(page, name).click();
     const shot = async (file: string, p = page) => {
-      if (process.env.SHARED_GALLERY)
-        await p.screenshot({ path: process.env.SHARED_GALLERY + '/' + file + '.png' });
+      if (!process.env.SHARED_GALLERY) return;
+      await p.evaluate(async () => {
+        await Promise.all(
+          Array.from(document.images)
+            .filter((img) => img.getBoundingClientRect().top < innerHeight)
+            .map((img) => img.decode().catch(() => {})),
+        );
+      });
+      await p.screenshot({ path: process.env.SHARED_GALLERY + '/' + file + '.png' });
     };
     await connect(page, 'Alice');
     await connect(bob, 'Bob');
@@ -193,6 +206,91 @@ test('shared scouting between accounts, lease handover, independent import and r
         ).toBeLessThanOrEqual(1);
       }
     await page.setViewportSize({ width: 1366, height: 768 });
+    await btn(bob, '2 members').click();
+    await shot('command', bob);
+    await btn(bob, 'Share my player profile').click();
+    await shot('consent', bob);
+    await btn(bob, 'Share profile').click();
+    await expect(btn(bob, 'Stop sharing my profile')).toBeVisible();
+    await btn(bob, 'Close panel').click();
+    await btn(bob, 'View linked profile Bob').click();
+    await shot('own', bob);
+    await btn(bob, 'Edit my profile').click();
+    await btn(bob, 'Shared with 1 library').click();
+    await shot('permissions', bob);
+    await bob.getByRole('dialog', { name: 'Profile sharing' }).getByLabel('Close panel').click();
+    await btn(bob, 'Edit Mid pool').click();
+    await btn(bob, 'Darius').click();
+    await btn(bob, 'Save profile').click();
+    await expect(bob.getByRole('dialog', { name: 'My profile' })).toHaveCount(0);
+    await expect(bob.locator('.linked-row').filter({ hasText: 'Mid' })).toContainText('Darius');
+    await btn(bob, 'Close panel').click();
+    await btn(page, 'View linked profile Bob').waitFor();
+    await shot('mixed');
+    await page.getByLabel('Player source').selectOption('linked');
+    await expect(btn(page, 'Edit player Shadow')).toHaveCount(0);
+    await page.getByLabel('Player source').selectOption('all');
+    await click('View linked profile Bob');
+    await expect(btn(page, 'Edit my profile')).toHaveCount(0);
+    await shot('detail');
+    for (const width of [960, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await shot('detail' + width);
+      expect(
+        await page.locator('dialog[open]').evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1);
+    }
+    await click('Close panel');
+    await shot('mobile');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.getByRole('tab', { name: /^Teams/ }).click();
+    await click('Edit team Jura Gaming');
+    await click('Edit');
+    await page.getByRole('tab', { name: /^Mid/ }).click();
+    await page.getByRole('option', { name: 'Bob (linked)' }).waitFor();
+    await shot('selector');
+    await page.getByRole('option', { name: 'Bob (linked)' }).click();
+    await shot('team');
+    await click('Save team');
+    await expect(page.locator('.lib-card')).toContainText('3/5 players');
+    const second = await browser.newPage();
+    await connect(second, 'Charlie');
+    await second.goto(url);
+    await btn(second, 'Join library').click();
+    await btn(second, '3 members').waitFor();
+    await second.goto('/');
+    await btn(second, 'Create room').click();
+    await btn(second, 'Import ally team').click({ timeout: 12000 });
+    await second.locator('.import-result').first().click({ timeout: 10000 });
+    await expect(second.locator('.imported-team-name')).toContainText('Jura Gaming');
+    await shot('room', second);
+    await bob.goto('/analysis');
+    await btn(bob, 'Import enemy team').click();
+    await bob.locator('.import-result').first().waitFor();
+    await shot('import-team', bob);
+    await bob.locator('.import-result').first().click();
+    await expect(bob.getByLabel('Mid enemy configuration')).toContainText('Bob');
+    await bob.getByLabel('Mid enemy configuration').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await shot('analysis', bob);
+    await click('Edit team Jura Gaming');
+    await click('Edit');
+    await page.getByLabel('Team name').fill('Not saved');
+    await bob.goto('/library');
+    await btn(bob, '3 members').click();
+    await btn(bob, 'Stop sharing my profile').click();
+    await expect(
+      bob.getByRole('dialog', { name: 'Stop sharing?' }).getByText('Jura Gaming', { exact: true }),
+    ).toBeVisible();
+    await shot('revoke', bob);
+    await btn(bob, 'Stop sharing').click();
+    await expect(page.getByText(/linked player is no longer available/)).toBeVisible();
+    await shot('stale');
+    page.once('dialog', (d) => d.accept());
+    await click('Cancel');
+    await expect(page.locator('.lib-card')).toContainText('2/5 players');
+    await shot('vacant');
+    await expect(second.locator('.imported-team-name')).toContainText('Jura Gaming');
+
     await bob.goto('/analysis');
     await btn(bob, 'Import enemy Top player').click();
     await expect(bob.getByLabel('Source library')).toContainText('PolyLAN');
@@ -200,10 +298,7 @@ test('shared scouting between accounts, lease handover, independent import and r
     await shot('import', bob);
     await bob.locator('.import-result').first().click();
     await expect(bob.getByLabel('Top enemy configuration')).toContainText('Shadow');
-    const second = await browser.newPage();
-    await connect(second, 'Charlie');
-    await second.goto(url);
-    await btn(second, 'Join library').click();
+    await second.goto('/library');
     await btn(second, 'Edit player Shadow').click();
     await btn(second, 'Edit').click();
     await second.getByLabel('Player name').fill('Unsaved');

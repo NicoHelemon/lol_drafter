@@ -40,7 +40,7 @@ async function mock(page:Page,{ready=true,legacy=false,signedIn=false,invitation
   else if(path.endsWith('/rpc/my_account_login'))result={login_name:state.loginName,has_password:state.hasPassword};
   else if(path.endsWith('/rpc/login_name_available'))result=body.proposed_name!=='taken_name';
   else if(path.endsWith('/rpc/set_my_login_name')){state.loginName=body.proposed_name;result=null;}
-  else if(path.endsWith('/rpc/scout_spaces'))result=[];
+  else if(path.endsWith('/rpc/scout_spaces')||path.endsWith('/rpc/scout_permissions'))result=[];
   else if(path.endsWith('/scout_players')||path.endsWith('/scout_teams'))result=[];
   else if(path.endsWith('/rpc/save_my_role_pool')){
    if(body.expected_version!==state.profile.version){status=400;result={message:'Conflict: profile updated'};}

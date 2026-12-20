@@ -7,7 +7,7 @@ import GuideLink from './components/GuideLink';
 import InvitationButton from './components/InvitationButton';
 import RoomData from './components/RoomData';
 import {importScouting} from './lib/scouting';
-import type {ScoutPlayer,ScoutTeam} from './domain/types';
+import type {LibraryPlayer,ScoutTeam} from './domain/types';
 import {savedInvitation,rememberInvitation,forgetInvitation} from './lib/invitations';
 import {readAccount,signOutAccount,saveRoomPool,type Account} from './lib/accounts';
 import {startDraft,chooseBan} from './domain/progression';
@@ -310,7 +310,7 @@ export default function App() {
   async function savePersonal(role:Role){if(!room||!account||busy)return;const me=room.state.players.find(p=>p.id===uid&&p.role===role);if(!me||!confirm(`Save these ${roleName(role)} candidates as your personal ${roleName(role)} pool?`))return;await run(async()=>{const profile=await saveRoomPool(role,rolePool(room.state,'ally',role),me.name);setAccount({...account,profile});setSync('Personal pool saved');});}
   function openLibrary(){if(!supabase||account&&account.profile?.onboarding_complete!==false)location.assign("/library");else{setLibraryRequested(true);setAccountOpen(true);}}
   useEffect(()=>{if(!libraryRequested||accountOpen)return;if(account&&account.profile?.onboarding_complete!==false)location.assign("/library");setLibraryRequested(false);},[libraryRequested,accountOpen,account?.id,account?.profile?.onboarding_complete]);
-  async function loadScouting(target:{team:Team;role:Role|null},entry:ScoutPlayer|ScoutTeam|null){
+  async function loadScouting(target:{team:Team;role:Role|null},entry:LibraryPlayer|ScoutTeam|null){
     if(!room||busy)return;
     await run(async()=>{try{setRoom(await importScouting(room,target.team,target.role,entry));setScoutPicker(null);}catch(e){setRoom(await readRoom(room.id));throw e;}});
   }

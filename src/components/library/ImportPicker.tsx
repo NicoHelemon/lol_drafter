@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { rosterError, rosterSize } from '../../domain/scouting';
-import { ROLES, type Team, type Role, type State, type ScoutPlayer } from '../../domain/types';
+import { ROLES, type Team, type Role, type State, type LibraryPlayer } from '../../domain/types';
 import { roleName } from '../../domain/roles';
 import { errorMessage } from '../../lib/errors';
 import { supabase } from '../../lib/client';
@@ -10,7 +10,7 @@ import { Source } from './Sharing';
 import { useSpaces, useSnapshot, type Spaces } from './useSpaces';
 import { snapshot } from '../../lib/shared';
 import { ScopedLibrary } from '../ScoutingLibrary';
-import { Position, Rank } from './Preview';
+import { LinkedMark, Position, Rank } from './Preview';
 import { defaults, findPlayers, findTeams, indexLibrary, type Entry } from './model';
 import { RoleIcon } from '../RoleIcon';
 import { Portrait, names } from '../Champions';
@@ -21,7 +21,7 @@ type Props = {
   role: Role | null;
   state?: State;
   busy?: boolean;
-  onChoose: (entry: Entry, players: ScoutPlayer[]) => void;
+  onChoose: (entry: Entry, players: LibraryPlayer[]) => void;
   onClose: () => void;
 };
 export default function ImportPicker(props: Props) {
@@ -166,7 +166,11 @@ function Picker({
             <div className="import-results">
               {entries.map((entry) => {
                 const used =
-                  role && ROLES.some((r) => r !== role && state?.lineups?.[team]?.[r]?.id === entry.id);
+                  role &&
+                  ROLES.some(
+                    (r) =>
+                      r !== role && state?.lineups?.[team]?.[r]?.id === entry.id.replace(/^profile:/, ''),
+                  );
                 const reason =
                   'roster' in entry
                     ? (rosterError(entry.roster, library!.players) ??
@@ -180,7 +184,10 @@ function Picker({
                       analysis
                         ? entry.name +
                           ' ' +
-                          ('roster' in entry ? rosterSize(entry) + '/5 players' : roleName(entry.main_role))
+                          ('roster' in entry
+                            ? rosterSize(entry) + '/5 players'
+                            : (entry.main_role ? roleName(entry.main_role) : 'No preference') +
+                              (entry.kind === 'linked' ? ' linked' : ''))
                         : undefined
                     }
                     disabled={pending || !!used || !!reason}
@@ -211,7 +218,10 @@ function Picker({
                     {'main_role' in entry ? (
                       <>
                         <span>
-                          <b>{entry.name}</b>
+                          <b>
+                            <LinkedMark player={entry} />
+                            {entry.name}
+                          </b>
                           <span className="lib-facts">
                             <Position role={entry.main_role} />
                             <Rank rank={entry.rank} />
@@ -240,6 +250,7 @@ function Picker({
                           {ROLES.map((r) => (
                             <span key={r}>
                               <RoleIcon role={r} />
+                              {entry.roster[r] && <LinkedMark player={index?.players.get(entry.roster[r])} />}
                               {entry.roster[r] === null
                                 ? '—'
                                 : (index?.players.get(entry.roster[r])?.name ?? 'Missing player')}

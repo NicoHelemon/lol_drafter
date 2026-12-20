@@ -1,3 +1,4 @@
+import { MyShares } from './library/Links';
 import { useEffect, useRef, useState } from 'react';
 import { type Account, readProfile, emptyPools, saveProfile, supportsPreferences } from '../lib/accounts';
 import { errorMessage } from '../lib/errors';
@@ -135,6 +136,7 @@ export default function PersonalProfile({ account, onChange, onClose }: Props) {
             </span>
           </span>
           <h1>{onboarding ? 'Set up your player profile' : 'My profile'}</h1>
+          {!onboarding && <MyShares />}
           <button disabled={busy} aria-label="Close account" onClick={cancel}>
             ×
           </button>

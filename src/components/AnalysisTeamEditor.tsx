@@ -30,7 +30,7 @@ export default function AnalysisTeamEditor({side,team,onChange,catalogue,blocked
    return <article className="seat analysis-role" key={role} aria-label={`${roleName(role)} ${side} configuration`}>
     <div className="seat-top"><span className="seat-role"><RoleIcon role={role}/><b>{roleName(role)}</b></span><button className="small-button scout-import-button" aria-label={`Import ${side} ${roleName(role)} player`} onClick={()=>setImporting(role)}>Import player</button></div>
     <PlayerIdentity name={seat.player?.identity.name} rank={seat.player?.identity.rank} className={seat.player?'imported-player':''} actions={seat.player&&<button className="remove-scout" aria-label={`Remove ${side} ${roleName(role)} player`} title="Remove this imported profile from the analysis" onClick={()=>onChange(removeAnalysisPlayer(team,role))}>×</button>}>
-     {seat.player&&<small title={`Main role: ${roleName(seat.player.identity.mainRole)}`}>{roleName(seat.player.identity.mainRole)}</small>}
+     {seat.player&&<small title={`Main role: ${(seat.player.identity.mainRole?roleName(seat.player.identity.mainRole):'No preference')}`}>{(seat.player.identity.mainRole?roleName(seat.player.identity.mainRole):'No preference')}</small>}
     </PlayerIdentity>
      <div className="pool-tiles analysis-candidates" aria-label={`${title} ${roleName(role)} candidates`}>
       {visible.map(id=><div className={`draft-champion-tile${choice===id?' tile-selected':''}${unavailable(id)?' tile-unavailable':''}`} key={id} data-champion={id} title={unavailable(id)?`${names[id]} is already selected or banned`:names[id]}>

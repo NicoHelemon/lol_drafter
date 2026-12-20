@@ -1,5 +1,13 @@
 import { supabase, identity, saveRoom } from './rooms';
-import { ROLES, type ScoutPlayer, type ScoutTeam, type Room, type Role, type Team } from '../domain/types';
+import {
+  ROLES,
+  type LibraryPlayer,
+  type ScoutPlayer,
+  type ScoutTeam,
+  type Room,
+  type Role,
+  type Team,
+} from '../domain/types';
 import {
   emptyRolePools,
   importProfiles,
@@ -10,7 +18,7 @@ import {
 } from '../domain/scouting';
 import { validatePool } from '../domain/rolePools';
 export interface ScoutLibrary {
-  players: ScoutPlayer[];
+  players: LibraryPlayer[];
   teams: ScoutTeam[];
 }
 const localKey = 'draftroom-scout-library';
@@ -151,7 +159,7 @@ export async function importScouting(
   room: Room,
   team: Team,
   role: Role | null,
-  entry: ScoutPlayer | ScoutTeam | null,
+  entry: LibraryPlayer | ScoutTeam | null,
 ): Promise<Room> {
   if (room.host_id !== (await identity())) throw Error('Only the host can import profiles');
   const isTeam = !!entry && 'roster' in entry;
@@ -185,11 +193,16 @@ export async function importScouting(
   };
   const space = (entry as { library_id?: string } | null)?.library_id;
   if (space && entry) {
-    const { error, data } = await supabase.rpc('scout_import', {
-      ...args,
-      space,
-      entry_version: entry.version,
-    });
+    const { error, data } = await supabase.rpc(
+      ('roster' in entry ? Object.values(entry.roster) : [entry.id]).some((id) => id?.startsWith('profile:'))
+        ? 'scout_import_mixed'
+        : 'scout_import',
+      {
+        ...args,
+        space,
+        entry_version: entry.version,
+      },
+    );
     if (error) throw error;
     return data;
   }
