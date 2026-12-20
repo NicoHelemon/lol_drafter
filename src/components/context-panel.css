@@ -1,0 +1,48 @@
+.context-panel[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 13px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100svh - 16px);
+  overflow: auto;
+  background: #111d2d;
+  color: #edf2f9;
+  border: 1px solid #394a61;
+  border-radius: 12px;
+  box-shadow: 0 20px 70px #000a;
+  font-size: 15px;
+}
+.context-panel[popover] strong,
+.context-panel[popover] small {
+  display: block;
+  padding: 4px 12px 8px;
+  max-width: 280px;
+  overflow-wrap: anywhere;
+}
+.context-panel[popover] small {
+  color: #b1c0d3;
+  padding-top: 0;
+}
+.context-panel[popover] button {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  background: transparent;
+  padding: 0 12px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.context-panel[popover] button svg {
+  color: #f3d28f;
+}
+.context-panel[popover] button:not(:disabled):is(:hover, :focus-visible) {
+  background: #203049;
+}

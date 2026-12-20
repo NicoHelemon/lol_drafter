@@ -1,3 +1,4 @@
+import { createGuestRoom } from './create-room';
 import {test,expect,type Page} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
 import {ROLES} from '../../src/domain/types';
@@ -17,7 +18,7 @@ test('team autocomplete suggests dynamically and imports replace immediately wit
  test.setTimeout(120000);await seed(page);await library(page,'Teams');await page.getByRole('button',{name:'Create your first team',exact:true}).click();await expect(page.locator('.library-grid')).toBeHidden();await page.getByLabel('Team name',{exact:true}).fill('Polylan');
  for(const r of ROLES){const label=r==='ADC'?'Bottom':r;await page.getByRole('tab',{name:new RegExp('^'+label+' ')}).click();const input=page.getByRole('combobox',{name:`${label} team player`,exact:true});await input.fill('Joh');await expect(page.getByRole('listbox',{name:`${label} player suggestions`})).toBeVisible();await page.getByRole('option',{name:'John '+r,exact:true}).click();await expect(input).toHaveValue('John '+r);}
  await screenshot(page,'team-editor');await page.getByRole('button',{name:'Save team',exact:true}).click();await expect(page.getByRole('button',{name:'Edit team Polylan',exact:true})).toBeVisible();await page.getByRole('button',{name:'Close library',exact:true}).click();
- await page.getByPlaceholder('Your name').fill('Coach');await expect(page.getByRole('button',{name:'Tournament draft',exact:true})).toHaveCount(0);await page.getByRole('button',{name:/Create room/}).click();await selectMode(page,'open');
+ await expect(page.getByRole('button',{name:'Tournament draft',exact:true})).toHaveCount(0);await createGuestRoom(page, 'Coach');await selectMode(page,'open');
  let dialogs=0;page.on('dialog',async d=>{dialogs++;expect(d.message()).toMatch(/Back to lobby/);await d.accept();});
  await page.getByRole('button',{name:'Import ally team',exact:true}).click();await page.getByRole('textbox',{name:'Search teams',exact:true}).fill('John');await page.getByRole('button',{name:/Polylan/}).click();
  const top=page.getByRole('group',{name:'Top role',exact:true});await expect(top).toContainText('John Top');await expect(top.locator('.pool-tile')).toHaveCount(1);
@@ -40,7 +41,13 @@ test('team editor has five simultaneous positions and one search with contextual
  page.once('dialog',d=>d.accept());await page.getByRole('tab',{name:/^Players/}).click();await expect(page.locator('.player-card')).toHaveCount(5);
 });
 test('home cards share styling and the lobby mode has a visible explanation',async({page})=>{
- await page.goto('/');const cards=page.locator('.home-navigation-card');await expect(cards).toHaveCount(3);await expect(cards.first()).toHaveText('Create room →');await expect(cards.nth(1)).toHaveText('Library →');await expect(cards.last()).toHaveText('Analyze composition →');await expect(page.locator('.home-menu .primary')).toHaveCount(0);await page.getByPlaceholder('Your name').fill('Coach');await cards.first().click();
+ await page.goto('/');
+ const cards=page.locator('.home-card');
+ await expect(cards).toHaveCount(3);
+ await expect(cards.first()).toContainText('Live draft');
+ await expect(cards.nth(1)).toContainText('Draft analysis');
+ await expect(cards.last()).toContainText('Library');
+ await createGuestRoom(page, 'Coach');
  await expect(page.getByRole('radiogroup',{name:'Draft mode'})).toBeVisible();
  await expect(page.locator('#chosen-mode-description')).toContainText('in any order');
  await screenshot(page,'lobby-header');

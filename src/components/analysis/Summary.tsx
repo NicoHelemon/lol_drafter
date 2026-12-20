@@ -57,7 +57,7 @@ function context(s: Reference) {
     (s.method === 'exact' ? ' matchups' : ' draws') +
     ' / Seed ' +
     s.frame.seed +
-    (s.frame.detail ? ' / Inspected lineup' : ' / Board')
+    (s.frame.detail ? ' / Inspected composition' : ' / Board')
   );
 }
 export function Summary({
@@ -95,7 +95,7 @@ export function Summary({
         ))}
         {now.fixed && (
           <div className="certain">
-            <b>Both lineups are determined</b>
+            <b>Both compositions are determined</b>
             <small>Only one legal matchup remains.</small>
           </div>
         )}

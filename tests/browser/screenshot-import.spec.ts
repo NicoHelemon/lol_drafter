@@ -1,3 +1,4 @@
+import { createGuestRoom } from './create-room';
 import {selectMode} from './lobby-mode';
 import {test,expect,type Page} from '@playwright/test';
 import {readFileSync,existsSync} from 'node:fs';
@@ -77,7 +78,7 @@ test('real screenshot pixels are recognized under production CSP without externa
   const contentType=navigation?'text/html':path.endsWith('.js')?'text/javascript':path.endsWith('.json')?'application/json':path.endsWith('.css')?'text/css':path.endsWith('.wasm')?'application/wasm':path.endsWith('.png')?'image/png':'application/octet-stream';
   await route.fulfill({body:readFileSync(path),headers:{'content-type':contentType,'content-security-policy':csp}});
  });
- await page.goto('/production-check');await page.getByPlaceholder('Your name').fill('Pixels');await page.getByRole('button',{name:'Create room'}).click();await selectMode(page,'open');await page.getByRole('button',{name:'Start draft'}).click();
+ await page.goto('/production-check');await createGuestRoom(page, 'Pixels');await selectMode(page,'open');await page.getByRole('button',{name:'Start draft'}).click();
  const data=await page.evaluate(async portraits=>{
   const canvas=document.createElement('canvas');canvas.width=960;canvas.height=540;const ctx=canvas.getContext('2d')!;ctx.fillStyle='#09131f';ctx.fillRect(0,0,960,540);
   const ids=['58','64','103','54','234','1','2','3','4','5','6','7','8','9','10'];const images=new Map<string,HTMLImageElement>();

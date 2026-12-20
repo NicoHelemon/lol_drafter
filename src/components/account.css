@@ -406,14 +406,6 @@ dialog.account-panel::backdrop {
     height: 40px;
   }
 }
-.account-home .account-exit {
-  color: var(--muted);
-  background: transparent;
-  border-color: transparent;
-}
-.account-home b {
-  overflow-wrap: anywhere;
-}
 .personal .profile-summary,
 .personal .profile-help,
 .personal .profile-compat {

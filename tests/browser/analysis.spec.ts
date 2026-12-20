@@ -549,7 +549,13 @@ test('infers singleton exotic enemies and refuses an imported empty role without
   await expect(page.getByRole('button', { name: /^Analy(ze|sis)$/ })).toBeDisabled();
   await expect(page.getByRole('status').filter({ hasText: 'imported Top enemy pool is empty' })).toBeVisible();
   await button(page, 'Empty profile options, Top enemy').click();
-  await button(page, 'Remove player').click();
+  const options = page.getByRole('group', { name: 'Player options' });
+  await expect(options).toContainText('Empty profile');
+  await expect(options.getByRole('button')).toHaveText(['Import player', 'Clear role']);
+  await page.keyboard.press('Escape');
+  await expect(options).toBeHidden();
+  await button(page, 'Empty profile options, Top enemy').click();
+  await button(page, 'Clear role').click();
   await analyze(page);
 });
 

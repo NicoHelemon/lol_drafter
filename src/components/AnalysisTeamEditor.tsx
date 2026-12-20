@@ -14,7 +14,8 @@ import {
 } from '../analysis/teams';
 import ImportPicker from './library/ImportPicker';
 import { names } from './Champions';
-import { Dialog, Face, Icon, RolePic } from './analysis/UI';
+import ContextPanel from './ContextPanel';
+import { Face, Icon, RolePic } from './analysis/UI';
 import Catalogue from './analysis/Catalogue';
 
 // The top layer avoids clipping the overflow grid against the board.
@@ -139,6 +140,7 @@ function Seat({
     measure();
     return () => observer.disconnect();
   }, []);
+  const [anchor, options] = useState<HTMLButtonElement>();
   const seat = team.seats[role],
     player = seat.player,
     who = player?.identity,
@@ -231,7 +233,8 @@ function Seat({
           who ? who.name + ' options, ' + title + ' ' + side : 'Import ' + side + ' ' + title + ' player'
         }
         title={meta}
-        onClick={open}
+        aria-expanded={who ? !!anchor : undefined}
+        onClick={e => who ? options(anchor ? undefined : e.currentTarget) : open()}
       >
         <b>
           {who?.name ?? title} {modified ? '*' : ''}
@@ -246,6 +249,14 @@ function Seat({
           {status}
         </small>
       </button>
+      {anchor && who && (
+        <ContextPanel label="Player options" anchor={anchor} close={() => options(undefined)}>
+          <strong>{who.name}</strong>
+          <small>{[title, who.rank].filter(Boolean).join(' / ')}</small>
+          <button onClick={open}><Icon name="import" />Import player</button>
+          <button onClick={() => update(removeAnalysisPlayer(team, role))}><Icon name="close" />Clear role</button>
+        </ContextPanel>
+      )}
       <div className="pool analysis-candidates" ref={ref}>
         {!ids.length ? (
           <button
@@ -284,8 +295,7 @@ function Seat({
 }
 export default function AnalysisTeamEditor({ teams, change, blocked, catalogue }: Props) {
   const [picker, pick] = useState<{ side: Team; role: Role }>(),
-    [importing, load] = useState<Target>(),
-    [menu, options] = useState<Target>();
+    [importing, load] = useState<Target>();
   function head(side: Team) {
     const ally = side === 'ally',
       team = teams[side];
@@ -345,7 +355,7 @@ export default function AnalysisTeamEditor({ teams, change, blocked, catalogue }
         {...{ side, role, blocked }}
         team={teams[side]}
         update={(t) => change(side, t)}
-        open={() => (teams[side].seats[role].player ? options({ side, role }) : load({ side, role }))}
+        open={() => load({ side, role })}
         edit={() => pick({ side, role })}
       />
     );
@@ -354,7 +364,6 @@ export default function AnalysisTeamEditor({ teams, change, blocked, catalogue }
   const target = picker && teams[picker.side],
     selected = picker && target?.seats[picker.role];
   const initial = picker && selected ? seatPool(selected, picker.role) : [];
-  const profile = menu && menu.role !== 'team' ? teams[menu.side].seats[menu.role].player?.identity : null;
   return (
     <section className="board wide" aria-label="Team configuration">
       <div className="pair heads">
@@ -372,40 +381,6 @@ export default function AnalysisTeamEditor({ teams, change, blocked, catalogue }
           {seat('enemy', role)}
         </div>
       ))}
-      {menu && profile && (
-        <Dialog label="Player options" title={profile.name} close={() => options(undefined)}>
-          <p>
-            {profile.mainRole ? roleName(profile.mainRole) : 'No preference'} / {profile.rank ?? 'Rank not set'}.
-            Changes to this pool stay in Analysis.
-          </p>
-          <div className="player-options">
-            <button
-              onClick={() => {
-                load(menu);
-                options(undefined);
-              }}
-            >
-              Import player
-            </button>
-            <button
-              onClick={() => {
-                if (menu.role !== 'team') pick({ side: menu.side, role: menu.role });
-                options(undefined);
-              }}
-            >
-              Edit candidates
-            </button>
-            <button
-              onClick={() => {
-                if (menu.role !== 'team') change(menu.side, removeAnalysisPlayer(teams[menu.side], menu.role));
-                options(undefined);
-              }}
-            >
-              Remove player
-            </button>
-          </div>
-        </Dialog>
-      )}
       {picker && target && (
         <Catalogue
           {...picker}

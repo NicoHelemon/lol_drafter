@@ -1,3 +1,4 @@
+import { createGuestRoom } from './create-room';
 import { expect, test, type Page } from '@playwright/test';
 import { ROLES } from '../../src/domain/types';
 import { roleName } from '../../src/domain/roles';
@@ -58,8 +59,7 @@ test('scout a complete roster in context, edit a profile, return to a pending To
   await tab(page, 'Teams');
   await expect(page.locator('.lib-slot').first().locator('.portrait')).toHaveCount(2);
   await btn('Close library').click();
-  await page.getByPlaceholder('Your name').fill('Scout');
-  await btn('Create room').click();
+  await createGuestRoom(page, 'Scout');
   await page.getByRole('radio', { name: 'Tournament' }).click();
   const url = page.url();
   await btn('Import enemy team').click();
@@ -234,8 +234,7 @@ test('empty team, gradual scouting, stale deletion confirmation and independent 
  page.once('dialog',d=>d.accept());
  await btn('Cancel').click();
  await btn('Close library').click();
- await page.getByPlaceholder('Your name').fill('Coach');
- await btn('Create room').click();
+ await createGuestRoom(page, 'Coach');
  await page.getByRole('radio',{name:'Tournament'}).click();
  await btn('Import enemy team').click();
  await expect(page.locator('.import-result').first()).toBeDisabled();

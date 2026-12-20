@@ -32,7 +32,7 @@ export default function AnalysisPage() {
   const [draftSeed, enter] = useState(seed);
   const [away, setAway] = useState(false);
   useEffect(() => {
-    document.title = 'Analyze composition | Draftroom';
+    document.title = 'Draft analysis | Draftroom';
     const check = () => setAway(scrollY > 220);
     window.addEventListener('scroll', check);
     return () => window.removeEventListener('scroll', check);
@@ -68,9 +68,9 @@ export default function AnalysisPage() {
     : space.kind === 'multiple'
       ? (space.exactCount === undefined ? '≤ ' : '') +
         (space.exactCount ?? space.upperBound).toLocaleString('en-US') +
-        ' allied lineups'
+        ' allied compositions'
       : space.kind === 'unique'
-        ? '1 allied lineup'
+        ? '1 allied composition'
         : 'Solo Queue roles';
   function choose(side: Team, role: Role, id: string) {
     const team = structuredClone(frame[side]);
@@ -104,7 +104,7 @@ export default function AnalysisPage() {
               DRAFT<em>ROOM</em>
             </span>
           </a>
-          <h1>Analyze composition</h1>
+          <h1>Draft analysis</h1>
           <div className="analysis-data">
             {context ? (
               <>
@@ -198,7 +198,7 @@ export default function AnalysisPage() {
           <div className="calls">
             <small
               className="availability"
-              title={w.reason || 'Legal allied lineups or upper bound before uniqueness constraints'}
+              title={w.reason || 'Legal allied compositions or upper bound before uniqueness constraints'}
             >
               {count}
             </small>
