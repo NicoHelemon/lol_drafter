@@ -11,8 +11,8 @@
   --gold: #f2ce87;
   --a: #88c9ff;
   --b: #ff999c;
-  --pos: #64dbba;
-  --neg: #ff9497;
+  --pos: #56e1bd;
+  --neg: #ff858b;
   --gap: clamp(10px, 0.9vw, 18px);
   --pad: clamp(14px, 2.1vw, 44px);
   --head: 60px;
@@ -173,8 +173,23 @@
   height: var(--unit);
   width: var(--unit);
   border-radius: 5px;
-  background-position: center;
-  background-size: cover;
+}
+.uxa .face {
+  position: relative;
+  overflow: hidden;
+}
+.uxa .face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The square game assets include a black rim. Crop the image inside its slot. */
+  transform: scale(1.1);
+}
+.uxa .face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   box-shadow: inset 0 0 0 1px #ffffff27;
 }
 .uxa .role {
@@ -467,10 +482,9 @@
 }
 .uxa .tile .pic {
   transition: filter 0.12s;
-  background-size: 110%;
 }
-.uxa .tile .asset:hover .pic,
-.uxa .selected .asset:hover .pic {
+.uxa .tile .asset:hover .face::after,
+.uxa .selected .asset:hover .face::after {
   box-shadow: inset 0 0 0 2px var(--gold);
 }
 .uxa .tile.off .pic {
@@ -568,7 +582,7 @@
   display: grid;
   grid-template-columns: 1.12fr 1fr 1fr auto;
   align-items: center;
-  padding: 14px 20px;
+  padding: 8px 20px;
   gap: 14px;
   background: linear-gradient(95deg, #18283c 0%, #111b2b 66%, #171f2c 100%);
 }
@@ -602,7 +616,7 @@
   display: flex;
   flex-direction: column;
   align-items: end;
-  gap: 5px;
+  gap: 4px;
 }
 .uxa .method .plain {
   padding: 3px 0;
@@ -672,14 +686,14 @@
   gap: 7px;
 }
 .uxa .sectionhead select,
-.uxa .sectionhead label {
+.uxa .sectionhead .diversity {
   margin-left: auto;
   font-size: 12px;
 }
 .uxa .sectionhead select {
   padding: 5px 6px;
 }
-.uxa .sectionhead label {
+.uxa .sectionhead .diversity {
   color: #bcc9db;
   display: flex;
   gap: 7px;
@@ -812,21 +826,14 @@
 .uxa .who b {
   font-size: 12.5px;
 }
-.uxa .hint {
-  display: block;
-  padding: 10px 16px;
-  border-top: 1px solid var(--line);
-}
+
 .uxa .more {
   width: 100%;
   font-size: 12px;
   border-top: 1px solid var(--line);
   padding: 9px;
 }
-.uxa .sub {
-  display: block;
-  font-size: 10.5px;
-}
+
 .uxa .banAction {
   color: #ffb5b6;
   border-color: #683f4e;
@@ -1483,12 +1490,7 @@
   pointer-events: none;
   margin-right: 6px;
 }
-@media (min-width: 990px) and (max-height: 730px) {
-  .uxa {
-    --bar: 51px;
-    --head: 51px;
-  }
-}
+
 @media (max-width: 1180px) {
   .uxa .availability {
     display: none;
@@ -1563,7 +1565,7 @@
   gap: 5px;
   min-width: 0;
 }
-.uxa .recommendation-picks .portrait {
+.uxa .recommendation-picks .face {
   width: 40px;
   height: 40px;
 }
@@ -1584,23 +1586,22 @@
   box-shadow: 0 6px 20px #0006;
   font-size: 12px;
   line-height: 1.6;
-  z-index: 30;
   text-align: left;
   font-weight: 400;
 }
-.uxa .coverage-warning .analysis-help {
-  color: var(--gold);
-  font-size: 17px;
-}
 .analysis-tooltip {
-  display: block;
+  box-sizing: border-box;
   position: fixed;
-  max-width: none;
   z-index: 1500;
   pointer-events: none;
 }
+.analysis-tooltip b {
+  display: block;
+  color: #f2ce87;
+}
 .uxa .matchup-list {
   padding: 0;
+  margin: 0;
   list-style: none;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -1659,7 +1660,7 @@
   .uxa .matchup-list .recommendation-picks > span {
     width: min(9vw, 38px);
   }
-  .uxa .matchup-list .portrait {
+  .uxa .matchup-list .face {
     width: 8vw;
     height: 8vw;
     max-width: 34px;
@@ -1865,11 +1866,18 @@
 .uxa .analysis-help {
   background: transparent;
   border: none;
-  font-size: 12px;
   padding: 0;
-  color: var(--muted);
+  font: inherit;
+  color: inherit;
   display: inline-flex;
   cursor: help;
+  text-align: inherit;
+  letter-spacing: inherit;
+}
+.uxa .analysis-help:not(:disabled):hover,
+.uxa .th:not(:disabled):hover {
+  background: transparent;
+  color: var(--gold);
 }
 /* Diagnostic tables can scroll inside their own section. */
 .uxa .analysis-table-wrap {
@@ -1883,16 +1891,142 @@
   padding: 9px 15px;
   margin: 0;
 }
-.uxa .analysis-diagnostics,
-.uxa .analysis-extremes,
-.uxa .analysis-results > details {
-  font-size: 12px;
-  padding: 11px 14px;
-  background: #101a29;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  margin-top: var(--gap);
+.uxa .report-links {
+  display: flex;
+  gap: 4px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+.uxa .report-link {
+  color: #d3dfef;
+  gap: 9px;
+}
+.uxa .report-link .ic {
+  color: #b3c6e0;
+}
+.uxa dialog.report[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: 680px;
+}
+.uxa dialog.report.worst[open] {
+  width: 880px;
+}
+.uxa dialog.report.worst[open]:has(.enemy-worst) {
+  width: 560px;
+}
+.uxa .enemy-worst .recommendation-picks {
+  justify-content: center;
+}
+.uxa .analysis-diagnostics th {
+  white-space: normal;
+}
+@media (max-width: 560px) {
+  .uxa .enemy-worst :is(th, td) {
+    padding-inline: 2px;
+    font-size: 11px;
+    white-space: normal;
+  }
+  .uxa .enemy-worst .recommendation-picks {
+    gap: 4px;
+  }
+  .uxa .enemy-worst .recommendation-picks > span {
+    width: min(10vw, 40px);
+  }
+  .uxa .enemy-worst .face {
+    --unit: min(9vw, 36px);
+  }
+  .uxa .enemy-worst small {
+    white-space: nowrap;
+  }
+}
+.uxa .report .modalhead {
+  flex: none;
+  margin-bottom: 0;
+}
+.uxa .report-content {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-height: 0;
   overflow-wrap: anywhere;
+}
+.uxa .analysis-diagnostics {
+  font-size: 13px;
+}
+.uxa .method-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 16px 0;
+}
+.uxa .method-line b {
+  color: var(--gold);
+  background: #392f21;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.uxa .breakdown {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.uxa .breakdown dl {
+  margin: 0;
+  background: #0c1522;
+  padding: 10px 13px;
+  border-radius: 7px;
+}
+.uxa .breakdown dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #b4c4da;
+  padding-block: 5px;
+}
+.uxa .breakdown dd {
+  font-weight: 600;
+  margin: 0;
+  color: #e5edf9;
+  white-space: nowrap;
+}
+.uxa .breakdown .gold,
+.uxa .breakdown .gold dd {
+  color: var(--gold);
+}
+.uxa .analysis-diagnostics details {
+  border-top: 1px solid var(--line);
+  color: #b4c4da;
+  font-size: 12px;
+}
+.uxa .analysis-diagnostics summary {
+  padding-block: 10px;
+  font-size: 13px;
+}
+.uxa .analysis-diagnostics details p {
+  margin-bottom: 9px;
+}
+.uxa .analysis-diagnostics .analysis-table-wrap {
+  margin-bottom: 12px;
+}
+@media (max-width: 650px) {
+  .uxa .breakdown {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .uxa .report-links {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .uxa .report-link {
+    gap: 5px;
+    padding-inline: 2px;
+  }
 }
 .uxa summary {
   cursor: pointer;
@@ -1901,16 +2035,73 @@
 .uxa summary:hover {
   color: var(--gold);
 }
-.uxa .small-button {
-  margin: 9px auto;
-  font-size: 12px;
+.uxa .ranking-actions {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 4px 8px;
+  border-top: 1px solid var(--line);
+}
+.uxa .ranking-actions .report-link {
+  grid-area: 1/1;
+  justify-self: start;
+}
+.uxa .show-ranking {
+  grid-area: 1/2;
+}
+@media (max-width: 600px) {
+  .uxa .ranking-actions {
+    grid-template-columns: 1fr auto;
+  }
+}
+@media (min-width: 1091px) {
+  .uxa .composition-recommendations .sectionhead {
+    min-height: 42px;
+  }
+  .uxa .rankTable th {
+    padding-block: 3px;
+  }
+  .uxa .rankTable td {
+    padding-block: 4px;
+  }
+  .uxa .rankpick {
+    --unit: clamp(34px, 4vh, 44px);
+  }
+  .uxa .rankpick small {
+    margin-top: 2px;
+    line-height: 1.2;
+  }
+}
+@media (min-width: 1091px) and (max-height: 820px) {
+  .uxa .rankTable td {
+    padding-block: 3px;
+  }
+  .uxa .composition-recommendations .sectionhead {
+    min-height: 36px;
+  }
+  .uxa .rowacts .small {
+    padding-block: 2px;
+  }
+}
+.uxa .analysis-histogram,
+.uxa .distribution {
+  display: flex;
+  flex-direction: column;
 }
 .uxa .analysis-histogram {
   margin: 0;
+  flex: 1;
 }
-.uxa .analysis-histogram svg {
+.uxa .plot-area {
+  position: relative;
+  flex: auto;
+  min-height: clamp(178px, 21vh, 255px);
+}
+.uxa .plot-area svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  display: block;
+  height: 100%;
 }
 .uxa .analysis-histogram text {
   font-size: 10.5px;
@@ -1987,15 +2178,18 @@
 body:has(.uxa dialog[open]) {
   overflow: hidden;
 }
+@media (max-width: 1250px) {
+  .uxa .rankTable .rowacts {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
 @media (max-width: 1400px) {
   .uxa .rankTable td,
   .uxa .rankTable th {
     padding-inline: 6px;
   }
-  .uxa .rankTable .rowacts {
-    flex-direction: column;
-    gap: 4px;
-  }
+
   .uxa .insightTable td,
   .uxa .insightTable th {
     padding-inline: 6px;
@@ -2096,8 +2290,7 @@ body:has(.uxa dialog[open]) {
     z-index: 1;
   }
 }
-.uxa .analysis-performance,
-.uxa .analysis-facts {
+.uxa .analysis-performance {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 22px;
@@ -2129,6 +2322,8 @@ body:has(.uxa dialog[open]) {
 }
 .uxa .coverage-warning button {
   color: var(--gold);
+  font-size: 16px;
+  line-height: 1;
 }
 .uxa .analysis-seat.side0.invalid,
 .uxa .analysis-seat.side1.invalid {
@@ -2322,18 +2517,14 @@ body:has(.uxa dialog[open]) {
     gap: 7px;
     --unit: 30px;
   }
-  .uxa .insightTable .sub {
-    font-size: 9px;
-  }
+
   .uxa .insights .sectionhead {
     gap: 3px;
   }
   .uxa .insights .tab {
     padding: 0 3px;
   }
-  .uxa .analysis-help {
-    min-width: 13px;
-  }
+
   .uxa .tab.active {
     font-weight: 700;
   }
@@ -2346,5 +2537,112 @@ body:has(.uxa dialog[open]) {
   }
   .uxa .analysis-data small {
     display: none;
+  }
+}
+
+@media (min-width: 601px) {
+  .uxa .insightTable :is(th, td):last-child {
+    text-align: center;
+    padding-inline: 10px;
+    width: 1%;
+  }
+  .uxa .insightTable .small {
+    min-width: 60px;
+    margin-inline: auto;
+  }
+}
+/* Match the chart to the initial table. Expanding the ranking must not stretch the plot. */
+@media (min-width: 990px) {
+  .uxa .results:has(.insightTable tbody tr:nth-child(5):last-child) .distribution {
+    align-self: stretch;
+  }
+  .uxa {
+    --gap: 12px;
+    --head: 60px;
+    --bar: 60px;
+  }
+  .uxa main.wrap {
+    padding-bottom: 8px;
+  }
+  .uxa .results .sectionhead {
+    min-height: 42px;
+  }
+  .uxa .tab {
+    height: 41px;
+  }
+  .uxa .insightTable th {
+    height: 29px;
+    padding-block: 4px;
+  }
+  .uxa .insightTable td {
+    padding-block: 4px;
+  }
+  .uxa .more {
+    padding-block: 6px;
+  }
+}
+@media (min-width: 990px) and (max-height: 950px) {
+  .uxa {
+    --gap: 10px;
+    --head: 52px;
+    --bar: 52px;
+    --unit: round(down, clamp(38px, min(3.3vw, 4.85vh), 45px), 1px);
+  }
+  .uxa .analysis-seat {
+    min-height: 0;
+    padding-block: 5px;
+  }
+  .uxa .who {
+    --unit: 33px;
+  }
+  .uxa .stats {
+    padding-block: 10px;
+  }
+}
+@media (min-width: 990px) and (max-height: 820px) {
+  .uxa {
+    --gap: 7px;
+    --head: 46px;
+    --bar: 46px;
+    --unit: 38px;
+  }
+  .uxa .teamhead {
+    height: 34px;
+  }
+  .uxa .identity {
+    padding-block: 0;
+  }
+  .uxa .analysis-seat {
+    padding-block: 3px;
+  }
+  .uxa .metrics {
+    padding-block: 5px;
+  }
+  .uxa .method {
+    gap: 2px;
+  }
+  .uxa .results .sectionhead {
+    min-height: 36px;
+  }
+  .uxa .tab {
+    height: 35px;
+  }
+  .uxa .insightTable th {
+    height: 26px;
+  }
+  .uxa .insightTable td {
+    padding-block: 3px;
+  }
+  .uxa .who {
+    --unit: 29px;
+  }
+  .uxa .more {
+    padding-block: 4px;
+  }
+  .uxa .report-links {
+    margin-top: 4px;
+  }
+  .uxa .stats {
+    padding-block: 8px;
   }
 }

@@ -1,12 +1,12 @@
 import { useEffect, useId, useState } from 'react';
 import type { SimulationResult } from '../analysis/simulation';
-import { WORST_LIMIT, type EnemyDiagnostics, type Threat } from '../analysis/enemies';
+import { MIN_APPEARANCES, WORST_LIMIT, type EnemyDiagnostics, type Threat } from '../analysis/enemies';
 import { signed, tone, formatIndex, worstExamples } from '../analysis/presentation';
 import { ROLES, type Team, type Role } from '../domain/types';
 import { roleName } from '../domain/roles';
-import { RolePic, Face } from './analysis/UI';
+import { RolePic, Face, ReportDialog } from './analysis/UI';
 import { MetricHelp } from './AnalysisHelp';
-import { names, Portrait } from './Champions';
+import { names } from './Champions';
 
 type Metric = 'appearance' | 'presence' | 'impact' | 'mean';
 function metrics(allied: boolean): [Metric, string, string][] {
@@ -102,6 +102,16 @@ export function Insights({ data, result, onSelect, ...actions }: Props) {
     );
   const count = (status: Threat['status']) => filtered.filter((t) => t.status === status).length;
   const sampled = result.method === 'monte-carlo';
+  const omissions = [
+    count('fixed') && count('fixed') + ' guaranteed',
+    count('impossible') && count('impossible') + ' impossible',
+    count('rare') && count('rare') + ' below ' + MIN_APPEARANCES + ' draws',
+    count('unseen') && count('unseen') + ' possible but unseen',
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const exclusionNote = omissions ? ' Omitted for this filter: ' + omissions + '.' : '';
+
   return (
     <section className="card insights enemy-panel" aria-label={title}>
       <div className="sectionhead">
@@ -176,10 +186,10 @@ export function Insights({ data, result, onSelect, ...actions }: Props) {
                           scope="col"
                           aria-sort={key !== sort.key ? 'none' : sort.ascending ? 'ascending' : 'descending'}
                         >
-                          <button
-                            className="th recommendation-sort"
-                            aria-label={'Sort by ' + label}
-                            onClick={() =>
+                          <MetricHelp
+                            label={'Sort by ' + label}
+                            text={help + (key === 'appearance' ? exclusionNote : '')}
+                            onSort={() =>
                               setSort({
                                 key,
                                 ascending: key === sort.key ? !sort.ascending : key === 'impact' && !allied,
@@ -188,11 +198,10 @@ export function Insights({ data, result, onSelect, ...actions }: Props) {
                           >
                             {key === 'presence' ? (allied ? 'Best 10%' : 'Worst 10%') : label}
                             {key === sort.key && (sort.ascending ? ' ↑' : ' ↓')}
-                          </button>{' '}
-                          <MetricHelp text={help} />
+                          </MetricHelp>
                         </th>
                       ))}
-                      <th scope="col">Action</th>
+                      <th scope="col" aria-label="Action" />
                     </tr>
                   </thead>
                   <tbody>
@@ -213,16 +222,28 @@ export function Insights({ data, result, onSelect, ...actions }: Props) {
                           <strong className={tone(t.impact!)}>{score(t.impact!)}</strong>
                         </td>
                         <td data-label="Appearance">
-                          {percent(t.appearance)}
-                          {sampled && (
-                            <small className="sub">
-                              {t.count.toLocaleString('en-US')} {result.symmetric ? 'weighted draws' : 'draws'}
-                            </small>
+                          {sampled ? (
+                            <MetricHelp
+                              text={
+                                t.count.toLocaleString('en-US') +
+                                (result.symmetric ? ' weighted draws' : ' draws') +
+                                ' for ' +
+                                names[t.championId] +
+                                ' in ' +
+                                roleName(t.role) +
+                                '.'
+                              }
+                            >
+                              {percent(t.appearance)}
+                            </MetricHelp>
+                          ) : (
+                            percent(t.appearance)
                           )}
                         </td>
                         <td data-label={allied ? 'Best 10%' : 'Worst 10%'}>
-                          {percent(t.presence)}
-                          <small className="sub">Lift {t.lift!.toFixed(2)}×</small>
+                          <MetricHelp text={'Lift ' + t.lift!.toFixed(2) + '× compared with overall appearance.'}>
+                            {percent(t.presence)}
+                          </MetricHelp>
                         </td>
                         <td>
                           <button
@@ -247,25 +268,7 @@ export function Insights({ data, result, onSelect, ...actions }: Props) {
             )}
             {!rows.length && (
               <p className="analysis-interpretation">
-                No variable {allied ? 'allied' : 'enemy'} picks to rank for this filter.
-              </p>
-            )}
-            <small className="hint">
-              Positive impact favors allies. {count('fixed') > 0 && count('fixed') + ' guaranteed. '}
-              {count('impossible') > 0 && count('impossible') + ' impossible. '}
-            </small>
-            {sampled && count('rare') + count('unseen') > 0 && (
-              <p className="analysis-interpretation">
-                Some picks have too few draws to rank.{' '}
-                <MetricHelp
-                  text={[
-                    count('rare') ? `${count('rare')} below the appearance threshold.` : '',
-                    count('unseen') ? `${count('unseen')} possible but unseen.` : '',
-                    'See Calculation details for the threshold.',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                />
+                No variable {allied ? 'allied' : 'enemy'} picks to rank for this filter.{exclusionNote}
               </p>
             )}
           </>
@@ -280,114 +283,109 @@ export function Extremes({ data, result }: Pick<Props, 'data' | 'result'>) {
   const allies = result.allyTeams;
   const title = allies ? 'Worst matchups' : 'Worst enemy compositions';
   const rows = worstExamples(data.worst, result);
-  const coverage = result.coverage.overall;
   return (
-    <>
-      <section className="analysis-extremes" aria-label={title}>
-        <details>
-          <summary>{title}</summary>
-          <p className="analysis-interpretation">
-            {result.method === 'exact'
-              ? 'Lowest allied advantage across the complete legal population.'
-              : `Lowest allied advantage observed in ${result.N.toLocaleString('en-US')} simulated draws. The sample may miss worse teams.`}{' '}
-            Examples are diversified when possible. Duplicates are hidden.{' '}
-            {rows.length === WORST_LIMIT && `Showing up to ${WORST_LIMIT} ${allies ? 'matchups' : 'teams'}.`}
-          </p>
-          {allies ? (
-            <ol className="matchup-list">
-              {rows.slice(0, limit).map((i, rank) => (
-                <li key={i}>
-                  <span className="matchup-rank">#{rank + 1}</span>
-                  <div className="matchup-sides">
-                    {[allies, result.teams].map((team, side) => (
-                      <div key={side} className="matchup-side">
-                        <b>{side ? 'Enemy' : 'Ally'}</b>
-                        <div className="recommendation-picks">
-                          {ROLES.map((role, r) => {
-                            const id = result.championIds[team[5 * i + r]];
-                            return (
-                              <span key={role} title={`${names[id]} (${roleName(role)})`}>
-                                <Portrait id={id} />
-                                <small>{names[id]}</small>
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </div>
+    <ReportDialog kind="worst" label={title}>
+      <p className="analysis-interpretation">
+        {result.method === 'exact'
+          ? 'Lowest allied advantage across the complete legal population.'
+          : `Lowest allied advantage observed in ${result.N.toLocaleString('en-US')} simulated draws. The sample may miss worse teams.`}{' '}
+        Examples are diversified when possible. Duplicates are hidden.{' '}
+        {rows.length === WORST_LIMIT && `Showing up to ${WORST_LIMIT} ${allies ? 'matchups' : 'teams'}.`}
+      </p>
+      {allies ? (
+        <ol className="matchup-list">
+          {rows.slice(0, limit).map((i, rank) => (
+            <li key={i}>
+              <span className="matchup-rank">#{rank + 1}</span>
+              <div className="matchup-sides">
+                {[allies, result.teams].map((team, side) => (
+                  <div key={side} className="matchup-side">
+                    <b>{side ? 'Enemy' : 'Ally'}</b>
+                    <div className="recommendation-picks">
+                      {ROLES.map((role, r) => {
+                        const id = result.championIds[team[5 * i + r]];
+                        return (
+                          <span key={role} title={`${names[id]} (${roleName(role)})`}>
+                            <Face id={id} />
+                            <small>{names[id]}</small>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <strong aria-label={'Allied advantage ' + score(result.scores[i])}>
+                {score(result.scores[i])}
+              </strong>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div className="analysis-table-wrap">
+          <table className="recommendation-table enemy-worst">
+            <thead>
+              <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">
+                  <div className="recommendation-picks">
+                    {ROLES.map((r) => (
+                      <span key={r}>
+                        <RolePic role={r} />
+                        {roleName(r)}
+                      </span>
                     ))}
                   </div>
-                  <strong aria-label={'Allied advantage ' + score(result.scores[i])}>
-                    {score(result.scores[i])}
-                  </strong>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <div className="analysis-table-wrap">
-              <table className="recommendation-table enemy-worst">
-                <thead>
-                  <tr>
-                    <th scope="col">Rank</th>
-                    <th scope="col">
-                      <div className="recommendation-picks">
-                        {ROLES.map((r) => (
-                          <span key={r}>
-                            <RolePic role={r} />
-                            {roleName(r)}
+                </th>
+                <th scope="col">Allied advantage</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice(0, limit).map((i, rank) => (
+                <tr key={i}>
+                  <td>{rank + 1}</td>
+                  <td>
+                    <div className="recommendation-picks">
+                      {ROLES.map((role, r) => {
+                        const id = result.championIds[result.teams[5 * i + r]];
+                        return (
+                          <span key={role} title={`${names[id]} (${roleName(role)})`}>
+                            <Face id={id} />
+                            <small>{names[id]}</small>
                           </span>
-                        ))}
-                      </div>
-                    </th>
-                    <th scope="col">Allied advantage</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.slice(0, limit).map((i, rank) => (
-                    <tr key={i}>
-                      <td>{rank + 1}</td>
-                      <td>
-                        <div className="recommendation-picks">
-                          {ROLES.map((role, r) => {
-                            const id = result.championIds[result.teams[5 * i + r]];
-                            return (
-                              <span key={role} title={`${names[id]} (${roleName(role)})`}>
-                                <Portrait id={id} />
-                                <small>{names[id]}</small>
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </td>
-                      <td>{score(result.scores[i])}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {rows.length > limit && (
-            <button className="more" onClick={() => setLimit(limit === 5 ? 25 : WORST_LIMIT)}>
-              Show more
-            </button>
-          )}
-        </details>
-      </section>
-      {(coverage.missing > 0 || coverage.one > 0) && (
-        <p className="analysis-interpretation enemy-coverage">
-          Overall coverage: {coverage.missing.toPrecision(3)} unknown and {coverage.one.toPrecision(3)}{' '}
-          one-direction pairs per scenario on average. Missing directions contribute zero. See Calculation
-          details.
-        </p>
+                        );
+                      })}
+                    </div>
+                  </td>
+                  <td>{score(result.scores[i])}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-    </>
+      {rows.length > limit && (
+        <button className="more" onClick={() => setLimit(limit === 5 ? 25 : WORST_LIMIT)}>
+          Show more
+        </button>
+      )}
+    </ReportDialog>
   );
 }
 
 const banColumns = [
-  ['score', 'Ban score'],
-  ['after', 'After ban'],
-  ['enemy', 'Enemy presence'],
-  ['ally', 'Ally presence'],
+  [
+    'score',
+    'Ban score',
+    'The smaller of the global gain and the enemy-only benefit. This accounts for the loss of allied options.',
+  ],
+  [
+    'after',
+    'After ban',
+    'Expected allied advantage after this ban, using the global gain. A new sample may differ.',
+  ],
+  ['enemy', 'Enemy presence', 'Chance the enemy team picks the champion in any role.'],
+  ['ally', 'Ally presence', 'Chance the allied team picks the champion in any role.'],
 ] as const;
 type BanOrder = { key: (typeof banColumns)[number][0]; ascending: boolean };
 function BanTable({
@@ -431,26 +429,23 @@ function BanTable({
           <thead>
             <tr>
               <th scope="col">Champion</th>
-              {banColumns.map(([key, label]) => (
+              {banColumns.map(([key, label, help]) => (
                 <th
                   key={key}
                   scope="col"
                   aria-sort={order.key !== key ? 'none' : order.ascending ? 'ascending' : 'descending'}
                 >
-                  <button
-                    className="th recommendation-sort"
-                    aria-label={'Sort by ' + label}
-                    onClick={() => setOrder({ key, ascending: key === order.key && !order.ascending })}
+                  <MetricHelp
+                    text={help}
+                    label={'Sort by ' + label}
+                    onSort={() => setOrder({ key, ascending: key === order.key && !order.ascending })}
                   >
                     {label}
                     {order.key === key && (order.ascending ? ' ↑' : ' ↓')}
-                  </button>
-                  {key === 'score' && (
-                    <MetricHelp text="Bans are ranked by their expected benefit, accounting for enemy threats and the loss of allied options. The score caps the expected change at the enemy-only benefit so removing weak allied picks earns no bonus." />
-                  )}
+                  </MetricHelp>
                 </th>
               ))}
-              <th scope="col">Action</th>
+              <th scope="col" aria-label="Action" />
             </tr>
           </thead>
           <tbody>
@@ -463,7 +458,6 @@ function BanTable({
                   </div>
                 </td>
                 <td data-label="Ban score">
-                  <strong className={tone(row.score, 4)}>{signed(row.score, 4)}</strong>
                   <MetricHelp
                     text={
                       names[row.championId] +
@@ -473,7 +467,9 @@ function BanTable({
                       signed(row.enemyGain, 4) +
                       '. Ban score uses the smaller gain. After ban uses the global gain.'
                     }
-                  />
+                  >
+                    <strong className={tone(row.score, 4)}>{signed(row.score, 4)}</strong>
+                  </MetricHelp>
                 </td>
                 <td data-label="After ban">{signed(row.after, 4)}</td>
                 <td data-label="Enemy">{percent(row.enemy)}</td>

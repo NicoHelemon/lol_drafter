@@ -318,7 +318,9 @@ et indice ne sont pas des winrates prédits.
   après un calcul anonyme. Simulation settings conserve la graine.
 - [Interface Compact](compact-analysis/README.md) sur un plateau unique. Le catalogue
   regroupe les changements jusqu’à Apply. Undo et Redo gardent 50 configurations.
-  Les sections Worst et Calculation details sont fermées par défaut.
+  Worst matchups, Worst enemy compositions et Calculation details s’ouvrent dans
+  des fenêtres à la demande. Les définitions sont accessibles sur les libellés par
+  survol, focus ou toucher. Sur écran tactile, le second appui trie la colonne.
 - La référence temporaire conserve la configuration, la graine, le contexte d’une
   éventuelle inspection et les indicateurs. Un rechargement des données la supprime.
 - Carte vierge ou vidée manuellement sans profil, dans chaque camp : général ; pool multiple : uniforme ;

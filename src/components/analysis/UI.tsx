@@ -1,8 +1,15 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { roleIcon } from '../../domain/roles';
+import { useLayoutEffect, useState, useRef, type ReactNode } from 'react';
+import Top from './roles/top.svg';
+import Jungle from './roles/jungle.svg';
+import Mid from './roles/middle.svg';
+import ADC from './roles/bottom.svg';
+import Support from './roles/utility.svg';
 import type { Role } from '../../domain/types';
 import { byId } from '../../data/provider';
+const roles: Record<Role, string> = { Top, Jungle, Mid, ADC, Support };
 const paths = {
+  right: 'm9 5 7 7-7 7',
+  facts: 'M4 3h16v18H4zM8 8h8M8 12h8M8 16h5',
   undo: 'M9 4 4 9l5 5 M4 9h10a6 6 0 0 1 0 12h-3',
   redo: 'M15 4l5 5-5 5 M20 9H10a6 6 0 0 0 0 12h3',
   reset: 'M3 11a9 9 0 1 1 2.7 7M3 4v7h7',
@@ -44,10 +51,14 @@ export function Icon({ name, size = 16 }: { name: keyof typeof paths; size?: num
   );
 }
 export function Face({ id }: { id: string }) {
-  return <img alt="" className="pic" src={byId[id]?.portrait} />;
+  return (
+    <span className="pic face">
+      <img alt="" src={byId[id]?.portrait} />
+    </span>
+  );
 }
 export function RolePic({ role }: { role: Role }) {
-  return <img className="pic role" alt="" src={roleIcon(role)} />;
+  return <img className="pic role" alt="" src={roles[role]} />;
 }
 export function Dialog({
   title,
@@ -65,7 +76,7 @@ export function Dialog({
   dismiss?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current!;
     d.showModal();
     d.querySelector<HTMLInputElement>('input')?.focus();
@@ -95,5 +106,42 @@ export function Dialog({
       </div>
       {children}
     </dialog>
+  );
+}
+
+export function ReportDialog({
+  label,
+  children,
+  kind = 'calculation',
+}: {
+  label: string;
+  children: ReactNode;
+  kind?: 'calculation' | 'worst';
+}) {
+  const [open, setOpen] = useState(false);
+  const icon = kind === 'worst' ? 'chart' : 'facts';
+  return (
+    <>
+      <button className="plain report-link" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <Icon name={icon} />
+        {label}
+        <Icon name="right" size={12} />
+      </button>
+      {open && (
+        <Dialog
+          label={label}
+          title={
+            <>
+              <Icon name={icon} size={19} />
+              {label}
+            </>
+          }
+          close={() => setOpen(false)}
+          style={'report ' + kind}
+        >
+          <div className="report-content">{children}</div>
+        </Dialog>
+      )}
+    </>
   );
 }

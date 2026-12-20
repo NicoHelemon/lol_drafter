@@ -83,8 +83,9 @@ export function Summary({
         {labels.slice(0, now.fixed ? 1 : 3).map(([key, label, help], i) => (
           <div key={key} className="metric">
             <div>
-              {now.fixed ? 'Draft advantage' : label}
-              <MetricHelp text={help} />
+              <MetricHelp text={now.fixed ? 'Allied team score minus enemy team score for this matchup.' : help}>
+                {now.fixed ? 'Draft advantage' : label}
+              </MetricHelp>
             </div>
             <div>
               <strong className={!i ? tone(now[key]) : ''}>{value(now[key], i === 2)}</strong>
@@ -203,8 +204,11 @@ export function Fixed({ answer }: { answer: Answer }) {
     <div className="fixedcomp">
       <section className="card fixedteams">
         <div className="sectionhead">
-          <h3>Individual scores</h3>
-          <MetricHelp text="Each score sums the nine interactions from this champion's perspective and divides by nine, as in Rooms. Select a portrait to inspect its interactions." />
+          <h3>
+            <MetricHelp text="Each score sums the nine interactions from this champion's perspective and divides by nine, as in Rooms. Select a portrait to inspect its interactions.">
+              Individual scores
+            </MetricHelp>
+          </h3>
         </div>
         {[0, 1].map((s) => (
           <div key={s} className={'fixedrow side' + s}>

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MIN_APPEARANCES } from '../analysis/enemies';
+import CalculationDetails from '../components/analysis/CalculationDetails';
 import { selectAnalysisComposition } from '../analysis/configuration';
-import { formatIndex as scoreLabel } from '../analysis/presentation';
 import { hasAnalysisTeam } from '../analysis/teams';
 import { useWorkspace, type Answer } from '../analysis/workspace';
 import { readAnalysisContext } from '../analysis/data';
@@ -20,7 +19,6 @@ import Catalogue from '../components/analysis/Catalogue';
 import '../scouting.css';
 import './analysis.css';
 
-const percent = (v: number) => (v * 100).toFixed(1) + '%';
 export default function AnalysisPage() {
   const [context, setContext] = useState<AnalysisContext>(),
     [dataError, setDataError] = useState(''),
@@ -362,10 +360,12 @@ export default function AnalysisPage() {
                       }}
                     />
                   </div>
-                  <Extremes data={shown.enemies} result={shown.result} />
                 </>
               )}
-              <Diagnostics result={shown} context={context} />
+              <div className="report-links">
+                {!shown.fixed && <Extremes data={shown.enemies} result={shown.result} />}
+                <CalculationDetails answer={shown} context={context} />
+              </div>
             </section>
           )}
           {reference && (!shown || searching) && (
@@ -467,196 +467,5 @@ export default function AnalysisPage() {
         </Dialog>
       )}
     </div>
-  );
-}
-function Diagnostics({ result, context }: { result: Answer; context: AnalysisContext }) {
-  const joint = !!result.result.allyTeams;
-  return (
-    <details className="analysis-diagnostics">
-      <summary>Calculation details</summary>
-      <p>
-        {result.result.method === 'exact' ? 'Exact distribution over' : 'Monte Carlo simulation with'}{' '}
-        {result.result.N.toLocaleString('en-US')}{' '}
-        {result.result.method === 'exact' ? (joint ? 'legal matchups' : 'legal enemy compositions') : 'scenarios'}{' '}
-        (seed {result.result.seed}).
-      </p>
-      <p>
-        Pick impact compares the mean with a champion in a given role to the overall mean. Picks can affect which
-        other champions are available. Guaranteed picks have zero impact and are excluded, as are impossible
-        picks.
-      </p>
-      {result.result.method === 'monte-carlo' && (
-        <p>
-          Pick rankings require at least {MIN_APPEARANCES} {result.result.symmetric ? 'weighted draws' : 'draws'}{' '}
-          per champion and role. Ban suggestions require 100 enemy appearances and 100 remaining matchups. Both
-          the enemy-only and combined gains must exceed 2.5 paired standard errors.
-        </p>
-      )}
-      {result.result.symmetric && (
-        <p>
-          Both teams have identical options and weights. Each matchup and its mirror share one weight. Pick counts
-          and thresholds use half the appearances across both sides. The Worst matchups list shows only original
-          matchups.
-        </p>
-      )}
-      {joint && (
-        <p>
-          Custom pools start with equal chances. Solo Queue picks are weighted by games on their role. All ten
-          picks are conditioned jointly on bans and champion uniqueness. Each legal matchup retains its product
-          weight before global normalization.{' '}
-          {result.result.method === 'monte-carlo' && (
-            <>
-              Accepted {percent(result.result.acceptance)} of proposals.{' '}
-              {result.result.directDraws
-                ? result.result.directDraws.toLocaleString('en-US') +
-                  ' draws used direct weighted matching after low acceptance.'
-                : ''}
-            </>
-          )}
-        </p>
-      )}
-      <div className="analysis-facts">
-        <span>Q10 {scoreLabel(result.result.q10)}</span>
-        <span>Median {scoreLabel(result.result.median)}</span>
-        <span>Q90 {scoreLabel(result.result.q90)}</span>
-      </div>
-      <div className="analysis-facts">
-        <span>Favorable {percent(result.result.favorable)}</span>
-        <span>Exactly zero {percent(result.result.neutral)}</span>
-        <span>Unfavorable {percent(result.result.unfavorable)}</span>
-      </div>
-      <h3>Contributions to the mean</h3>
-      <div className="analysis-table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Contribution</th>
-              <th>Draft-index points</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>10 ally synergies ({joint ? 'mean' : 'constant'})</td>
-              <td>{scoreLabel(result.result.contributions.allies)}</td>
-            </tr>
-            <tr>
-              <td>25 matchups (mean)</td>
-              <td>{scoreLabel(result.result.contributions.matchups)}</td>
-            </tr>
-            <tr>
-              <td>10 enemy synergies (signed mean)</td>
-              <td>{scoreLabel(result.result.contributions.enemies)}</td>
-            </tr>
-            <tr>
-              <td>Sum</td>
-              <td>{scoreLabel(result.result.contributions.sum)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <h3>Average pair coverage per scenario</h3>
-      <div className="analysis-table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Interactions</th>
-              <th>0 directions</th>
-              <th>1 direction</th>
-              <th>2 directions</th>
-              <th>Known</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(['allies', 'matchups', 'enemies', 'overall'] as const).map((k) => (
-              <tr key={k}>
-                <td>{k}</td>
-                <td>{result.result.coverage[k].missing.toFixed(3)}</td>
-                <td>{result.result.coverage[k].one.toFixed(3)}</td>
-                <td>{result.result.coverage[k].two.toFixed(3)}</td>
-                <td>{percent(result.result.coverage[k].knownFraction)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p>
-        Unknown interactions contribute zero to the index. They remain distinct from observed neutral
-        interactions.
-      </p>
-      <h3>
-        {joint
-          ? 'Role populations before enforcing champion uniqueness'
-          : 'Population before and after exclusions'}
-      </h3>
-      <div className="analysis-table-wrap">
-        <table>
-          <thead>
-            <tr>
-              {joint && <th>Team</th>}
-              <th>Role</th>
-              <th>Source</th>
-              <th>Observed picks</th>
-              <th>Eligible / supplied</th>
-              <th>Available</th>
-              <th>Games retained by threshold</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...(result.result.allyPopulation ?? []), ...result.result.population].map((p, i) => (
-              <tr key={i}>
-                {joint && <td>{i < 5 ? 'Ally' : 'Enemy'}</td>}
-                <td>{p.role === 'ADC' ? 'Bottom' : p.role}</td>
-                <td>
-                  {p.source === 'pool'
-                    ? 'Uniform pool'
-                    : p.source === 'fixed'
-                      ? 'Fixed champion'
-                      : 'General population'}
-                </td>
-                <td>{p.observed}</td>
-                <td>{p.eligible}</td>
-                <td>{p.available}</td>
-                <td>{p.source ? '—' : percent(p.retainedFraction)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <h3>Performance and provenance</h3>
-      <dl className="analysis-performance">
-        {Object.entries(result.timings).map(([name, value]) => (
-          <div key={name}>
-            <dt>{name}</dt>
-            <dd>{(value / 1000).toFixed(3)} s</dd>
-          </div>
-        ))}
-      </dl>
-      <p>
-        Data path: {result.loading.source}. {result.loading.artifactRequests} compact-file requests,{' '}
-        {(result.loading.artifactBytes / 1e6).toFixed(2)} MB compressed file/manifest,{' '}
-        {(result.loading.artifactDecodedBytes / 1e6).toFixed(2)} MB decoded binary.
-        {result.loading.artifactFallback && <> Fallback: {result.loading.artifactFallback}.</>}
-      </p>
-      <p>
-        {result.loading.memoryRows} fragments reused in this tab, {result.loading.diskRows} from browser cache and{' '}
-        {result.loading.downloadedRows} downloaded ({(result.loading.downloadBytes / 1e6).toFixed(2)} MB decoded
-        JSON).{' '}
-        {result.loading.persistentCache
-          ? 'Browser cache enabled.'
-          : 'Persistent cache unavailable; this tab still reuses loaded data.'}
-      </p>
-      <p>
-        {result.result.method === 'exact'
-          ? `${result.result.attempts.toLocaleString('en-US')} Cartesian combinations examined`
-          : `${result.result.rejects.toLocaleString('en-US')} rejected draws`}{' '}
-        with {result.result.method === 'exact' ? 'legal probability mass' : 'acceptance'}{' '}
-        {percent(result.result.acceptance)}. Snapshot <code>{context?.metadata.snapshotId}</code>
-      </p>
-      <p>
-        Variance {result.result.variance.toPrecision(8)}, shrinkage k ={' '}
-        {context?.model.k ?? 'zero-signal calibration'}. One snapshot supplies role counts, calibration and
-        interactions. Scores are kept before display rounding.
-      </p>
-    </details>
   );
 }

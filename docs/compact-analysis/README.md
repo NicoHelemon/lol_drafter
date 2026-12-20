@@ -1,8 +1,16 @@
-# UX-4 — Analyze composition, Compact A
+# UX-4 bis — Analyze composition, Compact A
 
 Branche `experiment/compact-analysis`, base `6d4f3d1` après la PR #17. La page `/analysis` garde son accès sans compte. Cette expérience concerne uniquement Analysis et ne demande aucune migration.
 
 ![Deux équipes et analyse globale à 1366 × 768](team1366.webp)
+
+## Points à revoir dans UX-4 bis
+
+- [La première vue à 1440 × 900](team1440.webp) montre les cinq premiers résultats et les accès aux détails. L’histogramme s’aligne sur les cinq lignes initiales et garde une hauteur limitée quand la liste est développée. La colonne des actions est centrée, avec un en-tête réservé aux lecteurs d’écran.
+- Survoler [Impact](impact.webp) ou lui donner le focus au clavier pour lire sa définition. Le clic, Entrée ou Espace trie la colonne. Sur écran tactile, un premier appui explique la métrique et un second trie. **Appearance** précise les exclusions du filtre. Les fréquences donnent accès aux effectifs simulés et au lift dans les colonnes concernées.
+- Ouvrir [Worst matchups](worst1440.webp) pour les deux équipes variables ou [Worst enemy compositions](worst-enemy.webp) pour les alliés fixés. La fenêtre commence avec cinq exemples au maximum. **Show more** en propose davantage lorsque le calcul le permet.
+- Dans [Calculation details](calculation1440.webp), lire les contributions et les indicateurs de distribution. Déplier au besoin la méthode, la couverture des interactions, les populations et les informations techniques. Le [détail du classement](ranking-calculation.webp) présente aussi la précision des évaluations. Échap ferme la fenêtre et rend le focus au bouton.
+- Sur mobile, comparer [les confrontations](worst390.webp), [les compositions ennemies](worst-enemy390.webp) et [le calcul](calculation390.webp).
 
 ## Parcours de revue
 
@@ -17,11 +25,11 @@ Branche `experiment/compact-analysis`, base `6d4f3d1` après la PR #17. La page 
 
 | Fonction conservée | Adaptation UX-4 |
 | --- | --- |
-| Plateau, profils et exclusions | Deux camps en miroir et cinq lignes fixes avec les vraies icônes des rôles. Le singleton implicite affiche une option disponible. Le choix explicite reçoit une coche et un contour doré. Les champions indisponibles restent visibles barrés. Un profil vide et un pool épuisé bloquent l’analyse. |
+| Plateau, profils et exclusions | Deux camps en miroir et cinq lignes fixes avec les icônes de rôles dorées de la maquette A. Le singleton implicite affiche une option disponible. Le choix explicite reçoit une coche et un contour doré. Les champions indisponibles restent visibles barrés. Un profil vide et un pool épuisé bloquent l’analyse. |
 | Library | Le sélecteur commun conserve les sources privées et partagées, les profils liés, les équipes mixtes ou incomplètes, l’ouverture de Library et le retour à l’import. Les cinq pools importés et leurs copies éditables restent distincts. Une place vacante reste anonyme. L’import d’une équipe remplace seulement son camp. |
 | Catalogue | Filtre initial du rôle désactivable, recherche, popularité, ordre alphabétique et sélection multiple. Seul Apply change la configuration. Un clic hors fenêtre ou Échap annule. Le composant est propre à Analysis. |
 | Analyse et recherche | Deux commandes supérieures servent aussi à retrouver les résultats en cache. Pas de seconde rangée de navigation. Analyze utilise le calcul individuel pour une composition alliée déterminée parmi cinq postes personnalisés, sinon la distribution conjointe. Find best compositions reste explicite et expose la raison d’une indisponibilité au survol ou au focus. |
-| Résultats | Trois indicateurs, histogramme des masses réelles centré sur zéro, moyenne dorée, Q10, Q90 et écart type. Les valeurs exactement nulles gardent leur masse. L’intervalle central décrit les scénarios. Les sections Worst et Calculation details conservent les valeurs secondaires, la couverture, les méthodes, la provenance, l’incertitude et les temps. |
+| Résultats | Trois indicateurs, histogramme des masses réelles centré sur zéro, moyenne dorée, Q10, Q90 et écart type. Les valeurs exactement nulles gardent leur masse. L’intervalle central décrit les scénarios. Les fenêtres Worst et Calculation details conservent les valeurs secondaires, la couverture, les méthodes, la provenance, l’incertitude et les temps. |
 | Insights | Les filtres Solo et Duo ciblent les rôles personnalisés variables. Les valeurs conditionnelles restent distinctes des contributions. La perspective alliée est disponible quand des choix alliés restent à classer. Les détails du Ban score distinguent gain global et gain adverse. Un ban depuis View details conserve les cinq alliés inspectés hors de l’éditeur. |
 | Classement | L’appariement sur dix postes identifie chaque rôle variable en interdisant à tour de rôle une arête de la solution. Best overall devient le défaut si un seul poste varie. Balanced reste le défaut général. Les seuils de calcul, la présélection, le tri et les distances sont inchangés. |
 | Matchup déterminé | Le Worker fournit une petite matrice uniquement après énumération exacte avec une seule confrontation légale. Le score individuel utilise les neuf interactions du point de vue de son camp. Chaque paire contribue une fois avec le facteur 2/45 au Draft index, les synergies adverses ayant le signe opposé. Les directions manquantes sont indiquées. |
@@ -36,13 +44,13 @@ Branche `experiment/compact-analysis`, base `6d4f3d1` après la PR #17. La page 
 
 ## Revue visuelle
 
-La comparaison a utilisé le fichier A fourni et la page réelle dans Chromium, à zoom normal. Les noms et équipes des captures sont fictifs. La page s’ouvre vide. Les dimensions indiquent la hauteur du plateau avec les deux équipes complètes, en pixels CSS.
+La comparaison a utilisé le fichier A fourni et la page réelle dans Chromium, à zoom normal. Les noms et équipes des captures sont fictifs. La page s’ouvre vide. Les colonnes chiffrées mesurent le plateau seul, en pixels CSS, avec les deux équipes complètes.
 
-| Fenêtre | Maquette A | UX-4 | Capture |
+| Fenêtre | Maquette A | UX-4 bis | Capture |
 | --- | ---: | ---: | --- |
-| 1280 × 650 | 317 | 317 | [Fenêtre basse](team1280.webp) |
-| 1366 × 768 | 322 | 322 | [Ordinateur portable](team1366.webp) |
-| 1440 × 900 | 342 | 342 | [Bureau](team1440.webp) |
+| 1280 × 650 | 317 | 261 | [Fenêtre basse](team1280.webp) |
+| 1366 × 768 | 322 | 261 | [Ordinateur portable](team1366.webp) |
+| 1440 × 900 | 342 | 312 | [Bureau](team1440.webp) |
 | 1920 × 1080 | 418 | 418 | [Grand écran](team1920.webp) |
 | 960 × 768 | 317 | 317 | [Fenêtre réduite](team960.webp) |
 | 800 × 720 | 317 | 317 | [Plateau](team800.webp) et [dix bans](tablet.webp) |
@@ -50,7 +58,9 @@ La comparaison a utilisé le fichier A fourni et la page réelle dans Chromium, 
 
 Autres vues mobiles — [catalogue](mobile-catalogue.webp), [picks](mobile-picks.webp), [classement](mobile-ranking.webp), [matchup](mobile-fixed.webp), [identité longue et profil vide](mobile-invalid.webp).
 
-Les dimensions des portraits, les espacements, les dégradés, la palette et les polices Inter locales reprennent A. Le centrage des rôles, les portraits et les commandes utilisent les données de Draftroom. Le sélecteur de prototypes, les scénarios de démonstration et les commandes de démo sont absents. La date, le périmètre des données, le guide et l’accueil reprennent leur place. Les diagnostics ajoutent des informations au modèle visuel, notamment les effectifs, le lift, la couverture et les seuils.
+Les cinq icônes de rôle reprennent les SVG de la maquette A. Les portraits sont recadrés pour masquer leur bordure noire. Le bandeau statistique est plus fin et les couleurs de l’histogramme plus contrastées. Les commandes, les données et les états de chargement sont ceux de Draftroom.
+
+Pour l’analyse initiale sans référence, les cinq résultats et les boutons de détail tiennent à 1366 × 768, 1440 × 900 et 1920 × 1080. À 1280 × 650, la page occupe 760 px. Les fenêtres étroites empilent les résultats. Une référence, un avertissement, une inspection, le détail d’une confrontation fixe ou une liste développée peuvent allonger la page. Le zoom et les barres ajoutées par l’hébergeur peuvent réduire la zone visible.
 
 Sur petit écran, les tableaux principaux regroupent les métriques sous chaque champion ou chaque composition. La barre de commandes défile avec la page sur mobile. Le bouton de retour rejoint la configuration. Les dix bans et certains tableaux techniques peuvent défiler horizontalement dans leur propre zone.
 
@@ -69,7 +79,7 @@ Pour reproduire la configuration, parcourir les rôles dans l’ordre habituel, 
 
 - `npm run build` inclut TypeScript. `npm test` couvre 349 tests. Les [tests du matchup](../../tests/analysis-fixed.test.ts) confrontent les dix scores aux calculs de Room, vérifient la somme des 45 paires et excluent les simulations à variance nulle du mode fixe.
 - `python3 -m unittest discover -s tests/statistics` couvre 86 tests.
-- `npm run test:e2e -- analysis.spec.ts shared.spec.ts` couvre le plateau, les recherches et interruptions, la comparaison, les caches, la sélection directe et tactile, les pools de 15, 25 et 40 champions, les imports et les parcours partagés. Les tests utilisent des données synthétiques et PostgreSQL local pour le parcours multi-comptes.
+- `npm run test:e2e -- analysis.spec.ts shared.spec.ts` couvre en 36 scénarios le plateau, les recherches et interruptions, la comparaison, les caches, la sélection directe et tactile, les pools de 15, 25 et 40 champions, les imports et les parcours partagés. La suite vérifie aussi les trois hauteurs de bureau, le focus, les infobulles, le tri au second appui et les fenêtres de diagnostic. Les tests utilisent des données synthétiques et PostgreSQL local pour le parcours multi-comptes.
 - Les captures utilisent le véritable fichier statistique public avec un transport local et des comptes fictifs. La panne HTTP 503 est volontaire. Restent à apprécier sur les appareils des utilisateurs la densité des grilles, le confort des menus tactiles et les latences réelles du premier chargement et des grandes recherches. Aucune donnée personnelle existante n’a été utilisée pour ces contrôles.
 
 Références — [analyse individuelle](../statistics/SCOUTING_ANALYSIS.md), [analyse globale](../analysis/pool-analysis.md), [classement](../analysis/find-best-compositions.md), [menaces](../analysis/enemy-threats.md), [bans](../analysis/suggested-bans.md).

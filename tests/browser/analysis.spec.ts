@@ -168,8 +168,9 @@ async function example(page: Page) {
       await page.getByRole('button', { name: `Add ally ${role} candidate`, exact: true }).dispatchEvent('click');
       await page.getByRole('textbox', { name: 'Search champions' }).fill(name);
       const champion = page.getByRole('button', { name, exact: true });
-      if (!(await champion.count()))
-        await page.getByRole('button', { name: 'Filter ' + role, exact: true }).click();
+      // The role catalogue can finish loading between the search and the click.
+      // Pin the unfiltered list for fixture setup. Role filters are tested separately.
+      await button(page, 'All').dispatchEvent('click');
       await champion.dispatchEvent('click');
       await page.getByRole('button', { name: 'Apply' }).dispatchEvent('click');
     }
@@ -183,10 +184,16 @@ async function analyze(page: Page) {
   });
 }
 async function diagnostics(page: Page) {
-  const d = page.getByRole('region', { name: 'Composition analysis results' }).locator('.analysis-diagnostics');
-  if (!(await d.evaluate((el) => (el as HTMLDetailsElement).open)))
-    await d.getByText('Calculation details', { exact: true }).click();
-  return d;
+  const trigger = button(page, 'Calculation details');
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Calculation details' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('details[open]')).toHaveCount(0);
+  const text = await dialog.textContent();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  return text;
 }
 
 async function addCandidate(page: Page, side: 'ally' | 'enemy', role: string, name: string, select = false) {
@@ -212,31 +219,29 @@ test('standalone analysis samples the weighted legal distribution, draws a histo
   await example(page);
   await analyze(page);
   const results = page.getByRole('region', { name: 'Composition analysis results', exact: true });
-  await expect(results).toContainText('Exact distribution over 3 legal enemy compositions');
-  await expect(results.getByRole('button', { name: /not a win probability/ })).toBeVisible();
+  const details = await diagnostics(page);
+  expect(details).toContain('3 legal enemy compositions');
+  await expect(button(page, 'Favorable drafts')).toHaveAttribute('aria-description', /not a win probability/);
   await expect(results.getByRole('img', { name: /Distribution of draft advantage/ })).toBeVisible();
   expect(await results.locator('[data-bin]').count()).toBeGreaterThan(1);
   const mean = Number(await results.locator('.analysis-metrics>div').first().locator('strong').innerText());
   expect(mean).toBeCloseTo(-0.2, 1);
-  await expect(results).toContainText('97.8%');
+  expect(details).toContain('97.8%');
   const cold = server.shards;
   expect(cold).toBeGreaterThan(0);
-  await diagnostics(page);
-  await expect(results).toContainText('1.000');
+  expect(details).toContain('1.000');
   await page.screenshot({ path: 'test-results/analysis-desktop.png', fullPage: true });
   await page.getByRole('button', { name: 'Simulation settings' }).click();
   await page.getByLabel('Simulation seed', { exact: true }).fill('143');
   await button(page, 'Apply').click();
   await settled(page);
   expect(server.shards).toBe(cold);
-  await diagnostics(page);
-  await expect(page.locator('.analysis-diagnostics')).toContainText('0 downloaded');
+  expect(await diagnostics(page)).toContain('0 downloaded');
   await page.reload();
   await example(page);
   await analyze(page);
   expect(server.shards).toBe(cold);
-  await diagnostics(page);
-  await expect(page.locator('.analysis-diagnostics')).toContainText('from browser cache');
+  expect(await diagnostics(page)).toContain('from browser cache');
   expect(await page.evaluate(() => localStorage.getItem('draftroom-current'))).toBe('existing-room-kept');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -263,8 +268,7 @@ test('allies, bans and snapshot changes invalidate results, and low-volume ally 
   server.sid = 'b'.repeat(64);
   await page.getByRole('button', { name: 'Refresh data', exact: true }).click();
   await analyze(page);
-  await diagnostics(page);
-  await expect(page.locator('.analysis-diagnostics code')).toHaveText(server.sid);
+  expect(await diagnostics(page)).toContain(server.sid);
 });
 test('a pinned snapshot does not silently switch to the latest dataset', async ({ page }) => {
   const server = await backend(page);
@@ -272,8 +276,7 @@ test('a pinned snapshot does not silently switch to the latest dataset', async (
   await page.goto('/analysis?snapshot=' + analysisSnapshot);
   await example(page);
   await analyze(page);
-  await diagnostics(page);
-  await expect(page.locator('.analysis-diagnostics code')).toHaveText(analysisSnapshot);
+  expect(await diagnostics(page)).toContain(analysisSnapshot);
   expect(server.pointerReads).toBe(0);
 });
 
@@ -299,8 +302,7 @@ test('a failed download is an error, and refreshing during loading cannot publis
   await expect(page.getByRole('region', { name: 'Composition analysis results' })).toHaveCount(0);
   server.delay = 0;
   await analyze(page);
-  await diagnostics(page);
-  await expect(page.locator('.analysis-diagnostics code')).toHaveText(server.sid);
+  expect(await diagnostics(page)).toContain(server.sid);
   server.sid = 'd'.repeat(64);
   await page.getByRole('button', { name: 'Refresh data', exact: true }).click();
   server.delay = 1000;
@@ -341,20 +343,17 @@ test('compact path loads all roles once, supports exotic picks, and reuses memor
   await analyze(page);
   expect(server.shards).toBe(0);
   expect(server.artifactRequests).toBe(2);
-  await diagnostics(page);
-  await expect(page.locator('.analysis-diagnostics')).toContainText('compact-network');
+  expect(await diagnostics(page)).toContain('compact-network');
   await expect(page.locator('.analysis-metrics>div').first().locator('strong')).toHaveText('-0.200');
   await addCandidate(page, 'ally', 'Jungle', 'Renata Glasc', true);
   await settled(page);
-  await diagnostics(page);
-  await expect(page.locator('.analysis-diagnostics')).toContainText('compact-memory');
+  expect(await diagnostics(page)).toContain('compact-memory');
   expect(server.artifactRequests).toBe(2);
   expect(server.shards).toBe(0);
   await page.reload();
   await example(page);
   await analyze(page);
-  await diagnostics(page);
-  await expect(page.locator('.analysis-diagnostics')).toContainText('compact-cache');
+  expect(await diagnostics(page)).toContain('compact-cache');
   expect(server.artifactRequests).toBe(2);
   expect(server.shards).toBe(0);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -401,9 +400,9 @@ for (const mode of ['corrupt', 'wrong', 'missing'])
     await analyze(page);
     expect(server.shards).toBeGreaterThan(0);
     await expect(page.locator('.analysis-metrics>div').first().locator('strong')).toHaveText('-0.200');
-    await diagnostics(page);
-    await expect(page.locator('.analysis-diagnostics')).toContainText('Data path: raw');
-    await expect(page.locator('.analysis-diagnostics')).toContainText('Fallback:');
+    const details = await diagnostics(page);
+    expect(details).toContain('Source raw');
+    expect(details).toContain('Fallback due to');
   });
 test('canceling a compact download cannot restore an obsolete result', async ({ page }) => {
   const server = await backend(page);
@@ -473,8 +472,7 @@ test('existing v1 row caches are preserved and used without an unnecessary compa
   await analyze(page);
   expect(server.artifactRequests).toBe(0);
   expect(server.shards).toBe(0);
-  await diagnostics(page);
-  await expect(page.locator('.analysis-diagnostics')).toContainText('from browser cache');
+  expect(await diagnostics(page)).toContain('from browser cache');
 });
 
 test('imports complete teams locally, edits uniform enemy pools and reports exact results without saving profiles', async ({
@@ -511,9 +509,7 @@ test('imports complete teams locally, edits uniform enemy pools and reports exac
   await page.getByRole('button', { name: 'Scouted team 5/5 players' }).click();
   await expect(page.getByRole('combobox', { name: /enemy population/ })).toHaveCount(0);
   await analyze(page);
-  await expect(page.getByRole('region', { name: 'Composition analysis results' })).toContainText(
-    'Exact distribution over 3 legal enemy compositions',
-  );
+  expect(await diagnostics(page)).toContain('3 legal enemy compositions');
   await expect(page.locator('.analysis-metrics>div').first().locator('strong')).toHaveText('+0.333');
   await expect(page.locator('.analysis-metrics>div').filter({ hasText: 'Worst 10% average' })).toBeVisible();
   await expect(page.locator('.enemy-threats tbody tr')).toHaveCount(4);
@@ -536,11 +532,8 @@ test('infers singleton exotic enemies and refuses an imported empty role without
   await example(page);
   await addCandidate(page, 'enemy', 'Jungle', 'Renata Glasc');
   await analyze(page);
-  await expect(page.getByRole('region', { name: 'Composition analysis results' })).toContainText(
-    'Exact distribution over 2 legal enemy compositions',
-  );
-  await diagnostics(page);
-  await expect(page.locator('.analysis-diagnostics')).toContainText('Fixed champion');
+  expect(await diagnostics(page)).toContain('2 legal enemy compositions');
+  expect(await diagnostics(page)).toContain('Fixed champion');
   server.players = [
     {
       id: 'empty',
@@ -665,7 +658,13 @@ test('pool analysis and ranking can be launched independently, switched and revi
   const jobs = (s: string) => expect(page.locator('body')).toHaveAttribute('data-jobs', s);
   await button(page, 'Analyze').click();
   await settled(page);
-  await expect(page.locator('.matchup-list li')).toHaveCount(5);
+  await expect(page.locator('.matchup-list')).toHaveCount(0);
+  await button(page, 'Worst matchups').click();
+  const worst = page.getByRole('dialog', { name: 'Worst matchups' });
+  await expect(worst.locator('.matchup-list li')).toHaveCount(5);
+  await expect(worst.locator('.face')).toHaveCount(50);
+  await worst.getByRole('button', { name: 'Close' }).click();
+  await expect(button(page, 'Worst matchups')).toBeFocused();
   await tab(page, 'Enemy threats').click();
   await page.getByLabel('Filter enemy picks by role').selectOption('Top');
   await button(page, 'Find best compositions').click();
@@ -733,7 +732,8 @@ test('a slow search is cancelled on effective pool edits and never reruns implic
   await expect(page.locator('.rankTable')).toHaveCount(0);
   server.compactDelay = 0;
   await button(page, 'Find best compositions').click();
-  await expect(page.locator('.composition-recommendations')).toContainText('16 compositions explored');
+  await expect(page.locator('.rankTable')).toBeVisible();
+  expect(await diagnostics(page)).toContain('16 compositions explored');
 });
 test('can cancel computation phases inside the Worker and retry without stale recommendations', async ({
   page,
@@ -786,7 +786,7 @@ test('enemy panels use the original distribution, filter locally and stay filter
   await analyze(page);
   await expect(page.getByRole('tab', { name: 'Allied picks' })).toHaveCount(0);
   const threats = page.getByRole('region', { name: 'Champion insights' });
-  const worst = page.getByRole('region', { name: 'Worst enemy compositions' });
+  const worst = page.getByRole('dialog', { name: 'Worst enemy compositions' });
   const requests = server.shards;
   await expect(threats.locator('tbody tr')).toHaveCount(4);
   const first = threats.locator('tbody tr').first();
@@ -794,7 +794,8 @@ test('enemy panels use the original distribution, filter locally and stay filter
   await expect(first).toContainText('60.0%');
   await expect(first).toContainText('100.0%');
   await expect(first).toContainText('-0.800');
-  await expect(first).toContainText('Lift 1.67×');
+  await first.locator('td').nth(4).getByRole('button').hover();
+  await expect(page.getByRole('tooltip')).toContainText('Lift 1.67×');
   await threats.getByLabel('Filter enemy picks by role').selectOption('Top');
   await expect(threats.locator('tbody tr')).toHaveCount(2);
   await expect(first).toContainText('60.0%');
@@ -802,13 +803,14 @@ test('enemy panels use the original distribution, filter locally and stay filter
   await expect(first).toContainText('Camille');
   await threats.getByLabel('Filter enemy picks by role').selectOption('Mid');
   await expect(threats).toContainText('No variable enemy picks');
+  await expect(worst).toHaveCount(0);
+  await button(page, 'Worst enemy compositions').click();
   await expect(worst).toContainText('complete legal population');
-  await expect(worst.locator('details')).toHaveJSProperty('open', false);
   await expect(worst.getByRole('combobox')).toHaveCount(0);
-  await worst.locator('summary').click();
   await expect(worst.locator('tbody tr')).toHaveCount(3);
   await expect(worst.locator('tbody tr').first()).toContainText('-1.000');
   await expect(worst).toContainText('diversified');
+  await page.keyboard.press('Escape');
   expect(server.shards).toBe(requests);
   await addCandidate(page, 'enemy', 'Top', 'Garen');
   await settled(page);
@@ -822,13 +824,15 @@ test('Monte Carlo enemy panels expand independently on mobile', async ({ page })
   await analyze(page);
   await expect(page.getByRole('tab', { name: 'Allied picks' })).toHaveCount(0);
   const threats = page.getByRole('region', { name: 'Champion insights' });
-  const worst = page.getByRole('region', { name: 'Worst enemy compositions' });
-  await expect(worst).toContainText('100,000 simulated draws');
+  const worst = page.getByRole('dialog', { name: 'Worst enemy compositions' });
   await expect(threats).not.toContainText('200 draws');
-  await expect(await diagnostics(page)).toContainText('200 draws');
-  await worst.locator('summary').click();
+  expect(await diagnostics(page)).toContain('200 draws');
   await page.setViewportSize({ width: 390, height: 844 });
   for (const section of [threats, worst]) {
+    if (section === worst) {
+      await button(page, 'Worst enemy compositions').click();
+      await expect(worst).toContainText('100,000 simulated draws');
+    }
     await expect(section.locator('tbody tr')).toHaveCount(5);
     expect(await section.locator('.analysis-table-wrap').evaluate((el) => el.clientWidth <= innerWidth)).toBe(
       true,
@@ -859,7 +863,7 @@ test('suggested bans aggregate flex picks and use the shared ten-ban list', asyn
   await expect(btn('Ban Darius')).toHaveCount(1);
   await btn('Sort by Enemy presence').click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: /Darius. Global gain / }).focus();
+  await page.locator('.suggested-bans tr').filter({ hasText: 'Darius' }).locator('.analysis-help').focus();
   await expect(page.locator('.analysis-tooltip')).toContainText('enemy-only gain');
   await page.keyboard.press('Escape');
   await btn('Ban Darius').click();
@@ -936,6 +940,55 @@ test('each exclusion recomputes the next ban without editing custom pools', asyn
     await expect(btn('Pick ' + name + ' Top enemy')).toBeDisabled();
   }
 });
+test('the five initial insights and report actions fit on desktop, with help and details on demand', async ({
+  page,
+}) => {
+  const server = await backend(page);
+  server.large = true;
+  await page.goto('/analysis');
+  await button(page, 'Analyze').click();
+  await settled(page);
+  const insights = page.locator('.insights');
+  await expect(insights.locator('tbody tr')).toHaveCount(5);
+  await expect(insights).not.toContainText(/Positive impact favors allies|too few draws to rank|ⓘ/);
+  await expect(insights.locator('th:last-child')).toHaveText('');
+  for (const [width, height] of [
+    [1920, 1080],
+    [1440, 900],
+    [1366, 768],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollHeight))
+      .toBeLessThanOrEqual(height);
+    await expect(button(page, 'Calculation details')).toBeInViewport({ ratio: 1 });
+    await expect(button(page, 'Worst matchups')).toBeInViewport({ ratio: 1 });
+    const chart = await page.locator('.distribution').boundingBox(),
+      table = await insights.boundingBox();
+    expect(Math.abs(chart!.height - table!.height)).toBeLessThan(2);
+  }
+  const impact = button(page, 'Sort by Impact');
+  await impact.hover();
+  await expect(page.getByRole('tooltip')).toContainText('Positive values');
+  await page.mouse.move(1, 1);
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await button(page, 'Sort by Average').focus();
+  await page.keyboard.press('Tab');
+  await expect(impact).toBeFocused();
+  await expect(page.getByRole('tooltip')).toContainText('Positive values');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(insights.locator('th').nth(2)).toHaveAttribute('aria-sort', 'ascending');
+  await button(page, 'Calculation details').click();
+  const dialog = page.getByRole('dialog', { name: 'Calculation details' });
+  await expect(dialog.getByText('Ally synergies', { exact: true }).first()).toBeVisible();
+  await expect(dialog.locator('code')).toBeHidden();
+  await dialog.getByText('Data source and performance').click();
+  await expect(dialog.locator('code')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(button(page, 'Calculation details')).toBeFocused();
+});
 test.describe('mobile insights', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
   test('column help opens on touch without changing the sort', async ({ page }) => {
@@ -945,11 +998,16 @@ test.describe('mobile insights', () => {
     await analyze(page);
     const insights = page.getByRole('region', { name: 'Champion insights' });
     const tooltip = page.locator('.analysis-tooltip');
-    await insights.getByRole('button', { name: /Average change in draft advantage/ }).tap();
+    const impact = button(page, 'Sort by Impact');
+    await impact.tap();
     await expect(tooltip).toContainText('Association does not imply causation');
     await expect(insights.locator('th').nth(2)).toHaveAttribute('aria-sort', 'ascending');
+    await expect(tooltip).toContainText('Tap again to sort');
+    await impact.tap();
+    await expect(tooltip).toHaveCount(0);
+    await expect(insights.locator('th').nth(2)).toHaveAttribute('aria-sort', 'descending');
     await insights.getByRole('tab', { name: 'Suggested bans' }).tap();
-    await insights.getByRole('button', { name: /Bans are ranked/ }).tap();
+    await button(page, 'Sort by Ban score').tap();
     await expect(tooltip).toContainText('enemy-only benefit');
     const box = await tooltip.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
