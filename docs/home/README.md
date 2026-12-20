@@ -71,7 +71,7 @@ Vite inscrit les URL versionnées dans le JavaScript. Les WebP sont des fichiers
 
 Le pointeur attend 120 ms, le focus clavier agit immédiatement et le fondu dure 520 ms. Sortir du menu annule le délai éventuel et garde l’image affichée. La réduction des animations supprime les transitions. Un seul toucher active la destination.
 
-**Mesure locale** sur le build Vite de production, Chromium, premier groupe et cache vide. Trois réponses image de 97 428, 83 570 et 74 246 octets, soit 255 244 octets. Après rechargement, les trois corps ont été réutilisés après revalidation. Le coût quotidien varie de 255 à 321 ko hors en-têtes. La galerie de documentation ne fait pas partie du build. Le débit réel et la politique de revalidation dépendent du réseau et du CDN.
+**Mesure locale** sur le build Vite de production, Chromium, premier groupe et cache vide. Trois réponses image de 97 428, 83 570 et 74 246 octets, soit 255 244 octets. Sur le build local sans Supabase, ces images font partie des 451 779 octets de ressources annexes observées à froid avec Resource Timing (somme des `encodedBodySize`, hors document HTML). Après rechargement, les trois réponses image ont été revalidées sans retransfert des fichiers. Selon le trio, le poids des images varie de 255 à 321 ko hors en-têtes. La galerie de documentation ne fait pas partie du build. Le débit réel et la politique de revalidation dépendent du réseau et du CDN.
 
 ## Vocabulaire et actions
 
