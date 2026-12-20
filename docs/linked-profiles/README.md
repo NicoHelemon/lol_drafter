@@ -1,6 +1,6 @@
 # UX-3E — Profils liés et équipes mixtes
 
-La branche `feature/shared-player-profiles` part de `967913b` (PR #16). La [migration 034](../../supabase/migrations/202612200034_linked_profiles.sql) est préparée localement. Le site hébergé utilise encore 033. **La preview connectée au service actuel montre UX-3D.** Cette galerie montre les parcours de la 034 avec des comptes fictifs et PostgreSQL local.
+UX-3E a été intégrée par la PR #17 (`6d4f3d1`). La [migration 034](../../supabase/migrations/202612200034_linked_profiles.sql) a été appliquée en production. Cette galerie montre les parcours de la 034 avec des comptes fictifs et PostgreSQL local.
 
 ![Liste mixte](mixed.webp)
 
@@ -27,7 +27,7 @@ La branche `feature/shared-player-profiles` part de `967913b` (PR #16). La [migr
 - `scout_import_mixed` contrôle bibliothèque, rôle d’hôte, lobby, mode, versions et références. L’identifiant de session d’un joueur lié reprend l’UUID opaque du lien. Le garde de Room accepte désormais un rôle principal explicitement nul. Aucun rapprochement avec le compte d’un participant. Prendre manuellement un poste importé charge le pool personnel selon les règles existantes. Les adaptations de session du profil virtuel ne sont donc pas automatiquement conservées. Les préserver par reconnaissance nécessiterait une association d’identité supplémentaire.
 - Analysis relit la source avant validation et construit une copie locale. Une lecture déjà autorisée peut aboutir pendant un retrait. Une révocation bloque les lectures suivantes, sans effacer les données déjà transmises. Les configurations existantes et les calculs restent inchangés. Un joueur identifié sans champion reste distinct d’un poste vacant.
 
-## Déploiement proposé
+## Procédure de déploiement initiale
 
 1. Après validation explicite, vérifier le schéma 033, la sauvegarde et les volumes. Appliquer uniquement 034 dans une transaction. Le remplacement de la contrainte de roster examine les équipes et verrouille brièvement la table. Aucun partage initial ni transformation des données personnelles.
 2. Vérifier les droits et le cache PostgREST. Tester la preview avec des comptes de test autorisés sur deux sessions, dont un mobile. Contrôler aussi le refus hors adhésion, le retrait pendant l’édition, la reconnexion, Save pool et un import en présence de participants humains.
