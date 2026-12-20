@@ -1,5 +1,10 @@
 import type {HistogramBin,SimulationResult} from './simulation';
-export const formatIndex=(value:number)=>`${value<0?'-':'+'}${Math.abs(value).toFixed(3)}`;
+export function signed(value:number,digits:number){
+ const magnitude=Math.abs(value).toFixed(digits)
+ return (value<0&&Number(magnitude)!==0?'-':'+')+magnitude
+}
+export const formatIndex=(value:number)=>signed(value,3);
+export const tone=(value:number,digits=3)=>Number(value.toFixed(digits))===0?'':value>0?'pos':'neg';
 /** Symmetric bin boundaries; the entire observed histogram remains visible. */
 export function histogramDomain(bins:HistogramBin[]){const extent=bins.reduce((n,b)=>Math.max(n,Math.abs(b.index),Math.abs(b.index+1)),1);return {lo:-extent,hi:extent};}
 

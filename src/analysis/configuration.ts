@@ -9,7 +9,7 @@ export function enemyPopulation(team:AnalysisTeam):AnalysisInput['enemy']{
 }
 export function clearAnalysisSelections(team:AnalysisTeam){const next=structuredClone(team);for(const r of ROLES)delete next.seats[r].fixed;return next;}
 export function selectAnalysisComposition(team:AnalysisTeam,picks:Pick[]){const next=structuredClone(team);for(const p of picks)next.seats[p.role].fixed=p.championId;return next;}
-export type ConfigurationSpace={kind:'partial';upperBound:number}|{kind:'incomplete'|'incompatible';message:string;upperBound:number}|{kind:'unique';picks:Pick[];upperBound:number;exactCount:1}|{kind:'multiple';upperBound:number;exactCount?:number};
+export type ConfigurationSpace={kind:'partial';upperBound:number}|{kind:'incomplete'|'incompatible';message:string;upperBound:number}|{kind:'unique';picks:Pick[];upperBound:number;exactCount:1}|{kind:'multiple';variableRoles:number;upperBound:number;exactCount?:number};
 /** A matching over both teams proves legality without enumerating compositions. */
 function matching(lists:string[][],forbidden?:{role:number;id:string}):string[]|undefined {
  const owners=new Map<string,number>(),assigned:string[]=[];
@@ -33,8 +33,8 @@ export function configurationSpace(input:SearchInput,catalogue:RoleCatalogue|und
  if(!first)return {kind:'incompatible',message:'No legal composition. Selections, pools and bans cannot form teams with different champions.',upperBound};
  if(partial)return {kind:'partial',upperBound};
  // An alternative allied assignment must omit at least one of these five edges.
- const multiple=ROLES.some((_,role)=>matching(lists,{role,id:first[role]})!==undefined);
- if(!multiple)return {kind:'unique',picks:ROLES.map((role,r)=>({role,championId:first[r]})),upperBound,exactCount:1};
+ const variableRoles=ROLES.filter((_,role)=>matching(lists,{role,id:first[role]})!==undefined).length;
+ if(!variableRoles)return {kind:'unique',picks:ROLES.map((role,r)=>({role,championId:first[r]})),upperBound,exactCount:1};
  const allyIds=new Set(pools.flat()),alliesDisjoint=allyIds.size===pools.reduce((n,p)=>n+p.length,0),enemyGuaranteed=!catalogue||enemy.every(p=>p.length>=10)||enemy.every(p=>p.every(id=>!allyIds.has(id)));
- return {kind:'multiple',upperBound,exactCount:alliesDisjoint&&enemyGuaranteed?upperBound:undefined};
+ return {kind:'multiple',variableRoles,upperBound,exactCount:alliesDisjoint&&enemyGuaranteed?upperBound:undefined};
 }
