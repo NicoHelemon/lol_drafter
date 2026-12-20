@@ -1,6 +1,6 @@
 # UX-3D — Bibliothèques collaboratives
 
-Branche `feature/shared-libraries`, base `357eb936` (PR #15). La [migration 033](../../supabase/migrations/202612190033_shared_libraries.sql) a été testée en local. La base hébergée reste sur 032. Le site de preview utilise la base du site, donc le client conserve l’expérience privée tant que la nouvelle RPC de liste est absente. Les captures et le test Chromium permettent la revue avant activation. Éviter les écritures sur des comptes réels pendant cette revue.
+La PR #16 a livré cette étape et la [migration 033](../../supabase/migrations/202612190033_shared_libraries.sql) est en production. Ce document décrit la version 033. Voir [UX-3E](../linked-profiles/README.md) pour les profils personnels et les équipes mixtes.
 
 ## Parcours et captures
 
@@ -45,9 +45,3 @@ Pour reproduire la galerie, utiliser `SHARED_GALLERY=/tmp npx playwright test sh
 2. Appliquer uniquement 033 en période calme. Les ALTER TABLE prennent des verrous pendant la transaction. Contrôler les privilèges et le cache PostgREST après le rechargement demandé par la migration.
 3. Avec des comptes de test autorisés, vérifier les invitations, la visibilité croisée, deux onglets, la veille, la perte réseau, les courses simultanées, les transferts, les imports et la diffusion dans une vraie Room. Tester sur téléphone physique. Vérifier la confirmation par email sur l’infrastructure réelle. La reprise prévue se fait dans l’onglet d’origine.
 4. Publier le frontend après ces contrôles et actualiser les anciennes sessions. En cas de retour au frontend précédent, conserver le schéma 033. Les données privées restent accessibles et les espaces partagés restent stockés mais invisibles aux anciens clients. Ne jamais rétablir owner_id NOT NULL ou supprimer les tables après création de données partagées sans plan de préservation.
-
-## UX-3E, diagnostic uniquement
-
-Conserver les cinq rôles et introduire une référence typée par poste, distinguant vacance, fiche de scouting et autorisation personnelle propre à la bibliothèque. Prévoir une autorisation explicite du titulaire, liée à son adhésion, avec projection des seuls champs de jeu choisis. Le compte reste seul à pouvoir modifier son profil. L’adhésion seule ne crée aucun joueur. Éviter toute correspondance automatique par nom.
-
-La révocation et la fin d’adhésion devront retirer immédiatement la projection, libérer les postes concernés, incrémenter les versions et invalider les anciens brouillons, même face à un bail. Les copies déjà importées restent indépendantes. Il faudra décider séparément si une autorisation permet la duplication durable vers une autre bibliothèque. Aucun partage de profil personnel n’est activé ici.

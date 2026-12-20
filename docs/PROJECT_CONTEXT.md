@@ -55,8 +55,7 @@ Les visiteurs peuvent avoir une session Auth anonyme, distincte du rôle SQL `an
 sans session. L’invitation porte un token dans le fragment URL, avec seulement son
 hash dans une table privée. L’invitation survit à l’initialisation/connexion ; un
 compte dont le nom est connu rejoint automatiquement. Voir [invitations](ui/INVITATIONS.md)
-et App pour le parcours actuel. Les profils personnels et `scout_players`/`scout_teams`
-sont privés au propriétaire, avec RLS et RPC. Importer partage une copie dans la
+et App pour le parcours actuel. Les profils personnels restent privés. Seule une projection de jeu est disponible sur consentement avec la 034. Les fiches et équipes sont privées ou limitées aux membres d’une bibliothèque, via RLS et RPC. Importer partage une copie dans la
 Room, pas un droit d’édition de la bibliothèque.
 
 ### Environnements et livraison
@@ -81,12 +80,13 @@ Room, pas un droit d’édition de la bibliothèque.
   active peuvent différer. Vérifier l’accès effectif ; une ancienne erreur de jeton
   n’est pas une propriété permanente du projet. Ne pas transmettre de secret au chat.
 
-**33 migrations** sont présentes, jusqu’à
-[`202612190033_shared_libraries.sql`](../supabase/migrations/202612190033_shared_libraries.sql).
+**34 migrations** sont présentes, jusqu’à
+[`202612200034_linked_profiles.sql`](../supabase/migrations/202612200034_linked_profiles.sql).
 028 crée la bibliothèque ; 029 les modes de lobby ; 030 l’occupant unique d’un poste.
 031 apporte [le profil personnel, les paramètres du compte et le rang en Room](profile/README.md). Elle a été appliquée et validée sur Supabase en production avant la fusion de la PR #14.
 032 apporte [les équipes partielles](partial-teams/README.md). Elle a été appliquée en production avec la PR #15. Sa contrainte et sa RPC de suppression ont été reconfirmées en lecture seule.
-033 introduit [les bibliothèques collaboratives](shared-libraries/README.md). Validation PostgreSQL locale uniquement, en attente d’accord pour la base hébergée.
+033 introduit [les bibliothèques collaboratives](shared-libraries/README.md). Déployée en production avec la PR #16 et reconfirmée en lecture seule.
+034 prépare [les profils liés et équipes mixtes](linked-profiles/README.md). Migration validée localement, en attente d’accord pour Supabase. La preview sur 033 conserve les fonctionnalités UX-3D.
 Git ne certifie pas leur application distante. Lors des dernières interventions,
 le registre standard de migrations était absent : application directe par SQL après
 inspection. Sur une base existante, vérifier fonctions/permissions/déclencheurs et
@@ -299,9 +299,10 @@ et indice ne sont pas des winrates prédits.
   sortie supprimant la Room. Fermer l’onglet conserve la place jusqu’au retour/expiration.
 - [Library, galerie et notes UX-3A](library/README.md) sur `/library`. Liste des joueurs avec
   recherche, filtres, tris et aperçu du rôle principal. Cartes des équipes avec le
-  pool du **poste attribué**. Les cinq clés sont obligatoires et acceptent chacune une fiche de scouting distincte ou null. Une équipe vide se sauvegarde mais ne s’importe pas. La suppression confirmée d’un joueur libère ses postes et incrémente les versions concernées. Un import remplace les cinq postes, sauf les participants alliés qui conservent leur place et leur pool face à une vacance.
+  pool du **poste attribué**. Les cinq clés sont obligatoires et acceptent chacune une fiche de scouting distincte, un profil lié distinct dans une bibliothèque collaborative avec 034, ou null. Une équipe vide se sauvegarde mais ne s’importe pas. La suppression confirmée d’un joueur libère ses postes et incrémente les versions concernées. Un import remplace les cinq postes, sauf les participants alliés qui conservent leur place et leur pool face à une vacance.
   Le joueur créé depuis une équipe est enregistré séparément et survit à son abandon.
   [UX-3D](shared-libraries/README.md) ajoute des espaces isolés par adhésion, un propriétaire unique, des liens collectifs de sept jours et des baux de modification par fiche. Aucun compte ne devient joueur par adhésion. Les données privées restent rattachées à owner_id, les partagées à library_id exclusivement.
+  [UX-3E](linked-profiles/README.md) ajoute le consentement par bibliothèque, la lecture des cinq pools et la révocation prioritaire sur les baux. Une nouvelle autorisation ne réoccupe aucun poste. Le rôle personnel peut être nul. Le rôle de scouting reste obligatoire.
   Le sélecteur commun aux Rooms et à Analysis peut ouvrir Library sur place,
   puis actualiser les choix avant l’import d’une copie indépendante.
 
@@ -458,9 +459,9 @@ L’architecture préserve l’information ; le moteur actuel reste à rôles fi
 Aucun modèle de maîtrise subjective n’est demandé.
 
 **Exploratoire, à rediscuter :** optimisation simultanée de plusieurs bans, adversaire adaptatif/minimax,
-bibliothèque de scouting partagée/publique avec droits d’édition, recherche au-delà
+bibliothèque publique, recherche au-delà
 des pools alliés. Leur mention ne valide ni modèle final ni politique d’accès.
-Le partage demanderait notamment une évolution ownership/RLS/RPC côté Supabase.
+Les bibliothèques sur invitation restent limitées aux membres.
 
 **Limites et dette opérationnelle :** source non officielle et schémas changeants ;
 calibration non validée comme prévision temporelle ; historique limité par rétention ;
