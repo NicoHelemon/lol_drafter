@@ -10,7 +10,7 @@ Branche `experiment/compact-analysis`, base `6d4f3d1` après la PR #17. La page 
 - Survoler [Impact](impact.webp) ou lui donner le focus au clavier pour lire sa définition. Le clic, Entrée ou Espace trie la colonne. Sur écran tactile, un premier appui explique la métrique et un second trie. **Appearance** précise les exclusions du filtre. Les fréquences donnent accès aux effectifs simulés et au lift dans les colonnes concernées.
 - Ouvrir [Worst matchups](worst1440.webp) pour les deux équipes variables ou [Worst enemy compositions](worst-enemy.webp) pour les alliés fixés. La fenêtre commence avec cinq exemples au maximum. **Show more** en propose davantage lorsque le calcul le permet.
 - Dans [Calculation details](calculation1440.webp), lire les contributions et les indicateurs de distribution. Déplier au besoin la méthode, la couverture des interactions, les populations et les informations techniques. Le [détail du classement](ranking-calculation.webp) présente aussi la précision des évaluations. Échap ferme la fenêtre et rend le focus au bouton.
-- Sur mobile, comparer [les confrontations](worst390.webp), [les compositions ennemies](worst-enemy390.webp) et [le calcul](calculation390.webp).
+- Sur mobile, comparer [les confrontations](worst390.webp), [les compositions ennemies](worst-enemy390.webp), [le calcul](calculation390.webp) et [sa couverture](coverage390.webp).
 
 ## Parcours de revue
 

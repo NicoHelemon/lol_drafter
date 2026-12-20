@@ -984,6 +984,13 @@ test('the five initial insights and report actions fit on desktop, with help and
   const dialog = page.getByRole('dialog', { name: 'Calculation details' });
   await expect(dialog.getByText('Ally synergies', { exact: true }).first()).toBeVisible();
   await expect(dialog.locator('code')).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const coverage = dialog.locator('details').filter({ hasText: 'Interaction coverage' });
+  await coverage.locator('summary').click();
+  const table = coverage.locator('.analysis-table-wrap');
+  await expect(table).toBeVisible();
+  expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expect(table.locator('th').first()).toHaveCSS('overflow-wrap', 'normal');
   await dialog.getByText('Data source and performance').click();
   await expect(dialog.locator('code')).toBeVisible();
   await page.keyboard.press('Escape');
