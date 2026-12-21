@@ -8,7 +8,7 @@ const directory = process.argv[2] || 'test-results/guide';
 await mkdir(directory, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
 try {
-  const page = await browser.newPage({});
+  const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('request', (r) => {

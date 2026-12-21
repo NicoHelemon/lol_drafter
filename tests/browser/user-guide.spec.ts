@@ -151,7 +151,12 @@ test('the guide loads no media in other workspaces and fits the review viewports
   await page.goto('/analysis');
   await page.getByText('Draft analysis', { exact: true }).first().waitFor();
   expect(loads).toEqual([]);
-  await page.goto('/guide');
+  await page.goto('/guide#pick');
+  await page.getByRole('button', { name: 'Live draft' }).click();
+  await page.keyboard.press('/');
+  await page.getByRole('combobox').fill('ksante');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.navlist a[aria-current]')).toHaveText('Picks outside your pool');
   for (const [width, height] of [
     [1920, 1080],
     [1440, 900],

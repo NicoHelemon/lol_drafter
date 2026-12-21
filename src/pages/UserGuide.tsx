@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, useRef } from 'react';
 import { Icon } from '../guide/Icon';
 import { Body } from '../guide/Media';
-import { Search } from '../guide/Search';
+import { Search } from '../guide/GuideSearch';
 import { categories, type Category } from '../guide/model';
 import { chapters, groups, current, lookup } from '../guide/search';
 import './guide.css';
@@ -44,6 +44,7 @@ export default function UserGuide() {
     location.hash = id;
     show(false);
     if (route === id) {
+      expand(item.category);
       title.current?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
