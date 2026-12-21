@@ -286,8 +286,10 @@ et indice ne sont pas des winrates prédits.
   Show best fits que la liste affichée.
   CompactPool mesure la place disponible et privilégie les candidats explicites
   disponibles, puis les suggestions externes, puis les choix indisponibles.
-  Les picks encadrent le rôle central. Les options les plus prioritaires sont
-  les plus proches du centre de chaque côté. Le bouton + reste à l’extérieur.
+  Les picks encadrent le rôle central. À partir de 760 px, chaque groupe de
+  candidats est ancré au bouton + extérieur dans le lobby et la draft. La
+  première option est du côté du rôle central dans le groupe. Le compteur
+  +N éventuel est entre les portraits et le bouton +.
   Les panneaux et le réglage Show best fits (curseurs du bandeau de draft) sont locaux.
   RoomData est commun aux deux phases. DatasetInfo est partagé avec Draft analysis.
   Le compteur de picks donne accès au détail de couverture de chaque équipe.

@@ -1,8 +1,10 @@
 .app.compact {
- --gold:var(--accent); --text:var(--ink); --muted:var(--secondary); --line:var(--stroke); --panel:var(--nav);
+ --gold:var(--accent); --text:var(--ink); --muted:#9fb1c8; --line:#26364b; --panel:var(--nav);
  --pad:var(--edge); --gap:clamp(6px,1dvh,13px); --axis:clamp(55px,5.45vw,94px);
  --tile:clamp(34px,min(4.25vw,6.4dvh),68px); --lock:calc(var(--tile)*1.24);
  --spacing:clamp(4px,.48vw,10px); --counter:clamp(31px,2.74vw,45px);
+ --work-surface:linear-gradient(100deg,#132135,#101a29 58%,#111d2d);
+ --best-fit:#ffe2a3; --popular:#86e2f8;
  --header:var(--mast); --turn:var(--work);
  --summary:clamp(76px,11.2dvh,110px); --foot:clamp(37px,5.2dvh,52px);
  max-width:none;min-height:100dvh;background:radial-gradient(ellipse at 50% 10%,#17233970,transparent 70%),var(--night);color:var(--text);
@@ -25,7 +27,7 @@
  font-size:13px;white-space:nowrap;padding:6px 10px;background:#182436;border:1px solid #344459;border-radius:6px;
 }
 .compact button:enabled:hover {border-color:var(--gold);color:var(--gold)}
-.compact .turn-bar {min-height:var(--turn);padding:4px var(--pad);border-bottom:1px solid #294762;background:linear-gradient(95deg,#152d47,#101927 62%)}
+.compact .turn-bar {min-height:var(--turn);padding:4px var(--pad);border-bottom:1px solid #293b51;background:var(--work-surface);gap:10px}
 .compact .turn-bar:has(.draft-progress.red) {background:linear-gradient(95deg,#41232f,#101927)}
 .compact .draft-progress {padding:0;background:none;border:0;flex:1;gap:15px;align-items:center;flex-direction:row}
 .compact .mode {font-size:11px;letter-spacing:1.35px;font-weight:650;text-transform:uppercase;color:var(--muted)}
@@ -49,7 +51,7 @@
  border:1px dashed var(--gold);color:var(--gold)
 }
 .compact .draft-bans {
- height:var(--summary);display:grid;grid-template-columns:1fr 24% 1fr;align-items:center;gap:1vw;
+ height:var(--summary);display:grid;grid-template-columns:1fr 25% 1fr;align-items:center;gap:clamp(10px,1.55vw,32px);
  border:0;padding:0 var(--pad);
 }
 .compact .team-bans {padding:0;border:0;display:flex;gap:10px;align-items:center;flex-direction:row;min-width:0}
@@ -59,10 +61,20 @@
 .compact .team-summary b,.compact .team-bans>b {font-size:11px;letter-spacing:.4px;color:var(--turn-color)}
 .compact .team-summary strong {display:block;font-size:clamp(19px,1.7vw,28px);line-height:1.15}
 .compact .team-bans>b {color:var(--muted);font-weight:400;text-transform:uppercase}
-.compact .team-bans .bans {flex:none;width:calc(5 * clamp(24px,2.6vw,43px) + 16px);gap:4px;max-width:none}
-.compact .team-bans .bans>div>button:first-child {border-radius:4px;overflow:hidden;font-size:17px}
-.compact .bans img {filter:saturate(.58);width:100%;height:100%}
-.compact .bans button:has(img):after {content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 47%,#e58988 49%,#e58988 51%,transparent 53%)}
+.compact .team-bans .bans {flex:none;width:calc(5 * clamp(24px,2.76vw,50px) + 16px);gap:4px;max-width:none}
+.compact .team-bans .bans>div>button:first-child {border-radius:5px;overflow:hidden;font-size:17px;background:#111c2a}
+.compact .team-bans .bans img {filter:saturate(.6) brightness(.78);width:100%;height:100%}
+.compact .bans button:is(:hover,:focus-visible) img {filter:none}
+.compact .bans .remove-ban {
+ display:grid;place-items:center;width:22px;height:22px;top:-10px;right:-6px;
+ border:0;padding:0;background:none;color:#ced9e9
+}
+.compact .remove-ban .ic {background:#101a29;border:1px solid #485770;border-radius:50%;width:16px;height:16px}
+.compact .remove-ban:is(:hover,:focus-visible) .ic {color:#fff;background:#572934;border-color:var(--negative)}
+@media(hover:hover) and (pointer:fine) {
+ .compact .bans>div:not(:hover,:focus-within) .remove-ban {opacity:0;pointer-events:none}
+}
+.compact .bans button:has(img):after {content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 47%,#160e1388 48%,#efa9a5e0 50%,#200f1399 52%,transparent 53%)}
 .compact .draft-evaluation {grid-area:1/2;padding:0}
 .compact .advantage-track {height:6px}
 .compact .advantage-label {font-size:clamp(13px,1.17vw,18px);color:var(--advantage-color);gap:4px}
@@ -82,16 +94,16 @@
  padding:var(--gap) var(--pad);
 }
 .compact .integrated-board .board-row {padding:0;gap:0;min-height:0;border:0}
-.compact .board-row .draft-role-handle {grid-area:1/2;opacity:1;border:0;background:none;color:#aec0d7;gap:4px;padding:0;font-size:11px}
+.compact .board-row .draft-role-handle {grid-area:1/2;opacity:1;border:0;background:none;padding:0}
 .compact .board-row .draft-role-handle:enabled:hover {background:#152336;color:var(--gold)}
 .compact .draft-cell {
  position:relative;flex-direction:row;--space:clamp(7px,.83vw,16px);display:flex;align-items:center;gap:var(--space);min-height:0;
  padding:0 var(--space);border:1px solid #2d3e53!important;border-radius:8px;
- --tint:36 135 222;--edge-dir:3px;--angle:-108deg;
+ --tint:39 105 166;--edge-dir:3px;--angle:-108deg;
  background:linear-gradient(var(--angle),rgb(var(--tint)/.16),rgb(var(--tint)/.045) 78%),#101a29;
- box-shadow:inset var(--edge-dir) 0 rgb(var(--tint)/.58);
+ box-shadow:inset var(--edge-dir) 0 rgb(var(--tint)/var(--edge-opacity,.58));
 }
-.compact .side-blue .draft-cell.enemy,.compact .side-red .draft-cell.ally {--tint:222 66 94}
+.compact .side-blue .draft-cell.enemy,.compact .side-red .draft-cell.ally {--tint:176 61 90}
 .compact .draft-cell:hover {border-color:#61748e!important}
 .compact .draft-cell.current-pick,.compact .current-bans {transform:none;z-index:auto;border-color:var(--turn-color)!important;box-shadow:inset var(--edge-dir) 0 var(--turn-color);animation:none}
 .compact .current-bans {border:0;box-shadow:none}
@@ -124,10 +136,16 @@
 .compact .draft-champion-tile .champion-choice:hover {box-shadow:0 0 0 1px var(--gold)}
 .compact .draft-cell .draft-champion-tile .tile-score {background:none;padding:0;line-height:1.2;font-weight:650;text-shadow:none}
 .compact .draft-cell .draft-champion-tile:not(.tile-selected) .tile-score {display:block;position:static;margin-top:3px;font-size:clamp(11px,.9vw,14px);text-align:center}
+.compact .draft-champion-tile.fit-positive {--fit:var(--positive)}
+.compact .draft-champion-tile.fit-negative {--fit:var(--negative)}
 .compact .positive {color:var(--positive)}
 .compact .negative {color:var(--negative)}
-.compact .automatic-mark,.compact .best-fit-mark {background:#101a29;color:var(--gold);border-radius:50%;font-size:12px;line-height:16px;width:16px;top:-5px;left:auto;right:-4px}
-.compact .automatic-mark {color:#abd4fa}
+.compact .automatic-mark,.compact .best-fit-mark {
+ color:var(--best-fit);font-size:13px;line-height:1;font-weight:700;text-shadow:0 1px 3px #000,0 0 3px #000;
+ top:-4px;left:auto;right:0;pointer-events:none
+}
+.compact .suggestion-legend b {color:var(--best-fit)}
+.compact .automatic-mark,.compact .suggestion-legend .popular {color:var(--popular)}
 .compact .draft-cell .board-add,.compact .pool-more {width:var(--counter);height:var(--counter);flex:none;padding:0;font-size:20px;background:#0c162459;color:#b8c9df;border:1px dashed #52647c}
 .compact .pool-more {font-size:12px;color:#d5e2f2;font-weight:bold;background:#1e2e44;border:1px solid #35475e}
 .compact .pool-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:14px 6px;text-align:center}
@@ -135,7 +153,7 @@
 .compact .pool-grid>div {min-width:0}
 .compact .pool-grid .draft-champion-tile {margin:0 auto 3px}
 .compact .pool-grid small {color:var(--muted)}
-.compact .candidate-settings {padding:4px var(--pad);min-height:var(--foot);gap:5px 14px;background:var(--nav);border-top:1px solid var(--line);justify-content:start}
+.compact .candidate-settings {padding:2px var(--pad);min-height:var(--foot);gap:5px 14px;background:var(--nav);border-top:1px solid var(--line);justify-content:start}
 .compact .room-data {gap:6px;font-size:11px}
 .compact .candidate-settings .board-pop {margin-left:auto}
 .compact .candidate-settings .board-pop>button {background:none;border:0;color:var(--muted);font-size:12px}
@@ -146,11 +164,10 @@ body:has(.app.compact) .contribution-tooltip {background:#111c2b;border-color:#3
 
  .compact .team-bans>b,.compact .draft-progress kbd {display:none}
  .compact .team-summary small {line-height:1.1}
- .compact .turn-bar,.compact .session,.compact .draft-progress,.compact header {gap:5px}
+ .compact .session,.compact .draft-progress {gap:5px}
  .compact :is(.session,.turn-bar,.candidate-settings,.board-pop) button {font-size:12px;padding:5px 7px}
  .compact .brand {font-size:13px;letter-spacing:1.5px}
  .compact .board-seat {width:80px}
- .compact .draft-cell {padding:0 7px;--space:6px}
  .compact .advantage-label {margin-bottom:5px}
 }
 @media(max-width:960px){
@@ -334,7 +351,7 @@ body:has(.app.compact) .contribution-tooltip.side-red {--ally:#ff989a;--enemy:#8
  display:flex;flex-direction:column
 }
 .compact main,.compact .draft-page,.compact .integrated-board {flex:1}
-.compact header .session {gap:clamp(5px,.75vw,15px)}
+.compact header,.compact header .session {gap:12px}
 .compact .session .connection {margin-left:0;max-width:none;flex:none;gap:5px;font-size:11px;white-space:nowrap}
 .compact .session .session-user {font-size:clamp(12px,.91vw,15px);font-weight:700}
 .compact .session .watching {font-size:12px}
@@ -369,8 +386,8 @@ body:has(.app.compact) .contribution-tooltip.side-red {--ally:#ff989a;--enemy:#8
 .compact .team-summary strong {font-size:clamp(19px,1.93vw,34px);letter-spacing:-.04em}
 .app.compact .coverage>button {color:var(--muted);padding:4px 1px;background:none;border:0;font-size:clamp(11px,.84vw,14px)}
 .app.compact .coverage>button:hover {color:var(--gold)}
-.compact .draft-cell.enemy {--edge-dir:-3px;--angle:108deg}
-.compact .board-row :is(.lobby-role,.draft-role-handle) {font-size:clamp(11px,.92vw,15px);color:#bdcbdd}
+.compact .draft-cell.enemy {--edge-dir:-3px;--edge-opacity:.62;--angle:108deg}
+.compact .board-row :is(.lobby-role,.draft-role-handle) {font-size:clamp(11px,.92vw,15px);font-weight:400;line-height:1.4;gap:5px;color:#bdcbdd}
 .compact .board-row :is(.lobby-role,.draft-role-handle) .role-image {width:clamp(20px,1.85vw,32px);height:auto}
 .compact .draft-cell .champion-choice .portrait,.lobby .draft-cell .pool-tile .portrait,.compact .bans img {
  clip-path:inset(6% round 5px);transform:scale(1.12)
@@ -380,20 +397,30 @@ body:has(.app.compact) .contribution-tooltip.side-red {--ally:#ff989a;--enemy:#8
 .compact .primary-pick .tile-score {font-size:clamp(12px,1vw,16px)}
 .compact .draft-cell .save-personal {display:inline-grid;place-items:center;height:20px}
 @media(min-width:760px) {
- /* Reverse both flex axes together. Priority and keyboard order stay pick first. */
+ /* With both ally axes reversed, flex-end anchors both strips at the outer +.
+    The first recommendation stays on the pick side of each group. */
  .compact .draft-cell.ally,.compact .ally .draft-options,.compact .ally .seat-player {flex-direction:row-reverse}
  .compact .ally .board-seat {text-align:right}
  .compact .ally .primary-pick .tile-score {left:auto;right:calc(100% + var(--space));text-align:right}
- .compact .draft-cell .draft-options {justify-content:flex-start}
  .compact .ally .pool-option[data-divider]:before {right:auto;left:calc(100% + var(--spacing)/2)}
  .compact .board-seat {height:max(var(--lock),52px)}
  .compact .draft-cell {min-width:0}
 }
 @media(max-width:1150px) {
+ .compact header,.compact header .session,.compact .turn-bar {gap:6px}
  .compact .turn-bar>button,.compact .session>button,.compact .session>.board-pop>button {padding:4px 7px;min-width:32px}
  .compact .team-summary .score-title>span {display:none}
- .compact .team-bans .bans {width:calc(5 * clamp(24px,2.5vw,32px) + 12px);gap:3px}
  .compact .session .room-data small {max-width:86px}
+}
+@media(min-width:760px) and (max-width:1150px) {
+ .compact .team-bans .bans {width:calc(5 * 27px + 16px)}
+}
+@media(min-width:760px) and (max-width:960px) {
+ .compact .team-bans,.compact .team-bans.enemy {flex-direction:column;align-items:start}
+ .compact .team-bans.enemy {align-items:end}
+ .compact .team-bans .team-summary {flex-direction:row;align-items:center;gap:8px;align-self:stretch}
+ .compact .team-bans.enemy .team-summary {flex-direction:row-reverse}
+ .compact .team-summary .score-total {flex:none}
 }
 @media(max-width:960px) {
  .app.compact .brand span {display:none}

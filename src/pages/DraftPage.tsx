@@ -190,7 +190,7 @@ export default function DraftPage({ onObserve,tools,screenshot,version,state, ui
       </div>
       </SuggestedSwaps>
       <div className="candidate-settings">
-       <small role="status">{state.statisticsLoading?'Updating scores…':state.suggestionsLoading?'Updating suggestions…':<span className="suggestion-legend"><span>★ Best fit</span><span>✦ Popular fallback</span></span>}</small>
+       <small role="status">{state.statisticsLoading?'Updating scores…':state.suggestionsLoading?'Updating suggestions…':<span className="suggestion-legend"><span><b aria-hidden="true">★</b> Best fit</span><span><b aria-hidden="true" className="popular">✦</b> Popular fallback</span></span>}</small>
        <BoardPopover label={<><Icon name="info" size={14}/> Score details</>}><StatisticsNote state={state}/></BoardPopover>
       </div>
     </section>

@@ -172,7 +172,18 @@ test("full-width draft integrates pool candidates, score overlays and disabled p
     /tile-unavailable/,
   );
   await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByLabel("Remove ban Darius").click();
+  const remove = page.getByLabel("Remove ban Darius");
+  await page.mouse.move(0, 0);
+  const ban = page.getByRole("button", { name: "Ban 1 ally", exact: true });
+  await ban.focus();
+  await page.keyboard.press("Tab");
+  await expect(remove).toBeFocused();
+  await expect(remove).toHaveCSS("opacity", "1");
+  await remove.blur();
+  await expect(remove).toHaveCSS("opacity", "0");
+  await ban.hover();
+  await expect(remove).toHaveCSS("opacity", "1");
+  await remove.click();
   await expect(
     top.getByRole("button", { name: "Pick Darius Top ally", exact: true }),
   ).toBeEnabled();

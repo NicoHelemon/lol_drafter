@@ -22,8 +22,8 @@
   --secondary: #a0b3ca;
   --accent: #f2ce87;
   --primary: linear-gradient(110deg, #ffe4a6, #efc571);
-  --positive: #56e1bd;
-  --negative: #ff858b;
+  --positive: #64dbba;
+  --negative: #ff9196;
 }
 .ic {
   vertical-align: middle;

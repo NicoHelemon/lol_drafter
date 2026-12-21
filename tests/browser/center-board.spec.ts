@@ -15,7 +15,7 @@ async function prepare(page: Page) {
   const state = initialState('local-player', 'Coach', 'ranked');
   state.openDraft = true;
   state.side = 'red';
-  const pools = [40, 1, 5, 15, 0].map((n, i) => champions.slice(i * 10, i * 10 + n).map((c) => c.id));
+  const pools = [40, 4, 5, 15, 0].map((n, i) => champions.slice(i * 10, i * 10 + n).map((c) => c.id));
   state.players.push(
     ...ROLES.map((role, i) => ({
       id: 'guest-' + i,
@@ -25,7 +25,7 @@ async function prepare(page: Page) {
       rank: 'Diamond III',
     })),
   );
-  state.rolePools = { enemy: { Top: pools[0], Mid: pools[2] } };
+  state.rolePools = { enemy: { Top: pools[0], Jungle: pools[1], Mid: pools[2] } };
   const room = { id: 'center', slug: 'center', version: 0, host_id: 'local-player', name: 'Friday Five', state };
   await page.goto('/');
   await page.evaluate((room) => {
@@ -54,6 +54,21 @@ test('center axis, mirrored pool order and header survive the lobby to draft tra
       for (const team of ['ally', 'enemy']) {
         const cell = row.locator('.draft-cell.' + team);
         await expect(cell.locator('.pool-more')).toBeVisible();
+        const jungle = page.locator('.board-row').nth(1).locator('.draft-cell.' + team);
+        if (await jungle.locator('.lobby-seat').count()) {
+          await expect(jungle.locator('.pool-option')).toHaveCount(4);
+        }
+        // Both a short pool and a crowded strip ending in +N sit against the outer add button.
+        for (const strip of [cell, jungle]) {
+          await expect.poll(() => strip.evaluate((node) => {
+            const add = node.querySelector('.board-add')!.getBoundingClientRect();
+            const last = node.querySelector('.pool-more') ?? node.querySelector('.pool-option:last-child');
+            if (!last) return Infinity;
+            const end = last.getBoundingClientRect();
+            const gap = Math.max(add.left - end.right, end.left - add.right);
+            return Math.abs(gap - parseFloat(getComputedStyle(node).columnGap));
+          })).toBeLessThan(0.1);
+        }
         // ResizeObserver reconciles capacity after the viewport has resized.
         // Wait for both the counter and the first two options to fit their strip.
         await expect(async () => {

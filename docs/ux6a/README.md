@@ -36,6 +36,21 @@ Autres formats de draft — [1920 × 1080](full1920.webp), [1280 × 650](full128
 
 [![My profile](profile1366.webp)](profile1366.webp)
 
+## UX-6A bis — Comparaison avec la variante C
+
+Mesures Chromium en pixels CSS sur les deux équipes. On mesure horizontalement du bord du bouton `+` au bord de l’élément voisin, portrait ou compteur `+N`. Les colonnes « avant » correspondent à `ef8d0ae`. Le lobby présente quatre candidats Jungle par équipe. En draft, les candidats dépendent aussi des picks et des recommandations.
+
+| Jungle | Avant, alliés | Avant, adversaires | Après, deux équipes | Prototype C |
+| --- | ---: | ---: | ---: | ---: |
+| Lobby 1366 × 768 | 134,77 | 134,77 | 11,33 | 11,33 |
+| Draft 1366 × 768 | 33,22 | 44,94 | 11,33 | 11,33 |
+| Lobby 800 × 720 | 43,50 | 43,50 | 7 | 7 |
+| Draft 800 × 720 | 34,34 | 34,34 | 7 | 7 |
+
+À 800 px, les quatre portraits Jungle tiennent désormais dans chaque cellule du lobby. Les identités gardent l’espace nécessaire aux rangs, aux statuts et aux commandes de rôle. La première recommandation reste du côté du centre dans chaque groupe. L’ordre de tabulation suit toujours l’ordre de priorité.
+
+Les surfaces reprennent les teintes, dégradés et ombres internes de la démo. Les rôles centraux utilisent la même graisse dans les deux phases. Les étoiles et la légende distinguent les deux sources de suggestions. En Open, la croix de suppression d’un ban apparaît au survol et au focus sur ordinateur. Elle reste visible sur écran tactile.
+
 ## Ce qui change
 
 - `src/foundation.css` charge une seule paire de polices Inter locales. `components/Visual.tsx` mutualise la marque, les SVG des rôles et les icônes. Les commandes principales, les sélections, la navigation, les actions de suppression et le focus gardent des traitements distincts.
