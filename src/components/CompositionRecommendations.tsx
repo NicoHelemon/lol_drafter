@@ -186,7 +186,7 @@ export default function CompositionRecommendations({
               </span>
             </div>
             {!result.exact && (
-              <p>Shortlisting may miss the best lineup even when the finalists are evaluated exactly.</p>
+              <p>Shortlisting may miss the best composition even when the finalists are evaluated exactly.</p>
             )}
             <div className="analysis-table-wrap">
               <table aria-label="Finalist evaluations">

@@ -1,7 +1,8 @@
 # Draftroom — contexte du projet
 
 Point d’entrée pour reprendre le développement sans l’historique des conversations.
-Base d’UX-4 après fusion de la PR #17 (profils liés et équipes mixtes) — **`6d4f3d1`**.
+Base d’UX-5 après fusion de la PR #18 (UX-4) — **`76283af`**.
+Le [rapport UX-5](home/README.md) documente l’accueil B2, la terminologie et les pistes pour UX-6.
 Le [rapport UX-4](compact-analysis/README.md) décrit l’interface d’Analyze composition introduite par la PR #18.
 Cette passation ne constitue pas une nouvelle vérification distante du schéma,
 de la fraîcheur des statistiques ou du déploiement.
@@ -14,9 +15,14 @@ des **indices comparatifs**, pas des probabilités de victoire.
 
 | Entrée de l’accueil | Usage | Persistance |
 | --- | --- | --- |
-| Create room | Préparer puis suivre une draft à plusieurs, avec candidats, bans et scores contextuels. | Salle temporaire partagée sur Supabase. |
-| Library | Créer des profils de scouting et des équipes sans leur créer de comptes. | My library privée et bibliothèques partagées sur invitation après 033. |
-| Analyze composition (`/analysis`) | Évaluer une composition contre une distribution adverse ou rechercher des compositions dans les pools alliés. | Configuration et calcul locaux, indépendants des Rooms/profils sauvegardés. |
+| Live draft | Create room ouvre la préparation dans le lobby. Un invité saisit son nom à la création, un compte prêt entre directement. | Une Room temporaire sur Supabase peut accueillir plusieurs drafts. |
+| Draft analysis (`/analysis`) | Open analysis permet d’évaluer ou de rechercher des compositions sans compte. | Configuration et calcul locaux, indépendants des Rooms et des profils sauvegardés. |
+| Library (`/library`) | Préparer joueurs, équipes et pools. La connexion depuis le bandeau reprend la destination demandée. | My library privée et bibliothèques partagées sur invitation. |
+
+[`HomePage`](../src/pages/HomePage.tsx) réutilise l’authentification et la reconnexion d’App.
+Les invitations de Room ouvrent un parcours dédié. Les liens de Library gardent
+leur confirmation explicite. Les [trois illustrations du jour](../src/pages/homeArt.ts)
+sont choisies au montage selon le jour UTC. Aucun réglage ou état partagé.
 
 Un compte réel et son pool personnel ne sont pas un profil de scouting. L’hôte
 peut préparer une équipe importée sans que cinq personnes occupent les postes.
@@ -86,7 +92,7 @@ Room, pas un droit d’édition de la bibliothèque.
 031 apporte [le profil personnel, les paramètres du compte et le rang en Room](profile/README.md). Elle a été appliquée et validée sur Supabase en production avant la fusion de la PR #14.
 032 apporte [les équipes partielles](partial-teams/README.md). Elle a été appliquée en production avec la PR #15. Sa contrainte et sa RPC de suppression ont été reconfirmées en lecture seule.
 033 introduit [les bibliothèques collaboratives](shared-libraries/README.md). Déployée en production avec la PR #16 et reconfirmée en lecture seule.
-034 introduit [les profils liés et équipes mixtes](linked-profiles/README.md). Déployée avec UX-3E. UX-4 ne requiert aucune migration.
+034 introduit [les profils liés et équipes mixtes](linked-profiles/README.md). Déployée avec UX-3E. UX-4 et UX-5 ne requièrent aucune migration.
 Git ne certifie pas leur application distante. Lors des dernières interventions,
 le registre standard de migrations était absent : application directe par SQL après
 inspection. Sur une base existante, vérifier fonctions/permissions/déclencheurs et
@@ -306,11 +312,13 @@ et indice ne sont pas des winrates prédits.
   Le sélecteur commun aux Rooms et à Analysis peut ouvrir Library sur place,
   puis actualiser les choix avant l’import d’une copie indépendante.
 
-### Analyze composition / recherche 2B
+### Draft analysis / recherche 2B
 
 - Imports privés ou partagés et pools manuels édités localement, sans réécriture des profils.
   [`teams.ts`](../src/analysis/teams.ts) sépare identité, affectation, cinq pools
   d’origine et cinq pools éditables : pas d’aplatissement irréversible.
+- Le nom du joueur importé ouvre un menu local. Import player remplace le joueur,
+  Clear role libère le poste de l’analyse, sans écrire dans Library.
 - **Ici `+` ajoute sans sélectionner.** Un candidat doré est imposé ; recliquer le
   libère. Pas de bouton Lock distinct. Unselect all garde profils, pools et bans.
   Reset team rend les cinq rôles anonymes et détache les imports locaux de ce

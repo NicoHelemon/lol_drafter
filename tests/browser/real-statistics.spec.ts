@@ -1,3 +1,4 @@
+import { createGuestRoom } from './create-room';
 import { test, expect } from '@playwright/test';
 import { resolve } from 'node:path';
 import {readFileSync} from 'node:fs';
@@ -7,8 +8,7 @@ test('real source observations use an explicitly illustrative calibration withou
   const sourceRequests:string[]=[];
   page.on('request',request=>{if(new URL(request.url()).hostname.endsWith('lolalytics.com'))sourceRequests.push(request.url());});
   await page.goto('/');
-  await page.getByPlaceholder('Your name').fill('Nico');
-  await page.getByRole('button',{name:'Create room'}).click();await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;delete r.state.openDraft;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
+  await createGuestRoom(page, 'Nico');await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;delete r.state.openDraft;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
   await page.getByRole('group',{name:'Top role'}).getByRole('button',{name:'Join',exact:true}).click();
   await page.getByRole('button',{name:'Add champion to Top pool'}).click();
   await page.getByRole('textbox',{name:'Search champions'}).fill('Renekton');

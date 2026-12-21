@@ -1,3 +1,4 @@
+import { createGuestRoom } from './create-room';
 import {selectMode} from './lobby-mode';
 import {test,expect,type Page} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
@@ -5,8 +6,7 @@ import {draftStages,teamFor} from '../../src/domain/progression';
 import type {State,DraftMode} from '../../src/domain/types';
 const folder=process.env.DRAFT_REVIEW_SCREENSHOTS??'test-results';
 async function create(page:Page,mode:DraftMode|'open',side:'blue'|'red'='blue'){
- await page.goto('/');await page.getByPlaceholder('Your name').fill('Guided check');
- await page.getByRole('button',{name:'Create room'}).click();await selectMode(page,mode);
+ await page.goto('/');await createGuestRoom(page, 'Guided check');await selectMode(page,mode);
  await page.getByRole('region',{name:'Ally team side',exact:true}).getByRole('button',{name:side==='blue'?'Blue side':'Red side',exact:true}).click();
 }
 const state=(page:Page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!).state as State);

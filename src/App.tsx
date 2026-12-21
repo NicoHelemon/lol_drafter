@@ -1,3 +1,4 @@
+import HomePage from './pages/HomePage';
 import BoardPopover from './components/BoardPopover';
 import './scouting.css';
 import {mergeRoomStatistics,acceptRoomUpdate} from './data/shared';
@@ -443,19 +444,68 @@ export default function App() {
     window.addEventListener('keydown',escape);
     return ()=>window.removeEventListener('keydown',escape);
   },[picker]);
+  const accountPanel = accountOpen && (
+    <AccountPanel
+      library={libraryPage || libraryRequested}
+      account={account}
+      onChange={next => void refreshAccount(next)}
+      settings={settings}
+      onClose={() => { setSettings(false); setAccountOpen(false); }}
+    />
+  );
   if(libraryPage){
     if(initializing)return <main role="status">Opening library…</main>;
     if(supabase&&(!account||accountOpen||account.profile?.onboarding_complete===false))return <main>
       <a href="/">← Home</a> {error&&<p role="alert">{error}</p>}
       <button onClick={()=>setAccountOpen(true)}>Sign in to open your library</button>
-      {accountOpen&&<AccountPanel account={account} onChange={next=>void refreshAccount(next)} settings={settings} onClose={()=>{setSettings(false);setAccountOpen(false)}}/>}
+      {accountPanel}
     </main>;
     return <Suspense fallback={<main role="status">Loading library…</main>}><ScoutingLibrary key={account?.id} onClose={()=>location.assign('/')}/></Suspense>;
   }
-  const live=room&&state?.phase==='live';
+  if (!room) {
+    function enter() {
+      const name = entryName.trim();
+      if (busy || !name || needsPoolSetup) return;
+      void run(async () => {
+        if (inviteRoom) {
+          setRoom(await joinRoom(inviteRoom, invite, name));
+          return;
+        }
+        const result = await createRoom(name);
+        setRoom(result.room);
+        setInvite(result.token);
+        if (result.token) history.replaceState(null, "", "/rooms/" + result.room.slug + "/setup#" + result.token);
+      });
+    }
+    return (
+      <>
+        <HomePage
+          account={account}
+          local={!supabase}
+          busy={busy || initializing}
+          joining={!!inviteRoom}
+          name={entryName}
+          setName={setNickname}
+          enter={enter}
+          library={openLibrary}
+          error={error}
+          dismiss={() => setError('')}
+          profile={(settings = false) => { setSettings(settings); setAccountOpen(true); }}
+          signOut={() => void run(async () => {
+            await signOutAccount();
+            setAccount(null);
+            setUid(await identity());
+            setNickname('');
+          })}
+        />
+        {accountPanel}
+      </>
+    );
+  }
+  const live = state?.phase === 'live';
   const me=state?.players.find(p=>p.id===uid);
   return (
-    <div className={room?(live?"app compact":"app compact lobby"):"app"}>
+    <div className={live?"app compact":"app compact lobby"}>
       <header>
         <a className="brand" href="/">
           ◈{" "}
@@ -463,7 +513,7 @@ export default function App() {
             DRAFT<span className="gold">ROOM</span>
           </span>
         </a>
-        {room&&state?<div className="session">
+        {state&&<div className="session">
           <h1 aria-label={room.name} title={room.name}>{room.name}</h1>
           {supabase&&<InvitationButton key={room.id} room={room} uid={uid} token={invite} onToken={setInvite}/>}
           <BoardPopover className="board-roster" label={state.players.length+(state.players.length===1?' participant':' participants')}>
@@ -479,52 +529,12 @@ export default function App() {
           <button title="Leave this room personally; the others can continue" disabled={busy} onClick={() => void exitRoom()}>
                 Leave room
               </button>
-        </div>:<span className="subtitle">LEAGUE OF LEGENDS TEAM DRAFT</span>}
+        </div>}
         <div className="header-tools"><GuideLink/><span className="connection">
           <i className={supabase ? "dot" : "dot amber"} />
           {sync}
         </span></div>
       </header>
-      {!room ? (
-        <main className="welcome">
-          <h1>Draftroom</h1>
-          <div className="account-home">
-            {account?<><span>Signed in as <b>{account.profile?.display_name||'Player'}</b></span>
-              <button disabled={busy} onClick={()=>setAccountOpen(true)}>My profile</button>
-              <button disabled={busy} onClick={()=>{setSettings(true);setAccountOpen(true)}}>Account settings</button>
-              <button disabled={busy} className="account-exit" onClick={()=>void run(async()=>{await signOutAccount();setAccount(null);setUid(await identity());setNickname('');})}>Sign out</button>
-              {needsPoolSetup&&<span className="account-setup-hint">Open My profile to finish setup or set up later.</span>}
-              {(!account.loginName||!account.hasPassword)&&<span className="account-setup-hint">Finish setting up your login in Account settings.</span>}
-            </>:<button title="Optional account to keep your name and champion pools across visits" disabled={busy} onClick={()=>setAccountOpen(true)}>Sign in</button>}
-          </div>
-          {!account&&<label className="home-display-name">Display name<input maxLength={32} value={nickname} onChange={e=>setNickname(e.target.value)} placeholder="Your name"/></label>}
-          <div className="home-menu">
-            <button className="card home-navigation-card" disabled={busy||!entryName.trim()||needsPoolSetup} onClick={() =>
-                void run(async () => {
-                  if (inviteRoom) {
-                    setRoom(
-                      await joinRoom(inviteRoom, invite, entryName.trim()),
-                    );
-                  } else {
-                    const result = await createRoom(entryName.trim());
-                    setRoom(result.room);
-                    setInvite(result.token);
-                    if (result.token)
-                      history.replaceState(
-                        null,
-                        "",
-                        `/rooms/${result.room.slug}/setup#${result.token}`,
-                      );
-                  }
-                })
-            }>{inviteRoom?'Join room':'Create room'} <span aria-hidden="true">→</span></button>
-            <button className="card home-navigation-card" disabled={busy} onClick={openLibrary}>Library <span aria-hidden="true">→</span></button>
-            <a className="card home-navigation-card" href="/analysis">Analyze composition <span aria-hidden="true">→</span></a>
-          </div>
-          {!supabase&&<p className="muted">Local demo (saved in this browser only)</p>}
-
-        </main>
-      ) : (
         <main>
           {state!.phase === "setup" ? (
             <SetupPage
@@ -579,7 +589,6 @@ export default function App() {
             />
           )}
         </main>
-      )}
       {state &&
         swaps
           .filter((r) => (r.phase??'setup')===state.phase&&(r.target_id === uid || r.requester_id === uid))
@@ -605,7 +614,6 @@ export default function App() {
       {state?.phase === 'live' && pickSwaps.filter(r=>[r.requester_id,r.from_player_id,r.to_player_id].includes(uid)).slice(0,1).map(request=>(
         <PickSwapPrompt key={request.id} request={request} state={state} uid={uid} busy={busy} onRespond={accept=>void championSwapReply(request.id,accept)}/>
       ))}
-      {!room&&accountOpen&&<AccountPanel account={account} onChange={next=>void refreshAccount(next)} settings={settings} onClose={()=>{setSettings(false);setAccountOpen(false)}}/> }
       {(room&&scoutPicker)&&<Suspense fallback={<div className="modal-backdrop"><section className="modal" role="status">Loading players & teams…</section></div>}>
         <ScoutImportPicker {...scoutPicker} roomError={error} state={room.state} busy={busy} onChoose={entry=>void loadScouting(scoutPicker,entry)} onClose={()=>setScoutPicker(null)}/>
       </Suspense>}

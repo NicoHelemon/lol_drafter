@@ -30,3 +30,11 @@ Mirror snapshot: https://github.com/InFinity54/LoL_DDragon/tree/dc04342110a9e0d7
 Catalogue: https://raw.githubusercontent.com/InFinity54/LoL_DDragon/dc04342110a9e0d7f76ffc844475070317015216/latest/data/en_US/champion.json
 
 Each portrait uses the filename supplied in Data Dragon's `image.full`. The catalogue updater verifies unique Riot IDs, PNG signatures and square dimensions, then saves the files locally. The shipped images have been downloaded and the update command was exercised against this pinned snapshot. The mirror is community-maintained; the underlying artwork is Riot Games' Data Dragon content.
+
+## Home splash artwork
+
+Classic League of Legends splash illustrations © Riot Games, Inc. Draftroom is a community project and is not endorsed by Riot Games. League of Legends and its associated properties are trademarks or registered trademarks of Riot Games, Inc.
+
+- Renekton, Ahri, Jhin, Darius, Jinx, Thresh, Riven, Ezreal and Orianna come from the nine embedded classic splash images in the supplied Draftroom Home B design reference.
+- Garen, Ashe, Caitlyn, Zed, Lux, Leona, Vi, Yasuo and Aatrox use the same pinned [Data Dragon mirror](https://github.com/InFinity54/LoL_DDragon/tree/dc04342110a9e0d7f76ffc844475070317015216/img/champion/splash) as the champion catalogue. The original path is `img/champion/splash/<Champion>_0.jpg`.
+- Files in `src/assets/home` are local WebP transcodes at native resolution, quality 84, with metadata stripped. The [home report](home/README.md) lists groupings and measured bytes. The prototype's Inter fonts match the two local WOFF files already used for analysis. The home glyphs follow the supplied SVG paths.

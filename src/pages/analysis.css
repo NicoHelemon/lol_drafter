@@ -1693,8 +1693,7 @@
 }
 .uxa .home,
 .uxa .analysis-data,
-.uxa .insight-tabs,
-.uxa .player-options {
+.uxa .insight-tabs {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -2265,9 +2264,6 @@ body:has(.uxa dialog[open]) {
     display: block;
   }
   .uxa .method {
-    flex-wrap: wrap;
-  }
-  .uxa .player-options {
     flex-wrap: wrap;
   }
   .uxa .output {

@@ -1,9 +1,9 @@
+import { createGuestRoom } from './create-room';
 import {selectMode} from './lobby-mode';
 import { test, expect, type Page } from "@playwright/test";
 async function openDemo(page: Page) {
   await page.goto("/");
-  await page.getByPlaceholder("Your name").fill("Nico");
-  await page.getByRole("button", { name: "Create room" }).click();
+  await createGuestRoom(page, "Nico");
   await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;delete r.state.openDraft;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
   await expect(page).toHaveURL(/\/rooms\/nicos-room\/setup$/);
 }
@@ -492,8 +492,7 @@ test('room expiration closes the picker, clears the saved room and allows a new 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page).toHaveURL('/');
   expect(await page.evaluate(() => localStorage.getItem('draftroom-current'))).toBeNull();
-  await page.getByPlaceholder('Your name').fill('New host');
-  await page.getByRole('button',{name:'Create room'}).click();await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;delete r.state.openDraft;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
+  await createGuestRoom(page, 'New host');await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);delete r.state.draftMode;delete r.state.openDraft;localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
   await expect(page.getByRole('heading',{name:"New host's room",exact:true})).toBeVisible();
 });
 

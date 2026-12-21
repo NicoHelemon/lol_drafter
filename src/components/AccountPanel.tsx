@@ -19,8 +19,10 @@ export default function AccountPanel({
   onChange,
   onClose,
   settings = false,
+  library = false,
 }: {
   settings?: boolean;
+  library?: boolean;
   account: Account | null;
   onChange: (account: Account) => void;
   onClose: () => void;
@@ -142,7 +144,14 @@ export default function AccountPanel({
           icon: 'lock' as const,
         };
       case 'signin':
-        return { title: 'Welcome back', subtitle: location.pathname.startsWith('/library')&&location.hash.startsWith('#join=')?'Sign in or create an account to review your shared library invitation.':'Sign in to access your saved pools and teams.' };
+        return {
+          title: 'Welcome back',
+          subtitle: location.pathname.startsWith('/library') && location.hash.startsWith('#join=')
+            ? 'Sign in or create an account to review your shared library invitation.'
+            : library
+              ? 'Sign in or create an account to access your personal and shared libraries.'
+              : 'Sign in to access your saved pools and teams.',
+        };
     }
   }
   const credentials = (

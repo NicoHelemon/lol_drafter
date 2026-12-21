@@ -1,3 +1,4 @@
+import { createGuestRoom } from './create-room';
 import {test,expect} from '@playwright/test';
 
 test('guide opens beside home, lobby and draft without changing the active room',async({page,context})=>{
@@ -9,7 +10,7 @@ test('guide opens beside home, lobby and draft without changing the active room'
   expect(await page.evaluate(()=>({room:localStorage.getItem('draftroom-demo'),current:localStorage.getItem('draftroom-current')}))).toEqual(before);
   await guide.close();
  }
- await openGuide();await page.getByPlaceholder('Your name').fill('Guide check');await page.getByRole('button',{name:'Create room'}).click();await expect(page.getByRole('heading',{name:'Ally team',exact:true})).toBeVisible();await openGuide();
+ await openGuide();await createGuestRoom(page, 'Guide check');await expect(page.getByRole('heading',{name:'Ally team',exact:true})).toBeVisible();await openGuide();
  await page.getByRole('button',{name:'Start draft'}).click();await expect(page.getByRole('heading',{name:'Draft board',exact:true})).toBeVisible();await openGuide();
 });
 

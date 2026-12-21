@@ -36,9 +36,14 @@ async function seed(kind){
  },kind);await page.goto(base+'/rooms/guide-example/'+(kind==='lobby'?'setup':'draft'));await expect(page.getByRole('heading',{name:kind==='lobby'?'Ally team':'Draft board',exact:true})).toBeVisible();
 }
 try{
- // A read-only capture of the public home keeps its real Create private room label.
- const home=await browser.newPage({viewport:{width:1000,height:1000},ignoreHTTPSErrors:true});await home.goto('https://draftroom-lol.netlify.app');await home.getByLabel('Display name',{exact:true}).fill('Mira');await expect(home.getByRole('button',{name:'Sign in',exact:true})).toBeEnabled();
- const account=await box(home.locator('.account-home')),entry=await box(home.locator('.entry'));await capture('start',union([account,entry],18),[account,union([await box(home.locator('.draft-mode-choice')),await box(home.locator('.entry .primary'))],0)],home);await home.close();
+ // Capture the real home on the local server. No account or production room required.
+ const home=await browser.newPage({viewport:{width:960,height:768},reducedMotion:'reduce'});
+ await home.goto(base);
+ await expect(home.getByRole('button',{name:'Sign in',exact:true})).toBeEnabled();
+ await home.evaluate(()=>document.fonts.ready);
+ const account=await box(home.locator('.home-id')),entry=await box(home.getByRole('button',{name:'Create room',exact:true}));
+ await capture('start',{x:0,y:0,width:960,height:768},[account,entry],home);
+ await home.close();
  await seed('lobby');const participant=await box(page.getByRole('region',{name:'Room participants'})),roster=await box(page.locator('.setup-page'));await capture('lobby',union([participant,roster],14),[await box(page.getByRole('region',{name:'Observers'})),await box(page.getByRole('region',{name:'Ally team side'})),await box(page.getByRole('group',{name:'Mid role',exact:true}))]);
  await page.getByRole('button',{name:'Add champion to Mid pool',exact:true}).click();await capture('candidates',await box(page.getByRole('dialog')),[]);await page.getByRole('button',{name:'Close',exact:true}).click();
  await seed('turn');const board=await box(page.locator('.integrated-board')),row=await box(page.locator('.board-row').first());await capture('draft',{x:board.x,y:board.y,width:board.width,height:row.y+row.height-board.y+10},[await box(page.getByRole('region',{name:'Draft progression'})),await box(page.getByRole('region',{name:'Top ally picks',exact:true}))]);
