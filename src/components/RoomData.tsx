@@ -27,8 +27,8 @@ export default function RoomData({room,host,busy,onUpdate}:{room:Room;host:boole
  const newer=room.state.phase==='live'&&latest&&latest.snapshotId!==dataset.snapshotId;
  return <section className="room-data" aria-label="Room data" aria-live="polite">
   <DatasetInfo dataset={dataset}/>
-  {newer&&<><span className="data-available" title={`Collected ${dateFormat.format(new Date(latest.importedAt))} (Zurich time)`}>New data available</span>
-   {host?<button disabled={busy} onClick={onUpdate} title="Update data for everyone and recalculate scores. Keep picks, bans and candidates.">Update data</button>:<small>The host can update data.</small>}</>}
+  {newer&&<><span className="data-available" data-hint={`Collected ${dateFormat.format(new Date(latest.importedAt))} (Zurich time)`}>New data available</span>
+   {host?<button disabled={busy} onClick={onUpdate} data-hint="Update data for everyone and recalculate scores. Keep picks, bans and candidates.">Update data</button>:<small>The host can update data.</small>}</>}
   {updated&&<span className="data-updated" role="status">Data updated. Scores recalculated.</span>}
   {unavailable&&<small>Unable to check for newer data.</small>}
  </section>;

@@ -1,3 +1,4 @@
+import { useConfirmation } from './Modal';
 import GuideLink from './GuideLink';
 import { Brand, Icon } from './Visual';
 import type { Account } from '../lib/accounts';
@@ -14,7 +15,8 @@ import {
   saveScoutPlayer,
   saveScoutTeam,
   deleteScoutEntry,
-  newScoutPlayer, newScoutTeam,
+  newScoutPlayer,
+  newScoutTeam,
   type ScoutLibrary,
 } from '../lib/scouting';
 import { errorMessage } from '../lib/errors';
@@ -82,8 +84,14 @@ function LibraryBody({
     ? (library?.teams.filter((t) => Object.values(t.roster).includes(player.id)) ?? [])
     : [];
 
-  const [confirming, review] = useState<ScoutTeam[]>();
-  const confirmation = useRef<HTMLDialogElement>(null);
+  const [ask, confirmation] = useConfirmation(
+    JSON.stringify([space, view?.revision, lease.ticket, readOnly, busy, tab, entry, team?.id]),
+  );
+  useEffect(() => {
+    if (!message || message.includes('no longer available')) return;
+    const timer = setTimeout(() => notify(''), 3200);
+    return () => clearTimeout(timer);
+  }, [message]);
   const valid =
     entry?.name.trim() && (player || (team && library && !rosterError(team.roster, library.players)));
   useEffect(() => {
@@ -147,11 +155,20 @@ function LibraryBody({
       );
     }
   }, [view]);
-  function allow(unsaved = dirty || childDirty) {
-    return !busy && (!unsaved || confirm('Discard unsaved library changes?'));
+  async function allow(unsaved = dirty || childDirty) {
+    return (
+      !busy &&
+      !lock.current &&
+      (!unsaved ||
+        (await ask({
+          title: 'Discard library changes?',
+          message: 'Your unsaved changes will be lost. Saved players and teams will stay in the library.',
+          action: 'Discard changes',
+          danger: true,
+        })))
+    );
   }
   function clear() {
-    review(undefined);
     setPlayer(undefined);
     setTeam(undefined);
     setError('');
@@ -161,24 +178,24 @@ function LibraryBody({
     clear();
     if (history.state?.libraryEditor) history.back();
   }
-  function cancel() {
+  async function cancel() {
     if (team && player) {
-      if (allow(childDirty)) {
+      if (await allow(childDirty)) {
         setPlayer(undefined);
         setError('');
       }
       return;
     }
-    if (allow()) finish();
+    if (await allow()) finish();
   }
-  function close() {
-    if (!allow()) return;
+  async function close() {
+    if (!(await allow())) return;
     if (embedded && history.state?.libraryImport) history.go(editing ? -2 : -1);
     leaving.current = true;
     onClose();
   }
-  function switchTab(next: Section) {
-    if (!allow()) return;
+  async function switchTab(next: Section) {
+    if (!(await allow())) return;
     if (editing) finish();
     if (tab !== next) {
       offset.current = 0;
@@ -206,16 +223,23 @@ function LibraryBody({
   useLayoutEffect(() => {
     if (!editing && origin.current) {
       scroll.current?.scrollTo(0, offset.current);
-      origin.current.focus({ preventScroll: true });
+      const target = origin.current.isConnected ? origin.current : scroll.current?.querySelector('input');
+      target?.focus({ preventScroll: true });
       origin.current = null;
     }
   }, [editing]);
   useEffect(() => {
     function back() {
       if (linkedId || personal) return;
-      if (confirmation.current?.open) {
-        confirmation.current.close();
-        history.pushState({ ...history.state, libraryEditor: true }, '');
+      if (confirmation) {
+        history.pushState(
+          {
+            ...history.state,
+            ...(editing ? { libraryEditor: true } : {}),
+            ...(embedded ? { libraryImport: true } : {}),
+          },
+          '',
+        );
         return;
       }
       if (!editing) {
@@ -227,8 +251,9 @@ function LibraryBody({
         cancel();
         return;
       }
-      if (!allow()) {
+      if (busy || dirty || childDirty) {
         history.pushState({ ...history.state, libraryEditor: true }, '');
+        void cancel();
         return;
       }
       clear();
@@ -236,16 +261,29 @@ function LibraryBody({
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
   });
-  async function commit(remove = false, confirmed?: ScoutTeam[]) {
+  async function commit(remove = false) {
     if (readOnly || !entry || !library || lock.current || (!remove && !valid)) return;
     if (
       remove &&
-      !confirmed &&
-      !confirm(
-        player
-          ? 'Delete ' + player.name + '?'
-          : 'Delete ' + entry.name + '? The players will stay in your library.',
-      )
+      !(await ask({
+        title: 'Delete ' + (original.current?.name ?? entry.name) + '?',
+        action: player ? 'Delete player' : 'Delete team',
+        danger: true,
+        message: !player ? (
+          'The team will be deleted. Its players will stay in your library.'
+        ) : referenced.length ? (
+          <>
+            <p>This player will be deleted and their positions in these teams will become vacant.</p>
+            <ul>
+              {referenced.map((t) => (
+                <li key={t.id}>{t.name}</li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          'This player will be permanently removed from your library.'
+        ),
+      }))
     )
       return;
     lock.current = true;
@@ -253,8 +291,8 @@ function LibraryBody({
     setError('');
     try {
       if (remove) {
-        if (space) await saveShared(space, entry, lease.ticket, true, confirmed ?? [], !!view?.links);
-        else await deleteScoutEntry(entry, player ? 'player' : 'team', confirmed ?? []);
+        if (space) await saveShared(space, entry, lease.ticket, true, referenced, !!view?.links);
+        else await deleteScoutEntry(entry, player ? 'player' : 'team', referenced);
         if (!space)
           setLibrary(
             player
@@ -305,6 +343,7 @@ function LibraryBody({
         }
       }}
     >
+      {confirmation}
       {linked && <LinkedDetails player={linked} close={() => inspect('')} edit={editPersonal} />}
       {personal && (
         <Suspense fallback="Loading…">
@@ -319,20 +358,22 @@ function LibraryBody({
         </Suspense>
       )}
       <div className="lib-head">
-        <span className="brand"><Brand /></span>
+        <span className="brand">
+          <Brand />
+        </span>
         <h1>Library</h1>
         <Sharing
           {...{ scope, view, sync, notify }}
           blocked={busy || lease.waiting}
           copy={player?.id ? (original.current as ScoutPlayer) : undefined}
-          allow={() => {
-            if (!allow()) return false;
+          allow={async () => {
+            if (!(await allow())) return false;
             if (editing) finish();
             return true;
           }}
         />
         <GuideLink />
-        <button aria-label={embedded ? 'Back to import' : 'Close library'} disabled={busy} onClick={close}>
+        <button autoFocus={embedded} aria-label={embedded ? 'Back to import' : 'Close library'} disabled={busy} onClick={close}>
           <Icon name="back" /> {embedded ? 'Back to import' : 'Home'}
         </button>
       </div>
@@ -351,7 +392,11 @@ function LibraryBody({
           ))}
         </nav>
         {!entry && !!library?.[tab].length && (
-          <button className="lib-actions primary" disabled={busy} onClick={() => edit(tab === 'players' ? newScoutPlayer() : newScoutTeam())}>
+          <button
+            className="lib-actions primary"
+            disabled={busy}
+            onClick={() => edit(tab === 'players' ? newScoutPlayer() : newScoutTeam())}
+          >
             <Icon name="plus" /> New {tab === 'players' ? 'player' : 'team'}
           </button>
         )}
@@ -404,7 +449,7 @@ function LibraryBody({
             </b>
           )}
           {meta?.updated_at && (
-            <span title={new Date(meta.updated_at).toLocaleString()}>
+            <span data-hint={new Date(meta.updated_at).toLocaleString()}>
               Last updated{' '}
               {new Date(meta.updated_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}{' '}
               by {meta.updated_by ? memberName(meta.updated_by) : 'Former member'}
@@ -417,8 +462,8 @@ function LibraryBody({
           {error}{' '}
           <button
             disabled={busy}
-            onClick={() => {
-              if (allow()) {
+            onClick={async () => {
+              if (await allow()) {
                 finish();
                 setLibrary(undefined);
                 setReload((n) => n + 1);
@@ -478,53 +523,8 @@ function LibraryBody({
               )}
               {entry.id && !readOnly && (
                 <div className="lib-delete">
-                  <button
-                    onClick={() =>
-                      referenced.length
-                        ? (review(referenced), confirmation.current?.showModal())
-                        : void commit(true)
-                    }
-                  >
-                    Delete {kind}
-                  </button>
-                  {(!!referenced.length || confirming) && (
-                    <>
-                      <span>Assigned to {referenced.map((t) => t.name).join(', ')}</span>
-                      <dialog
-                        className="lib-confirm"
-                        ref={confirmation}
-                        onClose={() => review(undefined)}
-                        aria-labelledby="delete-name"
-                        onKeyDown={(e) => e.stopPropagation()}
-                      >
-                        <h2 id="delete-name">Delete {original.current?.name}?</h2>
-                        <p>
-                          This player is assigned to {(confirming ?? referenced).length}{' '}
-                          {(confirming ?? referenced).length === 1 ? 'team' : 'teams'}. Those positions will
-                          become empty. The teams themselves will be kept.
-                        </p>
-                        <ul>
-                          {(confirming ?? referenced).map((t) => (
-                            <li key={t.id}>{t.name}</li>
-                          ))}
-                        </ul>
-                        <footer>
-                          <button autoFocus onClick={() => confirmation.current?.close()}>
-                            Cancel
-                          </button>
-                          <button
-                            className="danger"
-                            onClick={() => {
-                              confirmation.current?.close();
-                              void commit(true, confirming);
-                            }}
-                          >
-                            Delete player
-                          </button>
-                        </footer>
-                      </dialog>
-                    </>
-                  )}
+                  <button onClick={() => void commit(true)}>Delete {kind}</button>
+                  {!!referenced.length && <span>Assigned to {referenced.map((t) => t.name).join(', ')}</span>}
                 </div>
               )}
             </fieldset>

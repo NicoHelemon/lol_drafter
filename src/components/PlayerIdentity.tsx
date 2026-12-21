@@ -10,7 +10,7 @@ export default function PlayerIdentity({name,rank,online,host=false,isYou=false,
  const besideName=isYou&&!!rank;
  return <div className={`player-identity ${className}`} data-empty={!name}>
   <div className="identity-main">
-   <span className="identity-name"><i aria-hidden="true" className={`identity-presence${online===undefined?' placeholder':online?' online':' offline'}`}/><b title={name}>{name}</b></span>
+   <span className="identity-name"><i aria-hidden="true" className={`identity-presence${online===undefined?' placeholder':online?' online':' offline'}`}/><b data-hint={name}>{name}</b></span>
    {besideName&&labels}
    {actions&&<div className="identity-actions">{actions}</div>}
   </div>

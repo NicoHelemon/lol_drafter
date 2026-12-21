@@ -70,8 +70,9 @@ export async function saveProfile(
   }
   return data as AccountProfile;
 }
-export async function saveRoomPool(role: Role, pool: string[], fallbackName: string) {
+export async function saveRoomPool(role: Role, pool: string[], fallbackName: string, expected: number) {
   const current = await readProfile();
+  if ((current?.version ?? 0) !== expected) throw Error('Your profile changed. Reload the room before replacing your pool.');
   validatePool(pool);
   if (supabase && current && supportsPreferences(current)) {
     const { data, error } = await supabase.rpc('save_my_role_pool', {

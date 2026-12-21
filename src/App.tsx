@@ -1,3 +1,5 @@
+import {useConfirmation} from './components/Modal';
+import {historyKey} from './components/keyboard';
 import { Brand, Icon } from './components/Visual';
 import HomePage from './pages/HomePage';
 import BoardPopover from './components/BoardPopover';
@@ -309,8 +311,30 @@ export default function App() {
   }
   async function refreshAccount(next:Account){setAccount(next);setUid(next.id);if(next.profile?.display_name)setNickname(next.profile.display_name);}
   async function takeRole(role:Role|null){if(!room||busy)return;await run(async()=>{try{setRoom(await claimRole(room,role));}catch(e){setRoom(await readRoom(room.id));throw e;}});}
-  async function handOver(target:string){if(!room||busy)return;const name=room.state.players.find(p=>p.id===target)?.name;if(!name||!confirm(`Make ${name} the host? You will lose host controls.`))return;await run(async()=>{try{setRoom(await transferHost(room,target));}catch(e){setRoom(await readRoom(room.id));throw e;}});}
-  async function savePersonal(role:Role){if(!room||!account||busy)return;const me=room.state.players.find(p=>p.id===uid&&p.role===role);if(!me||!confirm(`Save these ${roleName(role)} candidates as your personal ${roleName(role)} pool?`))return;await run(async()=>{const profile=await saveRoomPool(role,rolePool(room.state,'ally',role),me.name);setAccount({...account,profile});setSync('Personal pool saved');});}
+  const [ask,confirmation]=useConfirmation(JSON.stringify([room?.id,room?.version,room?.host_id,uid,account?.profile?.version,busy]));
+  const [savedNotice,notice]=useState('');
+  useEffect(()=>{
+    if(!savedNotice)return;
+    const timer=setTimeout(()=>notice(''),2800);
+    return ()=>clearTimeout(timer);
+  },[savedNotice]);
+  async function handOver(target:string){
+    if(!room||busy||room.host_id!==uid)return;
+    const name=room.state.players.find(p=>p.id===target)?.name;
+    if(!name||!await ask({title:'Transfer host to '+name+'?',message:'You will stay in the room and lose host controls.',action:'Transfer host'}))return;
+    await run(async()=>{try{setRoom(await transferHost(room,target));}catch(e){setRoom(await readRoom(room.id));throw e;}});
+  }
+  async function savePersonal(role:Role){
+    if(!room||!account||busy)return;
+    const me=room.state.players.find(p=>p.id===uid&&p.role===role);
+    if(!me||!await ask({title:'Replace your '+roleName(role)+' pool?',message:'These candidates will replace your saved pool for this role. Your other roles will stay unchanged.',action:'Replace pool'}))return;
+    await run(async()=>{
+      const current=await readRoom(room.id);
+      if(room.version!==current.version){setRoom(current);throw Error('The room changed. Review your pool and try again.');}
+      const profile=await saveRoomPool(role,rolePool(room.state,'ally',role),me.name,account.profile?.version??0);
+      setAccount({...account,profile});notice('Personal pool saved');
+    });
+  }
   function openLibrary(){if(!supabase||account&&account.profile?.onboarding_complete!==false)location.assign("/library");else{setLibraryRequested(true);setAccountOpen(true);}}
   useEffect(()=>{if(!libraryRequested||accountOpen)return;if(account&&account.profile?.onboarding_complete!==false)location.assign("/library");setLibraryRequested(false);},[libraryRequested,accountOpen,account?.id,account?.profile?.onboarding_complete]);
   async function loadScouting(target:{team:Team;role:Role|null},entry:LibraryPlayer|ScoutTeam|null){
@@ -324,7 +348,7 @@ export default function App() {
       const {picks,bans,draftStep}=room.state;
       const hasChoices=picks.ally.length||picks.enemy.length||bans.ally.some(Boolean)||bans.enemy.some(Boolean);
       if((hasChoices||draftStep||room.undo_count||room.redo_count)&&
-        !window.confirm('Back to lobby? Picks, bans and shared draft history will be cleared. Players, profiles and pools will be kept.'))return;
+        !await ask({title:'Back to lobby?',message:'Picks, bans and shared draft history will be cleared for everyone. Players, profiles and pools will be kept.',action:'Back to lobby',danger:true}))return;
     }
     await run(async()=>{try{setRoom(await controlDraft(room,action));setPicker(null);setSwaps([]);setPickSwaps([]);}catch(e){setRoom(await readRoom(room.id));throw e;}});
   }
@@ -341,9 +365,8 @@ export default function App() {
   }
   useEffect(()=>{
     function shortcut(e:KeyboardEvent){
-      if(!room||room.state.phase!=='live'||room.host_id!==uid||busy||picker||e.defaultPrevented||e.isComposing||e.altKey||!e.ctrlKey)return;
-      const target=e.target;if(target instanceof HTMLElement&&(target.isContentEditable||target.closest('input,textarea,select,[contenteditable="true"],[role="textbox"],[role="dialog"]')))return;
-      const action=e.key.toLowerCase()==='z'&&!e.shiftKey?'undo':e.key.toLowerCase()==='y'&&!e.shiftKey?'redo':null;
+      if(!room||room.state.phase!=='live'||room.host_id!==uid||busy||picker)return;
+      const action=historyKey(e);
       if(action){e.preventDefault();if(action==='undo'?room.undo_count:room.redo_count)void historyAction(action);}
     }
     window.addEventListener('keydown',shortcut);return()=>window.removeEventListener('keydown',shortcut);
@@ -385,7 +408,7 @@ export default function App() {
 
   }
   async function exitRoom() {
-    if (!room || !confirm("Leave this room? Other participants will stay.")) return;
+    if (!room || busy || !await ask({title:'Leave room?',message:'You will leave this room. Other participants can continue drafting.',action:'Leave room'})) return;
     await run(async () => {
       await leaveRoom(room);
       clearRoom();
@@ -494,7 +517,7 @@ export default function App() {
       <header>
         <a className="brand" aria-label="Draftroom" href="/"><Brand /></a>
         {state&&<div className="session">
-          <h1 aria-label={room.name} title={room.name}>{room.name}</h1>
+          <h1 aria-label={room.name} data-hint={room.name}>{room.name}</h1>
           <RoomData key={room.id} room={room} host={host} busy={busy} onUpdate={()=>void refreshData()}/>
           {supabase&&<InvitationButton key={room.id} room={room} uid={uid} token={invite} onToken={setInvite}/>}
           <BoardPopover className="board-roster" title="Participants" label={<><Icon name="users"/>{state.players.length}<span className="compact-label">{state.players.length===1?' participant':' participants'}</span></>}>
@@ -504,15 +527,15 @@ export default function App() {
             online={online}
           />
           </BoardPopover>
-          <span className="connection" title={sync}>
+          <span className="connection" data-hint={sync}>
             <i className={supabase ? "dot" : "dot amber"} />
             <span className={sync==='Connected'?'sr-only':''}>{sync}</span>
           </span>
-          <span className="session-user" title={me?.name}>{me?.name}</span>
+          <span className="session-user" data-hint={me?.name}>{me?.name}</span>
           {host&&<b className="host-badge">HOST</b>}
-          {readOnly&&<span className="watching" title="Take a free role to participate">Observing</span>}
+          {readOnly&&<span className="watching" data-hint="Take a free role to participate">Observing</span>}
           <GuideLink/>
-          <button className="leave-room" title="Leave this room personally; the others can continue" disabled={busy} onClick={() => void exitRoom()}>
+          <button className="leave-room" data-hint="Leave this room while others continue drafting" disabled={busy} onClick={() => void exitRoom()}>
                 <Icon name="leave"/> <span className="compact-label">Leave room</span>
               </button>
         </div>}
@@ -548,10 +571,10 @@ export default function App() {
               screenshot={host&&
                 state!.openDraft&&<ScreenshotImport key={room.id} state={state!} version={room.version} busy={busy} onImport={screenshotImport}/>}
               tools={host&&<>
-                <button title="Clear all picks and bans, keeping roles, candidate lists and the current mode" disabled={busy} onClick={()=>void run(async()=>{
+                <button data-hint="Clear all picks and bans, keeping roles, candidate lists and the current mode" disabled={busy} onClick={()=>void run(async()=>{
                 try{setRoom(await clearDraft(room));setPicker(null);setSwaps([]);setPickSwaps([]);}catch(e){setRoom(await readRoom(room.id));throw e;}
               })}><Icon name="reset"/>Reset draft</button>
-                <button title="Return everyone to the lobby and clear picks, bans and draft history; keep roles, profiles and pools" disabled={busy} onClick={()=>void historyAction('lobby')}><Icon name="back"/>Back to lobby</button>
+                <button data-hint="Return everyone to the lobby and clear picks, bans and draft history. Keep roles, profiles and pools" disabled={busy} onClick={()=>void historyAction('lobby')}><Icon name="back"/>Back to lobby</button>
               </>}
               version={room.version}
               state={state!}
@@ -601,8 +624,10 @@ export default function App() {
       {(room&&scoutPicker)&&<Suspense fallback={<div className="modal-backdrop"><section className="modal" role="status">Loading players & teams…</section></div>}>
         <ScoutImportPicker {...scoutPicker} roomError={error} state={room.state} busy={busy} onChoose={entry=>void loadScouting(scoutPicker,entry)} onClose={()=>setScoutPicker(null)}/>
       </Suspense>}
+      {confirmation}
+      {room&&savedNotice&&<div className="dr-notice" role="status">{savedNotice}</div>}
       {error && !scoutPicker && !picker && (
-        <div className="error" role="alert">
+        <div className="error dr-error" role="alert">
           {error}
           <button onClick={() => setError("")} aria-label="Dismiss error">
             ×

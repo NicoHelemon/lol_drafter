@@ -67,7 +67,7 @@ test('the lobby adopts new data automatically and returning from a draft adopts 
  const server=fixture('setup');await connect(page,server);server.current=b;await page.evaluate(()=>window.dispatchEvent(new Event('online')));
  await expect(page.getByRole('region',{name:'Room data'})).toContainText('19 Nov 2026');expect(server.updates).toBe(1);
  server.room.state.phase='live';server.room.state.openDraft=true;await page.reload();await expect(page.getByRole('heading',{name:'Draft board'})).toBeVisible();
- server.current=a;page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Back to lobby',exact:true}).click();
+ server.current=a;await page.getByRole('button',{name:'Back to lobby',exact:true}).click();
  await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();await expect(page.getByRole('region',{name:'Room data'})).toContainText('18 Nov 2026');
 });
 
@@ -198,4 +198,22 @@ test('a concurrent ban rejects a stale double click and refreshes availability w
  await query.fill('Camille');
  await expect(card).toBeEnabled();
  await expect(card).toContainText('Banned');
+});
+
+test('a host change during confirmation invalidates Back to lobby without a stale write', async({page})=>{
+ const server=fixture();
+ await connect(page,server);
+ let writes=0;
+ await page.route('**/rpc/control_draft',route=>{writes++;return route.abort()});
+ await page.getByRole('button',{name:'Back to lobby',exact:true}).click();
+ const modal=page.getByRole('alertdialog');
+ await expect(modal.getByText(/cleared for everyone/)).toBeVisible();
+ server.room.host_id=guest;
+ server.room.version++;
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await expect(modal.getByRole('alert')).toContainText('changed');
+ await expect(modal.getByRole('button',{name:'Back to lobby'})).toHaveCount(0);
+ await page.keyboard.press('Escape');
+ await expect(modal).toHaveCount(0);
+ expect(writes).toBe(0);
 });

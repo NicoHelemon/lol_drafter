@@ -196,7 +196,7 @@ export function LinkedDetails({
           <div>
             {player.role_pools[role].length ? (
               player.role_pools[role].map((id) => (
-                <span key={id} title={names[id]}>
+                <span key={id} data-hint={names[id]}>
                   <Portrait id={id} />
                   <small>{names[id]}</small>
                 </span>

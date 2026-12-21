@@ -1,3 +1,4 @@
+import {decide} from './confirm';
 import { createGuestRoom } from './create-room';
 import {test,expect,type Page} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
@@ -36,9 +37,9 @@ test('team editor has five simultaneous positions and one search with contextual
  await expect(page.getByRole('tablist',{name:'Team positions'}).getByRole('tab')).toHaveCount(5);await expect(page.getByRole('combobox')).toHaveCount(1);await expect(page.getByRole('button',{name:'Create player',exact:true})).toHaveCount(1);await expect(page.getByRole('button',{name:'Save team',exact:true})).toBeEnabled();
  await page.getByRole('tab',{name:/^Mid /}).click();await page.getByRole('combobox',{name:'Mid team player',exact:true}).fill('Joh');await page.getByRole('option',{name:'John Mid',exact:true}).click();await expect(page.getByRole('tab',{name:/^Mid /})).toContainText('John Mid');
  const tabs=await page.getByRole('tablist',{name:'Team positions'}).getByRole('tab').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));expect(new Set(tabs).size).toBe(5);
- page.once('dialog',d=>d.dismiss());await page.getByRole('tab',{name:/^Players/}).click();await expect(page.getByLabel('Team name',{exact:true})).toHaveValue('New roster');
+ await page.getByRole('tab',{name:/^Players/}).click(); await decide(page, 'Cancel');await expect(page.getByLabel('Team name',{exact:true})).toHaveValue('New roster');
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await screenshot(page,'team-mobile');
- page.once('dialog',d=>d.accept());await page.getByRole('tab',{name:/^Players/}).click();await expect(page.locator('.player-card')).toHaveCount(5);
+ await page.getByRole('tab',{name:/^Players/}).click(); await decide(page, 'Discard changes');await expect(page.locator('.player-card')).toHaveCount(5);
 });
 test('home cards share styling and the lobby mode has a visible explanation',async({page})=>{
  await page.goto('/');

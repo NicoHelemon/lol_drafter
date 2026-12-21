@@ -1,3 +1,4 @@
+import { usePoolExpansion } from '../BoardPopover';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ROLES, type Role, type LibraryPlayer, type ScoutTeam } from '../../domain/types';
 import { roleName } from '../../domain/roles';
@@ -10,7 +11,7 @@ export function LinkedMark({ player }: { player?: LibraryPlayer }) {
   if (player?.kind !== 'linked') return null;
   const label = player.self ? 'Your linked profile' : 'Linked player profile';
   return (
-    <span className="linked-mark" title={label} role="img" aria-label={label}>
+    <span className="linked-mark" data-hint={label} role="img" aria-label={label}>
       <svg
         width="16"
         height="16"
@@ -38,84 +39,20 @@ export function Rank({ rank }: { rank: string | null }) {
   return rank ? (
     <RankBadge rank={rank} />
   ) : (
-    <span className="lib-none" title="Rank not set">
+    <span className="lib-none" data-hint="Rank not set">
       Rank not set
     </span>
   );
 }
 function More({ count, label, children }: { count: number; label: string; children: ReactNode }) {
-  const panel = useRef<HTMLDivElement>(null);
-  const pinned = useRef(false);
-  const [mounted, mount] = useState(false);
-  useLayoutEffect(() => {
-    if (!mounted) return;
-    const node = panel.current!;
-    const reposition = () => {
-      const box = node.previousElementSibling!.getBoundingClientRect();
-      node.style.left =
-        Math.max(8, Math.min(innerWidth - node.offsetWidth - 8, box.right - node.offsetWidth)) + 'px';
-      node.style.top =
-        Math.max(
-          8,
-          box.bottom + node.offsetHeight + 6 < innerHeight ? box.bottom : box.top - node.offsetHeight,
-        ) + 'px';
-    };
-    node.showPopover();
-    reposition();
-    const list = node.closest('.lib-scroll, .library-editor');
-    list?.addEventListener('scroll', reposition);
-    window.addEventListener('resize', reposition);
-    return () => {
-      list?.removeEventListener('scroll', reposition);
-      window.removeEventListener('resize', reposition);
-    };
-  }, [mounted]);
-  const close = () => {
-    pinned.current = false;
-    mount(false);
-  };
-  function show() {
-    mount(true);
-  }
+  const { trigger, grid, open } = usePoolExpansion(true);
   return (
-    <div
-      className="lib-more"
-      onPointerLeave={(e) => {
-        if (e.pointerType === 'mouse' && !pinned.current) close();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && panel.current?.matches(':popover-open')) {
-          e.stopPropagation();
-          e.preventDefault();
-          close();
-        }
-      }}
-    >
-      <button
-        aria-label={label}
-        onPointerEnter={(e) => {
-          if (e.pointerType === 'mouse') show();
-        }}
-        onClick={(e) => {
-          e.currentTarget.focus({ preventScroll: true });
-          if (pinned.current) close();
-          else {
-            show();
-            pinned.current = true;
-          }
-        }}
-      >
+    <div className="lib-more">
+      <button {...trigger} aria-label={label}>
         +{count}
       </button>
-      {mounted && (
-        <div
-          ref={panel}
-          popover="auto"
-          onToggle={(e) => {
-            if (!e.currentTarget.matches(':popover-open')) close();
-          }}
-          className="lib-pop"
-        >
+      {open && (
+        <div {...grid} popover="manual" role="region" aria-label={label} className="lib-pop">
           {children}
         </div>
       )}
@@ -147,12 +84,12 @@ export function PoolPreview({ player, role }: { player: LibraryPlayer; role: Rol
   return (
     <div ref={ref} className="lib-pool">
       {!ids.length && (
-        <span className="lib-none" title={others.map(roleName).join(', ')}>
+        <span className="lib-none" data-hint={others.map(roleName).join(', ')}>
           {others.length ? 'Other roles only' : 'No champions'}
         </span>
       )}
       {ids.slice(0, limit).map((id) => (
-        <span title={names[id]} key={id}>
+        <span data-hint={names[id]} key={id}>
           <Portrait id={id} />
         </span>
       ))}
@@ -163,7 +100,7 @@ export function PoolPreview({ player, role }: { player: LibraryPlayer; role: Rol
           </strong>
           <div className="lib-faces">
             {ids.map((id) => (
-              <span title={names[id]} key={id}>
+              <span data-hint={names[id]} key={id}>
                 <Portrait id={id} />
                 <small>{names[id]}</small>
               </span>
@@ -179,7 +116,7 @@ export function Memberships({ teams }: { teams: ScoutTeam[] }) {
     <div className="lib-members">
       {teams.length ? (
         <>
-          <span title={teams[0].name}>{teams[0].name}</span>
+          <span data-hint={teams[0].name}>{teams[0].name}</span>
           {teams.length > 1 && (
             <More count={teams.length - 1} label="All teams">
               {teams.map((t) => (
@@ -197,12 +134,12 @@ export function Memberships({ teams }: { teams: ScoutTeam[] }) {
 export function Slot({ role, player }: { role: Role; player?: LibraryPlayer | null }) {
   return (
     <div className="lib-slot">
-      <span title={roleName(role)} aria-label={roleName(role)}>
+      <span data-hint={roleName(role)} aria-label={roleName(role)}>
         <RoleIcon role={role} />
       </span>
       {player ? (
         <>
-          <b title={player.name}>
+          <b data-hint={player.name}>
             <LinkedMark player={player} />
             {player.name}
           </b>

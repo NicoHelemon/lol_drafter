@@ -7,7 +7,7 @@ export default function GuideLink() {
       href="/guide"
       target="_blank"
       rel="noopener noreferrer"
-      title="Open the visual user guide in a new tab"
+      data-hint="Open the visual user guide in a new tab"
     >
       <Icon name="guide" />
       <span className="guide-label">

@@ -176,3 +176,64 @@ for (const mode of ['ranked', 'tournament'] as const)
     expect((await saved(page)).state.draftStep).toBe(step + 2);
     await expect(button(page, 'Choose Mid ally pick')).toBeEnabled();
   });
+
+test('pool inspection leaves the entire grid accessible at 800px and returns keyboard focus', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 720 });
+  await open(page, 40);
+  const more = page.locator('.pool-more').first();
+  const grid = page.locator('.pool-grid');
+  await more.hover();
+  await expect(grid).toBeVisible();
+  await grid.locator('.draft-champion-tile').first().hover();
+  const tip = page.locator('.contribution-tooltip');
+  await expect(tip.locator('.contribution-row')).toHaveCount(5);
+  const g = (await grid.boundingBox())!,
+    t = (await tip.boundingBox())!;
+  expect(g.x + g.width).toBeLessThanOrEqual(t.x);
+  expect(t.x + t.width).toBeLessThanOrEqual(800);
+  await more.click();
+  await page.mouse.move(0, 0);
+  await expect(grid).toHaveAttribute('data-mode', 'pinned');
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+  await expect(tip).toHaveCount(0);
+  await more.press('Enter');
+  await expect(grid.locator(':focus')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+  await more.click();
+  await page.locator('h1').first().click();
+  await expect(grid).toHaveCount(0);
+});
+
+test('shared history respects confirmations, the catalogue and reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, 6);
+  await page.locator('.ally .pool-option .champion-choice').first().click();
+  const back = button(page, 'Back to lobby');
+  await expect(button(page, 'Undo')).toBeEnabled();
+  await back.click();
+  const modal = page.getByRole('alertdialog');
+  await expect(modal.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await expect(modal).toHaveCSS('animation-name', 'none');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Escape');
+  await expect(back).toBeFocused();
+  await button(page, 'Add Top candidates').click();
+  await query(page).fill('ali');
+  await page.keyboard.press('Meta+z');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.tile-selected')).toHaveCount(1);
+  for (const [undo, redo] of [
+    ['Meta+z', 'Meta+Shift+z'],
+    ['Control+z', 'Control+Shift+z'],
+    ['Control+z', 'Control+y'],
+  ]) {
+    await page.keyboard.press(undo);
+    await expect(page.locator('.tile-selected')).toHaveCount(0);
+    await page.keyboard.press(redo);
+    await expect(page.locator('.tile-selected')).toHaveCount(1);
+  }
+});

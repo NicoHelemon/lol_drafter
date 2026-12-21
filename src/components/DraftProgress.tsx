@@ -31,8 +31,8 @@ export default function DraftProgress({
         <div className="actions">
           <button
             aria-label="Undo"
-            title="Undo (Ctrl + Z)"
-            aria-keyshortcuts="Control+z"
+            data-hint="Undo (Ctrl + Z)"
+            aria-keyshortcuts="Control+z Meta+z"
             disabled={busy || !undoCount}
             onClick={() => onHistory('undo')}
           >
@@ -40,8 +40,8 @@ export default function DraftProgress({
           </button>
           <button
             aria-label="Redo"
-            title="Redo (Ctrl + Y)"
-            aria-keyshortcuts="Control+y"
+            data-hint="Redo (Ctrl + Y)"
+            aria-keyshortcuts="Control+y Control+Shift+z Meta+y Meta+Shift+z"
             disabled={busy || !redoCount}
             onClick={() => onHistory('redo')}
           >

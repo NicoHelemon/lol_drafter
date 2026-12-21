@@ -211,7 +211,7 @@ export function Insights({ data, result, onSelect, ...actions }: Props) {
                           <div className="who">
                             <Face id={t.championId} />
                             <RolePic role={t.role} />
-                            <b title={roleName(t.role)}>
+                            <b data-hint={roleName(t.role)}>
                               {names[t.championId]}
                               <span className="sr-only"> {roleName(t.role)}</span>
                             </b>
@@ -305,7 +305,7 @@ export function Extremes({ data, result }: Pick<Props, 'data' | 'result'>) {
                       {ROLES.map((role, r) => {
                         const id = result.championIds[team[5 * i + r]];
                         return (
-                          <span key={role} title={`${names[id]} (${roleName(role)})`}>
+                          <span key={role} data-hint={`${names[id]} (${roleName(role)})`}>
                             <Face id={id} />
                             <small>{names[id]}</small>
                           </span>
@@ -349,7 +349,7 @@ export function Extremes({ data, result }: Pick<Props, 'data' | 'result'>) {
                       {ROLES.map((role, r) => {
                         const id = result.championIds[result.teams[5 * i + r]];
                         return (
-                          <span key={role} title={`${names[id]} (${roleName(role)})`}>
+                          <span key={role} data-hint={`${names[id]} (${roleName(role)})`}>
                             <Face id={id} />
                             <small>{names[id]}</small>
                           </span>

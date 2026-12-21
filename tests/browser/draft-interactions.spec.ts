@@ -97,7 +97,7 @@ test('team summary and candidate preview include the changed contributions of ot
  const preview=page.getByRole('tooltip').getByLabel('Team score preview');
  await expect(preview).toContainText('With LeBlanc');await expect(preview).toContainText('+0.30');
  await expect(preview).toContainText('+0.21');
- await expect(page.getByRole('tooltip')).toContainText('Individual score');
+ await expect(page.getByRole('tooltip')).toContainText('Draft index');
  await expect(preview).toContainText('Ahri → LeBlanc');await expect(preview).toContainText('Current team');await expect(preview).toContainText('Team score change');await expect(preview).toContainText('Ally advantage change');await expect(preview).toContainText('+0.27');
  expect((await state(page)).picks).toEqual(before);
  const screenshots=process.env.DRAFT_REVIEW_SCREENSHOTS ?? 'test-results';mkdirSync(screenshots,{recursive:true});

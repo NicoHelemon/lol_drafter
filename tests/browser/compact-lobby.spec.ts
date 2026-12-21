@@ -1,3 +1,4 @@
+import {decide} from './confirm';
 import { expect, test, type Page } from '@playwright/test';
 import { initialState, champions } from '../../src/data/provider';
 import { ROLES, type State } from '../../src/domain/types';
@@ -203,8 +204,7 @@ test('two imported teams, profile edits and repeated games keep the library sepa
   expect(reset.picks).toEqual(prepared.picks);
   expect(reset.side).toBe('red');
   await button('Pick Renekton Top ally').click();
-  page.once('dialog', (d) => d.accept());
-  await button('Back to lobby').click();
+  await button('Back to lobby').click(); await decide(page, 'Back to lobby');
   await expect(start).toBeVisible();
   const returned = await current(page);
   expect(returned.picks).toEqual(prepared.picks);
@@ -214,8 +214,7 @@ test('two imported teams, profile edits and repeated games keep the library sepa
   await selectMode(page, 'tournament');
   await start.click();
   await expect(page.locator('.draft-page.side-blue')).toBeVisible();
-  page.once('dialog', (d) => d.accept());
-  await button('Leave room').click();
+  await button('Leave room').click(); await decide(page, 'Leave room');
   await expect(button('Create room')).toBeVisible();
   expect(await library()).toEqual(original);
 });

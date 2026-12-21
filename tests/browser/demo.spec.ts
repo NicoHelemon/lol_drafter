@@ -1,3 +1,4 @@
+import {decide} from './confirm';
 import { createGuestRoom } from './create-room';
 import {selectMode} from './lobby-mode';
 import { test, expect, type Page } from "@playwright/test";
@@ -228,13 +229,11 @@ test("Leave room clears the room and does not restore it after reloading", async
   page,
 }) => {
   await openDemo(page);
-  page.once("dialog", (d) => d.dismiss());
-  await page.getByRole("button", { name: "Leave room", exact: true }).click();
+  await page.getByRole("button", { name: "Leave room", exact: true }).click(); await decide(page, 'Cancel');
   await expect(
     page.getByRole("heading", { name: "Nico's room" }),
   ).toBeVisible();
-  page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Leave room", exact: true }).click();
+  await page.getByRole("button", { name: "Leave room", exact: true }).click(); await decide(page, 'Leave room');
   await expect(page).toHaveURL("http://127.0.0.1:5173/");
   await page.reload();
   await expect(

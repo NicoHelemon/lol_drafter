@@ -229,7 +229,7 @@ function Picker({
                         </span>
                         <span className="lib-sample">
                           {entry.role_pools[role!].slice(0, 4).map((id) => (
-                            <span key={id} title={names[id]}>
+                            <span key={id} data-hint={names[id]}>
                               <Portrait id={id} />
                             </span>
                           ))}

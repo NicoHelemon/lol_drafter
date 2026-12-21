@@ -83,14 +83,14 @@ function TeamHeading({ team, props, waiting }: { team: Team; props: Props; waiti
         {state.draftMode && !state.openDraft && <small>{blue ? 'First' : 'Second'} pick</small>}
       </div>
       {name && (
-        <b className="imported-team-name" title={name}>
+        <b className="imported-team-name" data-hint={name}>
           {Object.keys(state.lineups?.[team] ?? {}).length < 5 ? "From " + name : name}
         </b>
       )}
       {waiting ? (
         <span className="ranked-note">Enemy champions are entered during the draft.</span>
       ) : (
-        <span className="library-access" title={hint}>
+        <span className="library-access" data-hint={hint}>
           <button
             aria-description={hint}
             aria-label={`Import ${team} team`}
@@ -115,7 +115,7 @@ function LobbyPool({ team, role, props }: { team: Team; role: Role; props: Props
         items={pool.map((id) => ({ option: { id } }))}
         label={roleName(role) + ' ' + team}
         render={({ id }) => (
-          <div className="pool-tile" title={names[id]}>
+          <div className="pool-tile" data-hint={names[id]}>
             <Portrait id={id} />
             {!readOnly && (
               <button
@@ -140,7 +140,7 @@ function LobbyPool({ team, role, props }: { team: Team; role: Role; props: Props
         <button
           className="board-add"
           aria-label={`Add champion to ${label} pool`}
-          title="Add champions"
+          data-hint="Add champions"
           disabled={busy}
           onClick={() => editPool(team, role)}
         >
@@ -182,7 +182,7 @@ function LobbySeat({
     <button
       className="join-role"
       disabled={busy}
-      title={profile ? 'Take this role and replace the imported profile' : 'Take this role'}
+      data-hint={profile ? 'Take this role and replace the imported profile' : 'Take this role'}
       onClick={() => claimRole(role)}
     >
       Join
@@ -193,7 +193,7 @@ function LobbySeat({
       className="load-profile"
       disabled={busy}
       aria-label={`Import ${roleName(role)} ${team} player`}
-      title={
+      data-hint={
         profile
           ? 'Replace profile'
           : player
@@ -243,7 +243,7 @@ function LobbySeat({
               <span
                 className="drag-grip"
                 draggable={!locked}
-                title="Drag your role to another row or to observers"
+                data-hint="Drag your role to another row or to observers"
                 onDragStart={(e) => {
                   e.dataTransfer.setData(dragType, role);
                   e.dataTransfer.effectAllowed = 'move';
@@ -269,7 +269,7 @@ function LobbySeat({
                       <button
                         className="remove-scout"
                         disabled={busy}
-                        title="Remove profile and candidates from this room only"
+                        data-hint="Remove profile and candidates from this room only"
                         aria-description="Also removes this role’s candidates from this room. The library is unchanged."
                         aria-label={`Remove ${roleName(role)} ${team} profile`}
                         onClick={() => props.removeProfile(team, role)}
@@ -280,7 +280,7 @@ function LobbySeat({
                     {canSwap && (
                       <button
                         disabled={locked}
-                        title="Request role swap"
+                        data-hint="Request role swap"
                         aria-label={'Swap role with ' + player.name}
                         onClick={() => requestSwap(player.id)}
                       >
@@ -291,7 +291,7 @@ function LobbySeat({
                 }
               >
                 {profile && (
-                  <small className="profile-tag" title="Imported profile">
+                  <small className="profile-tag" data-hint="Imported profile">
                     Imported
                   </small>
                 )}
@@ -300,7 +300,7 @@ function LobbySeat({
                   <button
                     aria-label={`Save my ${roleName(role)} pool`}
                     disabled={busy}
-                    title={`Replace your personal ${roleName(role)} pool with these candidates`}
+                    data-hint={`Replace your personal ${roleName(role)} pool with these candidates`}
                     onClick={() => onSavePool(role)}
                   >
                     Save pool
@@ -346,7 +346,7 @@ export default function SetupPage(props: Props) {
         {host ? (
           <button
             className="primary start-button"
-            title="Start the draft for everyone using the mode selected in the lobby"
+            data-hint="Start the draft for everyone using the mode selected in the lobby"
             disabled={busy}
             onClick={start}
           >
@@ -409,7 +409,7 @@ export default function SetupPage(props: Props) {
             {observers.map((p) => (
               <span key={p.id} className="participant-chip">
                 <i className={online.includes(p.id) ? 'dot' : 'dot off'} />
-                <span title={p.name}>{p.name}</span>
+                <span data-hint={p.name}>{p.name}</span>
                 {p.id === hostId && <b className="host-badge">HOST</b>}
                 {p.id === uid && <small>You</small>}
               </span>

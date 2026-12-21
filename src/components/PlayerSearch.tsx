@@ -92,7 +92,7 @@ export default function PlayerSearch({
             key={p.id}
             onClick={() => choose(p)}
           >
-            <b title={p.name}>
+            <b data-hint={p.name}>
               <LinkedMark player={p} />
               {p.name}
             </b>

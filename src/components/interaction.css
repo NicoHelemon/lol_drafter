@@ -1,0 +1,294 @@
+/* Small helpers, definitions and detailed inspections share the same surface. */
+.dr-hint,
+body:has(.app.compact) .contribution-tooltip,
+.dr-hint.analysis-tooltip {
+  border: 1px solid #40546c;
+  border-radius: 9px;
+  background: #101b2b;
+  color: var(--ink);
+  box-shadow: 0 8px 26px #02071070;
+  font-family: DraftInter, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.dr-hint,
+.dr-hint.analysis-tooltip {
+  box-sizing: border-box;
+  position: fixed;
+  inset: auto;
+  z-index: 1600;
+  padding: 7px 10px;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(288px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dr-hint.analysis-tooltip {
+  padding: 10px 12px;
+}
+body:has(.app.compact) .contribution-tooltip .individual-score {
+  white-space: nowrap;
+  text-align: right;
+}
+.contribution-tooltip .contribution-cell b {
+  min-width: 4ch;
+}
+.contribution-tooltip .contribution-cell:first-child b {
+  text-align: right;
+}
+.contribution-tooltip .contribution-cell:last-child b {
+  text-align: left;
+}
+body:has(.app.compact) .contribution-tooltip .contribution-footer {
+  line-height: 1.4;
+}
+.contribution-tooltip .best-fit-explanation {
+  margin: 9px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 7px 0 0;
+  line-height: 1.4;
+}
+.contribution-tooltip .fit-explanation {
+  margin: 8px 0 0;
+}
+@media (max-height: 680px), (max-width: 480px) {
+  body:has(.app.compact) .contribution-tooltip {
+    padding: 9px 11px;
+  }
+  .contribution-tooltip :is(.best-fit-explanation, .fit-explanation) {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+/* Leave a 334px inspection column and three gutters beside large draft pools. */
+@media (min-width: 720px) and (max-width: 899px) {
+  .compact .draft-cell .pool-grid:has(.draft-champion-tile) {
+    width: calc(100vw - 360px);
+  }
+}
+dialog.dr-modal:not([open]) {
+  display: none;
+}
+dialog.dr-modal[open] {
+  box-sizing: border-box;
+  margin: auto;
+  width: min(436px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 20px;
+  color: var(--ink);
+  font:
+    14px/1.55 DraftInter,
+    Arial,
+    sans-serif;
+  background: #101a29;
+  border: 1px solid #3c5069;
+  border-radius: 12px;
+  box-shadow: 0 18px 68px #020813b0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+dialog.dr-modal::backdrop,
+dialog.share-modal::backdrop,
+dialog.lib-dialog::backdrop {
+  background: #030710bc;
+  backdrop-filter: blur(4px);
+}
+dialog.dr-modal :is(.section-heading, header) {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+dialog.dr-modal h2 {
+  margin: 0;
+  font:
+    700 18px/1.35 DraftInter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.35px;
+}
+.dr-modal header button,
+.dr-modal .section-heading button {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  color: var(--secondary);
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+.dr-modal header button:hover,
+.dr-modal .section-heading button:hover {
+  background: #1c2a3e;
+  color: var(--ink);
+}
+.dr-modal .dr-message,
+.dr-modal p {
+  color: #c0cee1;
+  margin: 12px 0;
+}
+.dr-modal .dr-message ul {
+  max-height: 25dvh;
+  overflow: auto;
+  color: var(--accent);
+  padding-left: 20px;
+}
+.dr-modal :is(footer, .modal-actions) {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 19px;
+}
+.dr-modal :is(footer, .modal-actions) button {
+  padding: 8px 14px;
+  min-height: 36px;
+  font:
+    700 13px/1.3 DraftInter,
+    Arial,
+    sans-serif;
+  border-radius: 7px;
+}
+.dr-modal button.primary {
+  background: var(--primary);
+  color: #141c28;
+  border-color: #ffdf9b;
+}
+.dr-modal button.danger {
+  background: #432432;
+  border-color: #aa5260;
+  color: #ffbcc1;
+}
+.dr-modal button.danger:hover {
+  background: #582a37;
+  color: white;
+}
+.dr-modal.swap-prompt,
+.dr-modal.invitation-dialog {
+  gap: 6px;
+}
+.dr-modal .swap-timer {
+  flex: none;
+}
+.dr-modal .modal-actions {
+  margin-top: 10px;
+}
+.dr-modal :is([role='alert'], .danger) {
+  color: var(--negative);
+}
+.dr-notice,
+.compact .dr-error.error,
+.compact .invitation-status,
+.compact .invitation-error {
+  position: fixed;
+  inset: calc(env(safe-area-inset-top, 0px) + 10px) auto auto 50%;
+  transform: translateX(-50%);
+  z-index: 150;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  width: max-content;
+  max-width: min(94vw, 540px);
+  max-height: 32dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  background: #102821;
+  border: 1px solid #397763;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px #03091480;
+  font:
+    13px/1.5 DraftInter,
+    Arial,
+    sans-serif;
+  padding: 9px 13px;
+  color: #acf3d8;
+}
+.compact .dr-error.error,
+.compact .invitation-error {
+  background: #361e29;
+  border-color: #a65360;
+  color: #ffd6da;
+}
+.dr-error button {
+  flex: none;
+}
+:where(.lib-page, .share-modal, .scouting-import, .uxa, .cc-dialog) [role='alert'] {
+  overflow-wrap: anywhere;
+  color: #ffb2b8;
+}
+.uxa .loading,
+.lib-page .lib-note {
+  font-variant-numeric: tabular-nums;
+}
+.uxa .loading {
+  min-height: 48px;
+}
+.uxa .analysis-progress progress {
+  accent-color: var(--accent);
+}
+.uxa .all-pool:popover-open,
+.lib-pop:popover-open {
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+body :is(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@keyframes dr-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, a, .tile, .draft-cell, .pool-tile, .draft-champion-tile) {
+    transition:
+      background-color 120ms,
+      border-color 120ms,
+      color 120ms,
+      box-shadow 120ms;
+  }
+  :where(button:enabled:active) {
+    filter: brightness(0.93);
+  }
+  :where(
+    dialog[open],
+    .board-flyout:not([hidden]),
+    .lib-pop:popover-open,
+    .all-pool:popover-open,
+    .context-panel:popover-open,
+    .dr-notice,
+    .dr-error
+  ) {
+    animation: dr-enter 130ms ease-out;
+  }
+  .dr-hint {
+    animation: dr-enter 85ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -99,7 +99,7 @@ export default function DraftPage({ onObserve,tools,screenshot,version,state, ui
       </DraftProgress>
       {screenshot}
       <BoardPopover className="room-preferences" title="Draft settings" label={<><Icon name="sliders"/><span className="sr-only">Draft settings</span></>}>
-       <label title="Keep your candidates, add up to three best fits, then fill with popular champions until at least five options are shown."><input type="checkbox" checked={showBestFits} onChange={e=>{const enabled=e.target.checked;setShowBestFits(enabled);setActiveTooltip(null);try{localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Show best fits</label>
+       <label data-hint="Keep your candidates, add up to three best fits, then fill with popular champions until at least five options are shown."><input type="checkbox" checked={showBestFits} onChange={e=>{const enabled=e.target.checked;setShowBestFits(enabled);setActiveTooltip(null);try{localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Show best fits</label>
       </BoardPopover>
       {tools}
       </div>
@@ -107,7 +107,7 @@ export default function DraftPage({ onObserve,tools,screenshot,version,state, ui
         {(['ally','enemy'] as Team[]).map(team => <section className={`team-bans ${team}${state.draftMode&&!state.openDraft&&state.bans[team].some((_,i)=>canBan(state,team,i))?' current-bans':''}`}  aria-label={team === 'ally' ? 'Ally bans' : 'Enemy bans'} key={team}>
           <TeamSummary team={team} state={state} result={evaluation[team]}/><b>Bans</b><div className="bans">
             {state.bans[team].map((id, slot) => <div key={slot}>
-              <button title={id?names[id]:undefined} aria-label={`Ban ${slot + 1} ${team}`} disabled={busy||readOnly||!canBan(state,team,slot)} onClick={() => setPicker(state.openDraft?{kind:'bans',team,target:{slot,id}}:state.draftMode==='ranked'?{kind:'bans',team}:{kind:'ban',team,slot})}>
+              <button data-hint={id?names[id]:undefined} aria-label={`Ban ${slot + 1} ${team}`} disabled={busy||readOnly||!canBan(state,team,slot)} onClick={() => setPicker(state.openDraft?{kind:'bans',team,target:{slot,id}}:state.draftMode==='ranked'?{kind:'bans',team}:{kind:'ban',team,slot})}>
                 {id ? <Portrait id={id} /> : <span>+</span>}
               </button>
               {id&&state.openDraft && <button className="remove-ban" aria-label={`Remove ban ${names[id]}`} disabled={busy||readOnly||!canBan(state,team,slot)} onClick={() => void change(s => {
@@ -128,7 +128,7 @@ export default function DraftPage({ onObserve,tools,screenshot,version,state, ui
       <div className="compact-rows">
       {ROLES.map(role => <div className="board-row" key={role}>
           <button className={`role-label draft-role-handle${roleTarget(role)?' role-drop-target':''}${roleOver===role?' role-drop-over':''}`} aria-label={myRole===role?`Move your ${roleName(role)} role`:`Move to ${roleName(role)} role`}
-            title={!myRole&&!associatedPlayers.has(role)?'Take this role and load your candidates':myRole===role?'Drag to change role with your champion':'Drop your role here'}
+            data-hint={!myRole&&!associatedPlayers.has(role)?'Take this role and load your candidates':myRole===role?'Drag to change role with your champion':'Drop your role here'}
             disabled={busy||pendingRoles.has(role)||!!myRole&&myRole!==role&&!roleTarget(role)||!myRole&&associatedPlayers.has(role)}
             draggable={myRole===role&&!busy&&!pendingRoles.has(role)} aria-pressed={roleDrag===role}
             onClick={()=>{if(!myRole&&!associatedPlayers.has(role))claimRole(role);}}
@@ -175,12 +175,12 @@ export default function DraftPage({ onObserve,tools,screenshot,version,state, ui
             </div>
             <div className="board-seat">
               <div className="seat-player">
-                <span className="identity-name" title={[name,imported?.rank ?? player?.rank,player?.id===hostId?'Host':''].filter(Boolean).join(' / ')}>{name}</span>
+                <span className="identity-name" data-hint={[name,imported?.rank ?? player?.rank,player?.id===hostId?'Host':''].filter(Boolean).join(' / ')}>{name}</span>
                 {player?.id===uid&&<b>You</b>}
-                {player?.id===uid&&onSavePool&&<button className="save-personal" disabled={busy} title={`Save these candidates to your personal ${roleName(role)} pool`} onClick={()=>onSavePool(role)} aria-label="Save pool"><Icon name="save" size={14}/></button>}
+                {player?.id===uid&&onSavePool&&<button className="save-personal" disabled={busy} data-hint={`Save these candidates to your personal ${roleName(role)} pool`} onClick={()=>onSavePool(role)} aria-label="Save pool"><Icon name="save" size={14}/></button>}
 
               </div>
-              <strong className="identity-pick" title={pick?names[pick.championId]:undefined}>{pick?names[pick.championId]:editable?'Pick now':'Waiting'}</strong>
+              <strong className="identity-pick" data-hint={pick?names[pick.championId]:undefined}>{pick?names[pick.championId]:editable?'Pick now':'Waiting'}</strong>
               {pending&&!readOnly&&<span className="pick-pending-label">Swap pending</span>}
             </div>
             <CompactPool options={options} explicit={explicit} bestFits={bestFits} render={render} label={roleName(role)+' '+team} onClose={()=>setActiveTooltip(null)}/>

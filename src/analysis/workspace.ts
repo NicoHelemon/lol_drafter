@@ -1,3 +1,4 @@
+import {historyKey} from '../components/keyboard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { analysisConnection } from './data';
 import { configurationSpace, enemyPopulation } from './configuration';
@@ -124,20 +125,10 @@ export function useWorkspace(context?: AnalysisContext) {
   }
   useEffect(() => {
     function keydown(e: KeyboardEvent) {
-      if (
-        e.defaultPrevented ||
-        !(e.ctrlKey || e.metaKey) ||
-        e.altKey ||
-        document.querySelector('dialog[open]') ||
-        (e.target instanceof HTMLElement && e.target.closest('input,select,textarea,[contenteditable]'))
-      )
-        return;
-      const k = e.key.toLowerCase();
-      if (k === 'z' || k === 'y') {
-        e.preventDefault();
-        if (k === 'y' || e.shiftKey) redo();
-        else undo();
-      }
+      const action=historyKey(e);
+      if(!action)return;
+      e.preventDefault();
+      if(action==='redo')redo();else undo();
     }
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
