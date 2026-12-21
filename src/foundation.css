@@ -1,0 +1,171 @@
+@font-face {
+  font-family: DraftInter;
+  src: url(./pages/inter-400.woff);
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: DraftInter;
+  src: url(./pages/inter-700.woff);
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  --edge: clamp(12px, 2vw, 44px);
+  --mast: clamp(47px, 6.3dvh, 64px);
+  --work: clamp(49px, 6.7dvh, 66px);
+  --control: clamp(32px, 4.15dvh, 42px);
+  --ink: #edf2fa;
+  --night: #080e18;
+  --nav: #0c1421;
+  --stroke: #293a50;
+  --secondary: #a0b3ca;
+  --accent: #f2ce87;
+  --primary: linear-gradient(110deg, #ffe4a6, #efc571);
+  --positive: #64dbba;
+  --negative: #ff9196;
+}
+.ic {
+  vertical-align: middle;
+  flex: none;
+}
+.brand em,
+.access-logo em {
+  font-style: normal;
+  color: var(--accent);
+}
+:is(.app.compact, .lib-page, .uxa, .guide-header) .brand {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 7px;
+  font-weight: 700;
+  font-size: clamp(14px, 1.18vw, 19px);
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  text-decoration: none;
+}
+:is(.app.compact, .uxa, .guide-header) a.brand:hover {
+  color: var(--accent);
+}
+:is(.app.compact, .lib-page, .uxa) :is(header, .lib-head) h1 {
+  font-size: clamp(14px, 1.08vw, 18px);
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 0;
+  border-left: 1px solid #34455d;
+  padding-left: clamp(10px, 1.2vw, 22px);
+  color: var(--ink);
+}
+:is(.app.compact, .lib-page, .uxa) :is(header, .lib-head) .guide-link {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  width: var(--control);
+  height: var(--control);
+  flex: none;
+  color: #c3d0e3;
+  background: none;
+  border: 1px solid transparent;
+}
+.guide-link > .ic {
+  display: none;
+}
+:is(.app.compact, .lib-page, .uxa) :is(header, .lib-head) .guide-link > .ic {
+  display: block;
+}
+:is(.app.compact, .lib-page, .uxa) :is(header, .lib-head) .guide-link:hover {
+  color: var(--accent);
+  border-color: var(--stroke);
+}
+:is(.app.compact, .lib-page, .uxa) :is(header, .lib-head) .guide-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:is(.app.compact, .uxa) header .snapshot-info > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control);
+  background: none;
+  color: var(--secondary);
+  font-size: clamp(11px, 0.84vw, 14px);
+  padding: 2px 5px;
+  border: 1px solid transparent;
+}
+:is(.app.compact, .uxa) header .snapshot-info > button:hover {
+  color: var(--accent);
+}
+.snapshot-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+}
+:is(.app.compact, .uxa) header .snapshot-info .board-flyout,
+.app.compact .coverage .board-flyout {
+  position: fixed;
+  z-index: 15;
+  max-width: calc(100vw - 16px);
+  width: max-content;
+  white-space: normal;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #111c2b;
+  box-shadow: 0 12px 26px #02081288;
+  border: 1px solid #3c506b;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.65;
+  text-align: left;
+}
+.app.compact .coverage .board-flyout {
+  width: min(300px, 100vw - 16px);
+}
+:is(.app.compact, .lib-page, .uxa, .access-head) :is(button, a, input, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:is(.app.compact .start-button, .lib-page button.primary, .uxa button.primary):enabled {
+  background: var(--primary);
+  color: #211a12;
+  border: 1px solid #ffe6aa;
+  font-weight: 700;
+}
+:is(.app.compact .start-button, .lib-page button.primary, .uxa button.primary):enabled:hover {
+  filter: brightness(1.09);
+  color: #211a12;
+}
+@media (max-width: 1150px) {
+  .app.compact .snapshot-scope,
+  .app.compact .session .compact-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 960px) {
+  .uxa .snapshot-scope,
+  .app.compact .turn-bar .compact-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.app.compact .session h1,
+.uxa.analysis-page header h1 {
+  margin-right: auto;
+}
+:is(.compact .session, .uxa .wrap) .snapshot-info > .board-flyout[hidden] {
+  display: none;
+}

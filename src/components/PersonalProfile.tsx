@@ -1,3 +1,5 @@
+import GuideLink from './GuideLink';
+import { Brand, Icon } from './Visual';
 import { MyShares } from './library/Links';
 import { useEffect, useRef, useState } from 'react';
 import { type Account, readProfile, emptyPools, saveProfile, supportsPreferences } from '../lib/accounts';
@@ -129,16 +131,12 @@ export default function PersonalProfile({ account, onChange, onClose }: Props) {
     >
       <div className="lib-page">
         <div className="lib-head">
-          <span className="brand">
-            ◈{' '}
-            <span>
-              DRAFT<span className="gold">ROOM</span>
-            </span>
-          </span>
+          <span className="brand"><Brand /></span>
           <h1>{onboarding ? 'Set up your player profile' : 'My profile'}</h1>
           {!onboarding && <MyShares />}
+          <GuideLink />
           <button disabled={busy} aria-label="Close account" onClick={cancel}>
-            ×
+            <Icon name="close" />
           </button>
         </div>
         <div className="lib-nav">

@@ -114,6 +114,10 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
     await panel.locator('.swap-toggle').click();
     const top=page.locator('[data-drop-team="ally"][data-drop-role="Top"]');
     const jungle=page.locator('[data-drop-team="ally"][data-drop-role="Jungle"]');
+    const details=panel.locator('.swap-content');
+    await expect(details).toBeVisible();
+    const edge=await page.locator('.primary-pick').evaluateAll(nodes=>Math.max(...nodes.map(n=>n.getBoundingClientRect().right)));
+    expect((await details.boundingBox())!.x).toBeGreaterThan(edge);
     await top.locator('.tile-selected').dragTo(jungle);
     await expect(jungle.locator('.tile-selected')).toHaveAttribute('data-champion','58');
     await expect(top.locator('.tile-selected')).toHaveAttribute('data-champion','64');

@@ -1,3 +1,4 @@
+import {Icon} from '../components/Visual';
 import BoardPopover from '../components/BoardPopover';
 import CompactPool from '../components/CompactPool';
 import './compact.css';
@@ -33,7 +34,7 @@ function historyLabel(entry:string) {
 }
 
 interface Props {
-  onObserve:()=>void;tools:React.ReactNode;dataPanel:React.ReactNode;
+  onObserve:()=>void;tools:React.ReactNode;screenshot:React.ReactNode;
   version: number;
   state: State; uid: string; host:boolean; hostId:string; busy: boolean;readOnly?:boolean;
   change: (fn: (s: State) => State) => Promise<void>;
@@ -43,7 +44,7 @@ interface Props {
   onSavePool?:(role:Role)=>void;claimRole:(role:Role)=>void;pendingRoles?: Set<Role>;undoCount:number;redoCount:number;onHistory:(action:'undo'|'redo')=>void;
 }
 type DragPick = { team: Team; role: Role; championId: string };
-export default function DraftPage({ onObserve,tools,dataPanel,version,state, uid, host, hostId, busy,readOnly=false,claimRole,onSavePool, change, setPicker, onMove,onRoleMove,undoCount,redoCount,onHistory, pendingRoles = new Set() }: Props) {
+export default function DraftPage({ onObserve,tools,screenshot,version,state, uid, host, hostId, busy,readOnly=false,claimRole,onSavePool, change, setPicker, onMove,onRoleMove,undoCount,redoCount,onHistory, pendingRoles = new Set() }: Props) {
   const associatedPlayers = new Map(state.players.map(player => [player.role, player]));
   const pairIndex=useMemo(()=>indexPairs(state.dataset.pairs),[state.dataset.pairs]);
   const [showBestFits,setShowBestFits]=useState(()=>{try{return localStorage.getItem('draftroom-show-best-fits')!=='false';}catch{return true;}});
@@ -93,8 +94,13 @@ export default function DraftPage({ onObserve,tools,dataPanel,version,state, uid
   }}>
     <section className="card board integrated-board">
       <div className="turn-bar"><h2 className="sr-only">Draft board</h2>
-      <DraftProgress state={state} host={host} busy={busy} change={change} undoCount={undoCount} redoCount={redoCount} onHistory={onHistory}/>
-      <BoardPopover label="History"><section className="history"><strong>History ({state.history.length})</strong>{state.history.map((h,i) => <p key={i}>{historyLabel(h)}</p>)}</section></BoardPopover>
+      <DraftProgress state={state} host={host} busy={busy} change={change} undoCount={undoCount} redoCount={redoCount} onHistory={onHistory}>
+      <BoardPopover className="room-history" title="History" label={<><Icon name="history"/><span className="sr-only">History</span></>}><section className="history"><strong>History ({state.history.length})</strong>{state.history.map((h,i) => <p key={i}>{historyLabel(h)}</p>)}</section></BoardPopover>
+      </DraftProgress>
+      {screenshot}
+      <BoardPopover className="room-preferences" title="Draft settings" label={<><Icon name="sliders"/><span className="sr-only">Draft settings</span></>}>
+       <label title="Keep your candidates, add up to three best fits, then fill with popular champions until at least five options are shown."><input type="checkbox" checked={showBestFits} onChange={e=>{const enabled=e.target.checked;setShowBestFits(enabled);setActiveTooltip(null);try{localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Show best fits</label>
+      </BoardPopover>
       {tools}
       </div>
       <div className="draft-bans" role="region" aria-label="Bans">
@@ -106,7 +112,7 @@ export default function DraftPage({ onObserve,tools,dataPanel,version,state, uid
               </button>
               {id&&state.openDraft && <button className="remove-ban" aria-label={`Remove ban ${names[id]}`} disabled={busy||readOnly||!canBan(state,team,slot)} onClick={() => void change(s => {
                 s.bans[team][slot] = null; return record(s,`Unbanned ${names[id]}`);
-              })}>×</button>}
+              })}><Icon name="close" size={13}/></button>}
             </div>)}
           </div>
         </section>)}
@@ -140,7 +146,7 @@ export default function DraftPage({ onObserve,tools,dataPanel,version,state, uid
           const editable=!readOnly&&canSelectPick(state,uid,host,team,role)&&canPick(state,team,pick?.championId);
           const pending = blockedRole(team,role), available = canDrop(team,role), roleAvailable=team==='ally'&&roleTarget(role), key = `${team}:${role}`;
           const selected=options.find(o=>o.selected);
-          const name=imported?.name??player?.name??(team==='ally'?'Free role':roleName(role));
+          const name=imported?.name??player?.name??'Free role';
           const render=(option:typeof options[number],close?:()=>void)=>{
             const tooltipKey=key+':'+option.id+(close?':expanded':'');
             return <DraftChampion key={option.id} id={option.id} role={role} team={team} state={state} result={option} pairIndex={pairIndex}
@@ -161,14 +167,14 @@ export default function DraftPage({ onObserve,tools,dataPanel,version,state, uid
 >
             <div className="primary-pick">
               {selected?render(selected):<div className="empty-pick"><RoleIcon role={role}/></div>}
-              {pick&&state.openDraft&&<button className="remove-pick" aria-label={`Remove ${names[pick.championId]} ${team}`} disabled={busy||pending||!editable} onClick={()=>void change(s=>{s.picks[team]=s.picks[team].filter(p=>p.championId!==pick.championId);return record(s,`Removed ${names[pick.championId]}`);})}>×</button>}
+              {pick&&state.openDraft&&<button className="remove-pick" aria-label={`Remove ${names[pick.championId]} ${team}`} disabled={busy||pending||!editable} onClick={()=>void change(s=>{s.picks[team]=s.picks[team].filter(p=>p.championId!==pick.championId);return record(s,`Removed ${names[pick.championId]}`);})}><Icon name="close" size={13}/></button>}
 
             </div>
             <div className="board-seat">
               <div className="seat-player">
                 <span className="identity-name" title={[name,imported?.rank ?? player?.rank,player?.id===hostId?'Host':''].filter(Boolean).join(' / ')}>{name}</span>
                 {player?.id===uid&&<b>You</b>}
-                {player?.id===uid&&onSavePool&&<button className="save-personal" disabled={busy} title={`Save these candidates to your personal ${roleName(role)} pool`} onClick={()=>onSavePool(role)} aria-label="Save pool">⇧</button>}
+                {player?.id===uid&&onSavePool&&<button className="save-personal" disabled={busy} title={`Save these candidates to your personal ${roleName(role)} pool`} onClick={()=>onSavePool(role)} aria-label="Save pool"><Icon name="save" size={14}/></button>}
 
               </div>
               <strong className="identity-pick" title={pick?names[pick.championId]:undefined}>{pick?names[pick.championId]:editable?'Pick now':'Waiting'}</strong>
@@ -184,10 +190,8 @@ export default function DraftPage({ onObserve,tools,dataPanel,version,state, uid
       </div>
       </SuggestedSwaps>
       <div className="candidate-settings">
-       <label title="Keep your candidates, add up to three best fits, then fill with popular champions until at least five options are shown."><input type="checkbox" checked={showBestFits} onChange={e=>{const enabled=e.target.checked;setShowBestFits(enabled);setActiveTooltip(null);try{localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Show best fits</label>
-       <small role="status">{state.statisticsLoading?'Updating scores…':state.suggestionsLoading?'Updating suggestions…':<span className="suggestion-legend"><span>★ Best fit</span><span>✦ Popular fallback</span></span>}</small>
-       {dataPanel}
-       <BoardPopover label="Score details"><StatisticsNote state={state}/></BoardPopover>
+       <small role="status">{state.statisticsLoading?'Updating scores…':state.suggestionsLoading?'Updating suggestions…':<span className="suggestion-legend"><span><b aria-hidden="true">★</b> Best fit</span><span><b aria-hidden="true" className="popular">✦</b> Popular fallback</span></span>}</small>
+       <BoardPopover label={<><Icon name="info" size={14}/> Score details</>}><StatisticsNote state={state}/></BoardPopover>
       </div>
     </section>
   </section>;

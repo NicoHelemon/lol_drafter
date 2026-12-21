@@ -1,3 +1,4 @@
+import { Brand } from '../components/Visual';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Account } from '../lib/accounts';
 import ContextPanel from '../components/ContextPanel';
@@ -87,20 +88,7 @@ function Header({ account, busy, profile, signOut, joining }: Props) {
   const [anchor, show] = useState<HTMLButtonElement>();
   return (
     <header className="home-header">
-      <div className="home-logo">
-        <svg width="29" height="29" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M12 1L23 12L12 23L1 12Z M12 6L18 12L12 18L6 12Z"
-            fill="none"
-            stroke="#f2ce87"
-            strokeWidth="1.6"
-          />
-          <path d="M12 7L17 12L12 17Z" fill="#f2ce87" />
-        </svg>
-        <span>
-          DRAFT<em>ROOM</em>
-        </span>
-      </div>
+      <div className="home-logo"><Brand size={29} /></div>
       <nav>
         <a
           href="/guide"

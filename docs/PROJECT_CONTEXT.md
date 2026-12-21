@@ -1,7 +1,9 @@
 # Draftroom — contexte du projet
 
 Point d’entrée pour reprendre le développement sans l’historique des conversations.
-Base d’UX-5 après fusion de la PR #18 (UX-4) — **`76283af`**.
+Base d’UX-6A après fusion de la PR #19 (UX-5) — **`2976a52`**.
+Le [rapport UX-6A](ux6a/README.md) présente les bandeaux, la galerie et le diagnostic UX-6B.
+Cette branche est en revue. Aucun changement Supabase pour UX-6A.
 Le [rapport UX-5](home/README.md) documente l’accueil B2, la terminologie et les pistes pour UX-6.
 Le [rapport UX-4](compact-analysis/README.md) décrit l’interface d’Analyze composition introduite par la PR #18.
 Cette passation ne constitue pas une nouvelle vérification distante du schéma,
@@ -284,7 +286,13 @@ et indice ne sont pas des winrates prédits.
   Show best fits que la liste affichée.
   CompactPool mesure la place disponible et privilégie les candidats explicites
   disponibles, puis les suggestions externes, puis les choix indisponibles.
-  Le pick est isolé à gauche. Les panneaux et le réglage Best Fits sont locaux.
+  Les picks encadrent le rôle central. À partir de 760 px, chaque groupe de
+  candidats est ancré au bouton + extérieur dans le lobby et la draft. La
+  première option est du côté du rôle central dans le groupe. Le compteur
+  +N éventuel est entre les portraits et le bouton +.
+  Les panneaux et le réglage Show best fits (curseurs du bandeau de draft) sont locaux.
+  RoomData est commun aux deux phases. DatasetInfo est partagé avec Draft analysis.
+  Le compteur de picks donne accès au détail de couverture de chaque équipe.
   Import screenshot reste monté en Open pour l’hôte, même replié.
 - Panneau de rôle : déplacer son rôle avec son pick ; portraits : déplacer les
   champions seuls. Échange avec un autre joueur consenti sous cinq secondes.

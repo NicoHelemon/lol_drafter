@@ -109,11 +109,6 @@ export const Directory = memo(function Directory({
               Clear ({count}/{total})
             </button>
           )}
-          {total > 0 && (
-            <button className="primary" onClick={create}>
-              New {kind}
-            </button>
-          )}
         </div>
         {players && !!count && (
           <div className="lib-columns" aria-hidden="true">

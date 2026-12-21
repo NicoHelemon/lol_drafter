@@ -90,7 +90,7 @@ export default function SuggestedSwaps({state,base,children,version,canMove,onMo
   const label = results && detailsLabel(results.ally.all,results.enemy.all);
   const open = !!label && opened === identity;
   const trigger=useRef<HTMLButtonElement>(null);
-  useBoardPopover(open,()=>{highlight(null);setOpened(undefined);},trigger,panel);
+  useBoardPopover(open,()=>{highlight(null);setOpened(undefined);},trigger,panel,'viewport-end');
   const current = results?.[team];
   const full = expanded === identity;
   const rows = full ? current?.all : current?.frontier;

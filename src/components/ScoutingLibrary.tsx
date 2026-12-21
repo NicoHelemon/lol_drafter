@@ -1,3 +1,5 @@
+import GuideLink from './GuideLink';
+import { Brand, Icon } from './Visual';
 import type { Account } from '../lib/accounts';
 import { LinkedDetails } from './library/Links';
 import { Sharing } from './library/Sharing';
@@ -12,7 +14,7 @@ import {
   saveScoutPlayer,
   saveScoutTeam,
   deleteScoutEntry,
-  newScoutPlayer,
+  newScoutPlayer, newScoutTeam,
   type ScoutLibrary,
 } from '../lib/scouting';
 import { errorMessage } from '../lib/errors';
@@ -317,12 +319,8 @@ function LibraryBody({
         </Suspense>
       )}
       <div className="lib-head">
-        <span className="brand">
-          ◈{' '}
-          <span>
-            DRAFT<span className="gold">ROOM</span>
-          </span>
-        </span>
+        <span className="brand"><Brand /></span>
+        <h1>Library</h1>
         <Sharing
           {...{ scope, view, sync, notify }}
           blocked={busy || lease.waiting}
@@ -333,8 +331,9 @@ function LibraryBody({
             return true;
           }}
         />
+        <GuideLink />
         <button aria-label={embedded ? 'Back to import' : 'Close library'} disabled={busy} onClick={close}>
-          ← {embedded ? 'Back to import' : 'Home'}
+          <Icon name="back" /> {embedded ? 'Back to import' : 'Home'}
         </button>
       </div>
       <div className="lib-nav">
@@ -351,6 +350,11 @@ function LibraryBody({
             </button>
           ))}
         </nav>
+        {!entry && !!library?.[tab].length && (
+          <button className="lib-actions primary" disabled={busy} onClick={() => edit(tab === 'players' ? newScoutPlayer() : newScoutTeam())}>
+            <Icon name="plus" /> New {tab === 'players' ? 'player' : 'team'}
+          </button>
+        )}
         {message && (
           <span className="lib-saved" role="status">
             {message}

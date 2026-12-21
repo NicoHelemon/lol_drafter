@@ -1,3 +1,4 @@
+import {Icon} from '../components/Visual';
 import PlayerIdentity from '../components/PlayerIdentity';
 import { ROLES, type State, type RoleSwapRequest, type Team, type Role } from '../domain/types';
 import { roleName } from '../domain/roles';
@@ -5,7 +6,7 @@ import { Portrait, names } from '../components/Champions';
 import { rolePool } from '../domain/rolePools';
 import SideSelector from '../components/SideSelector';
 import { RoleIcon, SwapIcon } from '../components/RoleIcon';
-import { useState, type ReactNode, type DragEvent } from 'react';
+import { useState, type DragEvent } from 'react';
 import DraftModeSelect from '../components/DraftModeSelect';
 import { isRankedEnemy, type LobbyMode } from '../domain/progression';
 import { PoolStrip } from '../components/CompactPool';
@@ -14,7 +15,6 @@ interface Props {
   chooseMode: (mode: LobbyMode) => void;
   start: () => void;
   observe: () => void;
-  dataPanel: ReactNode;
   state: State;
   uid: string;
   host: boolean;
@@ -71,7 +71,7 @@ function TeamHeading({ team, props, waiting }: { team: Team; props: Props; waiti
   return (
     <div className={'lobby-team ' + team} data-side={blue ? 'blue' : 'red'}>
       <div className="team-caption">
-        <h3>{ally ? 'Ally' : 'Enemy'} team</h3>
+        <h3 aria-label={ally ? 'Ally team' : 'Enemy team'}><Icon name="team" />{ally ? 'Allies' : 'Enemies'}</h3>
         {waiting && (
           <svg className="ranked-lock" role="img" aria-label={lockHint} viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5">
             <title>{lockHint}</title>
@@ -97,7 +97,7 @@ function TeamHeading({ team, props, waiting }: { team: Team; props: Props; waiti
             disabled={busy || !host || !canImport}
             onClick={() => importProfiles(team, null)}
           >
-            Import team
+            <Icon name="import" /> Import team
           </button>
         </span>
       )}
@@ -130,7 +130,7 @@ function LobbyPool({ team, role, props }: { team: Team; role: Role; props: Props
                   )
                 }
               >
-                ×
+                <Icon name="close" size={13}/>
               </button>
             )}
           </div>
@@ -274,7 +274,7 @@ function LobbySeat({
                         aria-label={`Remove ${roleName(role)} ${team} profile`}
                         onClick={() => props.removeProfile(team, role)}
                       >
-                        ×
+                        <Icon name="close" size={13}/>
                       </button>
                     )}
                     {canSwap && (
@@ -322,7 +322,7 @@ function LobbySeat({
 }
 
 export default function SetupPage(props: Props) {
-  const { state, host, busy, uid, hostId, online, chooseMode, start, change, observe, dataPanel } = props;
+  const { state, host, busy, uid, hostId, online, chooseMode, start, change, observe } = props;
   const [drag, setDrag] = useState<DragOwner | null>(null);
   const me = state.players.find((p) => p.id === uid);
   const ranked = isRankedEnemy(state, 'enemy');
@@ -350,13 +350,14 @@ export default function SetupPage(props: Props) {
             disabled={busy}
             onClick={start}
           >
-            Start draft →
+            Start draft <Icon name="right" />
           </button>
         ) : (
           <span className="wait-host">Waiting for the host to start</span>
         )}
       </div>
       <div className="team-headings">
+        <b className="axis-heading">Role</b>
         {teams.map((team) => (
           <TeamHeading key={team} {...{ team, props }} waiting={ranked && team === 'enemy'} />
         ))}
@@ -415,7 +416,6 @@ export default function SetupPage(props: Props) {
             ))}
           </div>
         </section>
-        {dataPanel}
       </footer>
     </section>
   );

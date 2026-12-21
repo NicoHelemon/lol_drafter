@@ -1,3 +1,4 @@
+import { Brand } from '../components/Visual';
 import {useEffect,useId} from 'react';
 import './guide.css';
 import screens from './guide-screens.json';
@@ -16,7 +17,7 @@ const chapters=[['start','Get started'],['prepare','Prepare'],['draft','Draft'],
 export default function UserGuide(){
  useEffect(()=>{document.title='User guide | Draftroom';},[]);
  return <div className="guide-page">
-  <header className="guide-header"><a className="brand" href="/" target="_blank" rel="noopener noreferrer">◈ <span>DRAFT<span className="gold">ROOM</span></span></a><span className="guide-header-label">USER GUIDE</span><a className="guide-open" href="/" target="_blank" rel="noopener noreferrer">Open Draftroom <ExternalArrow/></a></header>
+  <header className="guide-header"><a className="brand" href="/" target="_blank" rel="noopener noreferrer"><Brand /></a><span className="guide-header-label">USER GUIDE</span><a className="guide-open" href="/" target="_blank" rel="noopener noreferrer">Open Draftroom <ExternalArrow/></a></header>
   <main className="guide-main" id="top">
    <div className="guide-intro"><h1>User guide</h1></div>
    <nav className="guide-nav" aria-label="Guide chapters">{chapters.map(([id,label],i)=><a href={`#${id}`} key={id}><span>0{i+1}</span>{label}</a>)}</nav>

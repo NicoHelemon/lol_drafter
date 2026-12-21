@@ -24,7 +24,7 @@
   margin: 0;
   color: #edf2fa;
   font:
-    13px/1.4 AnalysisInter,
+    13px/1.4 DraftInter,
     'Segoe UI',
     Arial,
     sans-serif;
@@ -1667,18 +1667,8 @@
   }
 }
 
-@font-face {
-  font-family: AnalysisInter;
-  src: url(./inter-400.woff);
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: AnalysisInter;
-  src: url(./inter-700.woff);
-  font-weight: 700;
-  font-display: swap;
-}
+
+
 .uxa [hidden] {
   display: none !important;
 }
@@ -2595,6 +2585,7 @@ body:has(.uxa dialog[open]) {
   }
 }
 @media (min-width: 990px) and (max-height: 820px) {
+  .uxa main.wrap { padding-bottom: 4px; }
   .uxa {
     --gap: 7px;
     --head: 46px;
@@ -2641,3 +2632,10 @@ body:has(.uxa dialog[open]) {
     padding-block: 8px;
   }
 }
+
+/* Keep sticky offsets in step with the actual workspace header. */
+@media(min-width:760px) {
+  .uxa.analysis-page {--pad:var(--edge);--head:var(--mast);--bar:var(--work)}
+  .uxa.analysis-page header .wrap {gap:clamp(8px,1vw,20px)}
+}
+.uxa.analysis-page header .home {border-left:1px solid var(--stroke);padding-left:12px}

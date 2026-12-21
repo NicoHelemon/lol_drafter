@@ -1,10 +1,10 @@
 /* Same column geometry and portrait measurements as the live board. */
-.app.lobby {--tile:clamp(38px,min(4.2vw,6.6vh),66px);--spacing:clamp(6px,.55vw,11px)}
+@media(max-width:759px) { .app.lobby {--spacing:6px} }
 .lobby main {display:flex;flex-direction:column;flex:1}
 .app.lobby {display:flex;flex-direction:column}
 .lobby .lobby-board {flex:1;display:flex;flex-direction:column}
 .lobby .compact-rows {min-height:auto;flex:1;grid-template-rows:repeat(5,minmax(calc(var(--tile) + 17px),1fr));padding-block:0 var(--gap)}
-.lobby-controls {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:linear-gradient(110deg,#18283c,#101c2c 55%,#121b2a);border-bottom:1px solid var(--line);padding:7px var(--pad);gap:12px}
+.lobby-controls {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:var(--work-surface);border-bottom:1px solid #293b51;padding:7px var(--pad);gap:10px}
 .mode-switch {display:grid;gap:5px;justify-items:start}
 .mode-switch h2 {color:#97e5da;font-size:clamp(16px,1.2vw,21px);margin:0}
 .mode-switch [role=radiogroup] {display:flex;padding:3px;background:#0a121f;border-radius:8px;border:1px solid #314459}
@@ -15,7 +15,7 @@
 .start-button,.wait-host {justify-self:end}
 .lobby .start-button {background:var(--gold);color:#162033;font-size:clamp(15px,1.2vw,19px);padding:12px clamp(18px,2vw,35px);border:1px solid #ffe4a8;font-weight:700}
 .lobby .start-button:hover {background:#ffe1a4}
-.lobby .side-choice {width:clamp(102px,13vh,144px);align-self:center}
+.lobby .side-choice {width:clamp(76px,11.6dvh,114px);align-self:center}
 .lobby .side-map {border-radius:8px;cursor:pointer;border-color:#51647b}
 .lobby .side-map:has(:disabled) {cursor:default}
 .lobby .map-blue {fill:#163c62}
@@ -27,7 +27,7 @@
 .lobby .side-map:not(:has(:disabled)) :is(.map-red,.map-blue):hover,.lobby .side-map:has(.blue:enabled:hover) .map-blue,.lobby .side-map:has(.red:enabled:hover) .map-red {filter:brightness(1.3)}
 .lobby .side-region>span {position:static;font-size:12px;text-shadow:0 1px 3px #000}
 .lobby .side-region {display:grid;place-items:center}
-.lobby .team-headings {display:grid;grid-template-columns:1fr clamp(46px,5vw,68px) 1fr;padding:0 var(--pad);align-items:center;min-height:clamp(41px,5.5vh,59px)}
+.lobby .team-headings {display:grid;grid-template-columns:minmax(0,1fr) var(--axis) minmax(0,1fr);padding:0 var(--pad);align-items:center;min-height:43px}
 .lobby-team,.team-caption,.free-seat,.lobby-seat,.lobby-observers,.observer-chips,.lobby-footer {display:flex;align-items:center;gap:9px;min-width:0}
 .lobby-team.enemy {grid-column:3}
 .lobby-team[data-side=blue] {--accent:#67baff}
@@ -45,19 +45,19 @@
 .lobby-role {grid-area:1/2;align-self:center;display:grid;justify-items:center;gap:5px;font-size:11px;color:#afc2db}
 .lobby-role .role-image {width:clamp(22px,1.7vw,32px);height:auto}
 .lobby .draft-cell {min-width:0}
-.lobby-seat {height:52px;width:clamp(166px,14vw,224px);flex:none;gap:4px}
+.lobby-seat {height:52px;width:clamp(148px,12vw,208px);flex:none;gap:4px}
 .lobby-seat .player-identity {padding:0;flex:1;height:auto;border:0;gap:4px}
 .lobby-seat .identity-details {padding:0;gap:5px}
 .lobby-seat .identity-name b {color:var(--text);font-size:clamp(13px,1vw,16px)}
 .lobby-seat .identity-main,.lobby-seat .identity-actions {gap:3px}
 .lobby-seat .identity-actions button,.lobby-seat .identity-details button {padding:2px 5px;min-height:23px;font-size:11px}
 .lobby-seat .identity-actions button,.lobby-seat .free-seat .load-profile {background:none;border-color:transparent;padding:3px;color:#a1b5ce}
-.lobby-seat .identity-actions .remove-scout {font-size:16px}
+.lobby-seat .identity-actions .remove-scout {font-size:14px;color:var(--muted)}
 .lobby-seat .swap-image {width:17px;height:17px}
 .lobby-seat .free-seat .join-role {padding:6px 16px;font-size:14px;color:#e0eeff}
 .lobby-seat .rank-badge {font-size:11px}
 .lobby-seat .imported-player .identity-presence {display:none}
-.lobby .draft-cell.mine {border-left:2px solid var(--gold)!important}
+.lobby .draft-cell.mine {border-left-color:var(--gold)!important}
 .drag-grip {cursor:grab;color:#92a7bf;font-size:18px;user-select:none}
 .lobby .draft-cell .pool-tile {position:relative;width:var(--tile);height:var(--tile);margin:auto}
 .lobby .draft-cell .pool-tile .portrait {width:100%;height:100%;border-radius:6px;object-fit:cover}
@@ -69,22 +69,20 @@
 .waiting-slots {display:flex;width:100%;align-items:center;gap:var(--spacing)}
 .waiting-slots img {opacity:.5;margin-right:auto;width:25px}
 .waiting-slots i {width:var(--tile);aspect-ratio:1;border:1px dashed #425068;border-radius:6px;background:#0c142140}
-.lobby-footer {padding:6px var(--pad);min-height:clamp(45px,6vh,64px)}
+.lobby-footer {padding:2px var(--pad);min-height:var(--foot);background:var(--nav);border-top:1px solid var(--line)}
 .lobby-observers {flex:1;padding:2px 0}
 .lobby-observers strong {white-space:nowrap;font-size:12px}
 .observer-chips {overflow:hidden;gap:6px}
 .observer-chips .participant-chip {flex-shrink:0;max-width:166px}
 .observer-chips small {color:var(--gold)}
-.lobby-footer .room-data {flex-shrink:0}
 .lobby .scouting-import {max-width:min(620px,96vw);background:#101c2c;border:1px solid #3b4d64;padding:18px}
 .lobby .import-result {background:#152438;border-color:#30405a}
 .lobby .import-result:hover {border-color:var(--gold)}
 @media(max-width:1100px){
- .lobby-seat {width:149px}
+ .lobby-seat {width:134px}
  .lobby-team,.team-caption {gap:5px}
  .lobby-team .imported-team-name {max-width:110px}
  .team-caption span {padding-left:5px}
- .lobby .team-headings {min-height:48px}
  .ranked-note {flex:0 1 155px;text-align:right}
  .lobby-team:has(.imported-team-name) .team-caption {display:grid;grid-template-columns:auto auto;gap:0 4px}
  .lobby-team:has(.imported-team-name) small {grid-column:1/-1}
@@ -109,7 +107,6 @@
  .waiting-slots {grid-area:2/1/3/3}
  .waiting-slots i:last-child {display:none}
  .lobby-footer,.lobby-observers,.observer-chips {flex-wrap:wrap}
- .lobby-footer .room-data {margin:0;flex-shrink:1}
  .lobby .drag-grip {display:none}
  .lobby-seat .identity-details {gap:3px}
 }
@@ -126,7 +123,7 @@
  .lobby .pool-tile .remove-champion {opacity:1;pointer-events:auto}
 }
 .lobby .lobby-footer {margin:0;line-height:1.35}
-.lobby .lobby-seat[data-imported=true] .identity-name:before {content:"";width:7px;height:7px;transform:rotate(45deg);border:1px solid var(--gold);flex:none}
+.lobby .lobby-seat[data-imported=true] .identity-name:before {content:"";width:7px;height:7px;transform:rotate(45deg);border:1px solid var(--gold);flex:none;margin-inline:2px}
 .lobby .profile-tag {margin-left:4px;color:var(--gold);font-size:10px}
 .lobby .identity-details:has(.rank-badge):has(.join-role) .profile-tag {display:none}
 .lobby .lobby-seat .identity-details button {margin-left:auto}
@@ -140,10 +137,8 @@
 .lobby .identity-name,.lobby .identity-main {max-width:100%}
 .lobby .observer-chips .participant-chip {min-width:0;flex-shrink:1}
 .lobby .observer-chips .participant-chip>span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lobby .session .invitation-status {position:absolute;top:48px;right:var(--pad);z-index:9;background:#102b2e;border:1px solid #276453;border-radius:6px;padding:6px 10px}
+.compact .session .invitation-status {position:absolute;top:48px;right:var(--pad);z-index:9;background:#102b2e;border:1px solid #276453;border-radius:6px;padding:6px 10px}
 @media(min-width:760px) and (max-width:960px){
- .lobby header .connection {max-width:64px;font-size:10px}
- .lobby header .session-user {display:none}
  .lobby header .session button {white-space:nowrap}
  .lobby .team-caption,.lobby .library-access button {font-size:11px}
  .lobby .lobby-team .imported-team-name {font-size:11px}
@@ -153,3 +148,45 @@
 }
 .lobby-seat .identity-main>small {font-size:10px;color:var(--muted)}
 .lobby-seat .identity-main>.host-badge {flex:none;margin-inline:3px}
+
+.axis-heading {grid-area:1/2;text-align:center;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-size:10px}
+.lobby .mode-switch h2 {color:var(--ink)}
+.lobby .team-caption h3 {display:inline-flex;align-items:center;gap:5px}
+.lobby .library-access button {background:none;border:1px solid transparent}
+.lobby .start-button {padding:10px clamp(16px,1.35vw,30px);font-size:clamp(13px,1vw,17px)}
+@media(min-width:760px){
+ .lobby .lobby-controls {min-height:clamp(96px,14dvh,135px);padding-block:5px}
+ .lobby .mode-switch {grid-template-columns:auto 1fr;align-items:center;gap:7px 12px}
+ .lobby .mode-switch small {grid-column:1/-1}
+ .lobby .mode-switch button {padding:5px clamp(7px,1vw,19px)}
+ .lobby .side-choice {position:relative}
+ .lobby .side-choice:before,.lobby .side-choice:after {position:absolute;top:42%;white-space:nowrap;font-size:12px}
+ .lobby .side-choice:before {content:"Blue side";right:calc(100% + 12px);color:#88c9ff}
+ .lobby .side-choice:after {content:"Red side";left:calc(100% + 12px);color:#ff999c}
+ .lobby-team.ally,.lobby-team.ally .team-caption,.lobby .ally .free-seat,.lobby .ally .identity-main,
+ .lobby .ally .identity-details,.lobby .ally .lobby-seat {flex-direction:row-reverse}
+ .lobby-team.ally .team-caption span {border:0;border-right:1px solid #34445b;padding:0 9px 0 0}
+ .lobby-team.ally .library-access {margin:0 auto 0 0}
+ .lobby .lobby-seat .identity-main,.lobby .lobby-seat .identity-details {justify-content:flex-start}
+ .lobby .ally .identity-name {justify-content:flex-end}
+ .lobby .lobby-seat .player-identity {min-width:0}
+}
+@media(min-width:760px) and (max-width:960px) {
+ .lobby .side-choice:before,.lobby .side-choice:after {display:none}
+ .lobby-team .team-caption {display:grid;gap:0 4px;grid-template-columns:auto auto}
+ .lobby-team .team-caption small {grid-column:1/-1}
+ .lobby-team.ally .team-caption {text-align:right}
+ .lobby-team .imported-team-name {max-width:72px}
+ .lobby .library-access button {padding:4px}
+}
+@media(max-width:759px) {
+ .axis-heading {font-size:9px}
+}
+@media(min-width:760px){
+ .lobby .lobby-seat .identity-name {flex:0 1 auto}
+ .lobby .lobby-seat .identity-actions {flex:none}
+ .lobby .ally .lobby-seat .identity-details button {margin-left:0}
+ .lobby .ally .identity-main .identity-name {flex-direction:row-reverse;justify-content:flex-start}
+ .lobby .lobby-seat .identity-details {gap:4px}
+ .lobby .lobby-seat .rank-badge img {width:18px;height:18px}
+}

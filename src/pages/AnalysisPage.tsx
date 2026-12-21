@@ -1,3 +1,5 @@
+import DatasetInfo from '../components/DatasetInfo';
+import { Brand } from '../components/Visual';
 import { useEffect, useMemo, useState } from 'react';
 import CalculationDetails from '../components/analysis/CalculationDetails';
 import { selectAnalysisComposition } from '../analysis/configuration';
@@ -90,31 +92,12 @@ export default function AnalysisPage() {
     <div className="uxa analysis-page">
       <header>
         <div className="wrap">
-          <a className="brand" href="/" aria-label="Draftroom">
-            <svg width="25" height="27" viewBox="0 0 24 24">
-              <path
-                d="M12 1L23 12L12 23L1 12Z M12 6L18 12L12 18L6 12Z"
-                fill="none"
-                stroke="#f2ce87"
-                strokeWidth="1.6"
-              />
-              <path d="M12 7L17 12L12 17Z" fill="#f2ce87" />
-            </svg>
-            <span>
-              DRAFT<em>ROOM</em>
-            </span>
-          </a>
+          <a className="brand" href="/" aria-label="Draftroom"><Brand /></a>
           <h1>Draft analysis</h1>
           <div className="analysis-data">
             {context ? (
               <>
-                <small>
-                  {context.metadata.tier} {context.metadata.context?.region} /{' '}
-                  {context.catalogue.context.windowDays} days /{' '}
-                  {new Date(context.metadata.importedAt).toLocaleDateString('en-GB', {
-                    timeZone: 'Europe/Zurich',
-                  })}
-                </small>
+                <DatasetInfo dataset={context.metadata} days={context.catalogue.context.windowDays} />
                 <button
                   className="ib"
                   title={pinnedSnapshot ? 'Reload snapshot' : 'Refresh data'}

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { Role } from "../domain/types";
-import { roleIcon } from "../domain/roles";
+import { roles } from "./Visual";
 export function RoleIcon({ role }: { role: Role }) {
-  return <img className="role-image" src={roleIcon(role)} alt="" />;
+  return <img className="role-image" src={roles[role]} alt="" />;
 }
 export function SwapIcon() {
   const [failed, setFailed] = useState(false);

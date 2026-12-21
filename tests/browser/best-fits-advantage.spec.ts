@@ -23,26 +23,27 @@ async function seed(page:Page,room=fixture()){
 }
 const mid=(page:Page)=>page.getByRole('region',{name:'Mid ally picks',exact:true});
 test('best fits default on, merge without duplicates, preserve explicit pools and selected-first order across toggles/reload',async({page})=>{
- await seed(page);const toggle=page.getByRole('checkbox',{name:'Show best fits',exact:true});
- await expect(toggle).toBeChecked();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
+ await seed(page);await page.getByRole('button',{name:'Draft settings'}).click();const toggle=page.getByRole('checkbox',{name:'Show best fits',exact:true});await expect(toggle).toBeChecked();
+ await page.keyboard.press("Escape");await expect(toggle).toBeHidden();
+ await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
  await expect(mid(page).locator('[data-best-fit]')).toHaveCount(3);
  await expect(mid(page).locator('.draft-champion-tile').first()).toHaveAttribute('data-champion','112');
  await mid(page).locator('[data-champion="3"]').hover();await expect(page.getByRole('tooltip')).toContainText('one of the three highest adjusted scores');
  const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!));
- await toggle.uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
+ await page.getByRole('button',{name:'Draft settings'}).click();await toggle.uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
  await expect(mid(page).locator('[data-best-fit]')).toHaveCount(0);
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!))).toEqual(before);
- await page.reload();await expect(toggle).not.toBeChecked();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
+ await page.reload();await page.getByRole('button',{name:'Draft settings'}).click();await expect(toggle).not.toBeChecked();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
  await toggle.check();await mid(page).getByRole('button',{name:'Pick Galio Mid ally',exact:true}).click();
  await expect(mid(page).locator('.draft-champion-tile').first()).toHaveAttribute('data-champion','3');
- await toggle.uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
+ await page.getByRole('button',{name:'Draft settings'}).click();await toggle.uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
  await expect(mid(page).locator('.tile-selected')).toHaveAttribute('data-champion','3');
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!).state.players[0].pool)).toEqual(['103','112','61']);
 });
 test('empty roles count the three best fits toward the five-option minimum',async({page})=>{
  const room=fixture();room.state.players[0].pool=[];await seed(page,room);
  await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
- await page.getByRole('checkbox',{name:'Show best fits',exact:true}).uncheck();
+ await page.getByRole('button',{name:'Draft settings'}).click();await page.getByRole('checkbox',{name:'Show best fits',exact:true}).uncheck();
  await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
  await expect(mid(page).locator('[data-champion="112"]')).toHaveCount(0);
  await expect(mid(page).locator('[data-champion="517"]')).toHaveCount(1);
@@ -62,7 +63,7 @@ test('adding a candidate selects an owned pick, but only edits the pool of anoth
  await expect(mid(page).locator('.draft-champion-tile').first()).toHaveAttribute('data-champion','99');
  await expect(mid(page).locator('.tile-selected')).toHaveAttribute('data-champion','99');
  await expect(page.locator('.history')).toContainText('Ally team: Lux → Mid');
- await page.getByRole('checkbox',{name:'Show best fits',exact:true}).uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
+ await page.getByRole('button',{name:'Draft settings'}).click();await page.getByRole('checkbox',{name:'Show best fits',exact:true}).uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);
 });
 test('ban changes recompute best-fit membership without removing a banned explicit candidate',async({page})=>{
  await seed(page);await expect(mid(page).locator('[data-champion="112"]')).toHaveAttribute('data-best-fit','true');
@@ -93,7 +94,7 @@ test('missing calibration leaves the advantage unavailable and observers can use
  await seed(page,room);
  await expect(page.getByRole('group',{name:'Team advantage',exact:true})).toContainText('Awaiting team scores');
  await expect(page.locator('.advantage-marker')).toHaveCount(0);
- const toggle=page.getByRole('checkbox',{name:'Show best fits',exact:true});await expect(toggle).toBeEnabled();await toggle.uncheck();
+ await page.getByRole('button',{name:'Draft settings'}).click();const toggle=page.getByRole('checkbox',{name:'Show best fits',exact:true});await expect(toggle).toBeEnabled();await toggle.uncheck();
  await expect(page.locator('.champion-choice:enabled')).toHaveCount(0);
 });
 
