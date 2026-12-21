@@ -112,7 +112,9 @@
 .compact .role-drop-over {outline:2px solid var(--gold)!important}
 .compact .primary-pick {position:relative;flex:none}
 .compact .empty-pick,.compact .primary-pick .tile-selected {width:var(--lock);height:var(--lock);border-radius:7px}
-.compact .empty-pick {background:#0c1725bd;border:1px dashed #58718d;display:grid;place-items:center}
+.compact button.empty-pick {background:#09111d70;border:1px dashed #62758c;position:relative;display:grid;place-items:center;padding:0;color:#b4c2d4}
+.compact .empty-pick .ic {position:absolute;right:3px;bottom:3px}
+.compact .empty-pick:enabled:hover {background:#1a2a40;border-color:var(--gold)}
 .compact .empty-pick img {width:52%;height:auto;opacity:.68}
 .compact .primary-pick .champion-choice {border:1px solid var(--gold)}
 .compact .primary-pick .tile-score {left:calc(100% + var(--space));width:max-content;bottom:0;font-size:clamp(12px,1vw,15px);text-align:left}
@@ -238,53 +240,6 @@ body:has(.app.compact) .contribution-tooltip {background:#111c2b;border-color:#3
 .compact .draft-cell .tile-unavailable .champion-choice {opacity:.42}
 .compact .draft-cell .tile-unavailable .champion-choice:after {
  content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 48%,#fff 49%,#fff 51%,transparent 52%);
-}
-
-/* The catalogue is also used in the lobby. Scope this layout to live play. */
-.compact .draft-catalogue {
- --art:clamp(48px,min(4vw,7.2vh),72px);
- width:min(94vw,1360px);height:min(92dvh,1000px);max-height:96dvh;
- padding:clamp(12px,1.4vw,24px);gap:10px;
- display:grid;grid-template-columns:minmax(0,1fr) auto;
- grid-template-rows:auto auto auto auto minmax(0,1fr) auto;
- border-radius:10px;background:var(--panel);
-}
-.compact .draft-catalogue>* {grid-column:1/-1;min-width:0}
-.compact .draft-catalogue .section-heading {padding:0;border:0}
-.compact .draft-catalogue .section-heading h2 {font-size:18px}
-.compact .draft-catalogue .pool-tiles {grid-row:2;align-content:start;margin:0;gap:9px;max-height:clamp(52px,13dvh,120px);padding:5px}
-.compact .draft-catalogue .pool-tiles:empty {display:none}
-.compact .draft-catalogue .pool-tile,.compact .draft-catalogue .pool-tile .portrait {width:40px;height:40px;border-radius:5px}
-.compact .draft-catalogue .pool-tile .portrait {border:1px solid var(--gold)}
-.compact .draft-catalogue input {grid-column:1;grid-row:3;width:100%;background:#090f19;border-color:#344459}
-.compact .draft-catalogue .champion-filters {grid-column:2;grid-row:3;justify-self:end}
-.compact .draft-catalogue .champion-filters button {border-radius:6px}
-.compact .draft-catalogue .picker-filter-note {grid-row:4;font-size:12px}
-.compact .draft-catalogue .champion-grid {
- grid-row:5;grid-template-columns:repeat(auto-fill,minmax(calc(var(--art) + 36px),1fr));
- gap:6px;align-content:start;min-height:0;overscroll-behavior:contain;
- scrollbar-color:#3c506b var(--panel);padding:4px;
-}
-.compact .draft-catalogue .champion {
- background:#121f30;border:1px solid #25364b;border-radius:7px;gap:4px;
- padding:8px 3px;min-width:0;font-size:12px;font-weight:600;
-}
-.compact .draft-catalogue .champion .portrait {width:var(--art);height:var(--art);border-radius:6px}
-.compact .draft-catalogue .champion span {overflow:hidden;max-width:100%;white-space:nowrap;text-overflow:ellipsis}
-.compact .draft-catalogue .champion small {font-size:11px;line-height:1.1}
-.compact .draft-catalogue .champion:enabled:hover {background:#1a2a40;border-color:var(--gold)}
-.compact .draft-catalogue .champion.selected {border-color:#bda16c;background:#292620;opacity:1;color:var(--gold)}
-.compact .draft-catalogue .champion.selected b {background:#141b26;border-radius:50%;width:19px;line-height:19px}
-.compact .draft-catalogue .champion:disabled:not(.selected) {filter:grayscale(1);opacity:.5}
-.compact .draft-catalogue .picker-provenance {grid-row:6;font-size:11px}
-@media(max-width:720px){
- .compact .draft-catalogue {--art:44px;width:100%;height:96dvh;gap:6px;padding:10px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto}
- .compact .draft-catalogue .champion-filters {grid-column:1;grid-row:4;justify-self:center}
- .compact .draft-catalogue .picker-filter-note {grid-row:5;font-size:11px}
- .compact .draft-catalogue .champion-grid {grid-row:6;grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
- .compact .draft-catalogue .picker-provenance {grid-row:7}
- .compact .draft-catalogue .champion-filters button {width:30px;padding:3px}
- .compact .draft-catalogue .champion small {font-size:10px}
 }
 
 /* Portalled score card mirrors the board's fixed ally / role / enemy axis. */

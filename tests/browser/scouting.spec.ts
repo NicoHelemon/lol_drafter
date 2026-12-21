@@ -28,7 +28,7 @@ test('team autocomplete suggests dynamically and imports replace immediately wit
  await screenshot(page,'open-lobby');await page.getByRole('button',{name:'Start draft',exact:false}).click();await expect(page.getByRole('region',{name:'Screenshot import',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Open draft',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Add Top candidates',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Renekton');await page.getByRole('button',{name:'Renekton',exact:true}).click();await page.getByRole('button',{name:'Close',exact:true}).click();
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-scout-library')!).players[0].role_pools.Top)).toEqual(['122']);
- await page.getByRole('button',{name:'Back to lobby',exact:true}).click();await expect(top).toContainText('John Top');await expect(top.locator('.pool-tile')).toHaveCount(2);expect(dialogs).toBe(1);
+ await page.getByRole('button',{name:'Back to lobby',exact:true}).click();await expect(top).toContainText('John Top');await expect(top.locator('.pool-tile')).toHaveCount(2);expect(dialogs).toBe(0);
  await selectMode(page,'ranked');await expect(page.getByRole('button',{name:'Import enemy team',exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Start draft',exact:false}).click();await expect(page.getByRole('region',{name:'Screenshot import',exact:true})).toHaveCount(0);
 });
 test('team editor has five simultaneous positions and one search with contextual creation, and protects unsaved edits on tab changes',async({page})=>{

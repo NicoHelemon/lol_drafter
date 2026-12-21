@@ -7,7 +7,7 @@ import {isRankedEnemy,validateGuidedTransition,selectLobbyMode,type LobbyMode} f
 import {exchangeLiveRoles,makeRoleSwap,matchesRoleSwap} from '../domain/roleSwaps';
 import { makePickSwap, moveDraftPick, pickOwners, approvePickSwap, matchesPickSwap } from "../domain/pickSwaps";
 import { addDraftCandidate } from "../domain/draft";
-import {reconcileRolePools,setRolePool,validatePool,addRoleCandidate} from '../domain/rolePools';
+import {reconcileRolePools,setRolePool,validatePool} from '../domain/rolePools';
 import {supabase} from './client';
 export {supabase} from './client';
 import type { Room, State, RoleSwapRequest, PickSwapRequest, Role, Team } from "../domain/types";
@@ -215,7 +215,7 @@ export async function controlDraft(room:Room,action:DraftControl):Promise<Room>{
  if(error)throw error;if(!data)throw new RoomExpiredError();return data as Room;
 }
 // Candidate RPCs always write to the prepared pools. For Ranked opponents,
-// commit the temporary list and any automatic pick together via versioned save_room.
+// commit only the temporary list via versioned save_room.
 function useDraftCandidates(room:Room,team:Team){
  if(!isRankedEnemy(room.state,team))return false;
  if(room.state.phase!=='live')throw Error('Enemy candidates are entered during the draft');
@@ -225,12 +225,6 @@ export async function setCandidates(room:Room,team:Team,role:Role,pool:string[])
  validatePool(pool);
  if(useDraftCandidates(room,team)||!supabase)return saveRoom(room,setRolePool(room.state,team,role,pool));
  const {data,error}=await supabase.rpc('set_role_candidates',{room_id:room.id,team,role,champion_ids:pool,expected_version:room.version});
- if(error)throw error;if(!data)throw new RoomExpiredError();return data as Room;
-}
-export async function addCandidateForRole(room:Room,team:Team,role:Role,championId:string):Promise<Room>{
- validatePool([championId]);
- if(useDraftCandidates(room,team)||!supabase){const actor=await identity();return saveRoom(room,addRoleCandidate(room.state,team,role,championId,actor,room.host_id===actor));}
- const {data,error}=await supabase.rpc('add_role_candidate',{room_id:room.id,team,role,champion_id:championId,expected_version:room.version});
  if(error)throw error;if(!data)throw new RoomExpiredError();return data as Room;
 }
 export function watchRoom(

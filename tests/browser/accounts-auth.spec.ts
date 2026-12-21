@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {reconcileRolePools,addRoleCandidate} from '../../src/domain/rolePools';
+import {reconcileRolePools} from '../../src/domain/rolePools';
 import {ROLES,type AccountProfile,type Room,type Role} from '../../src/domain/types';
 import {champions,initialState} from '../../src/data/provider';
 test('public guide leaves the saved account and room untouched and never initializes authentication',async({page})=>{
@@ -61,7 +61,6 @@ async function mock(page:Page,{ready=true,legacy=false,signedIn=false,invitation
   }
   else if(path.endsWith('/rpc/save_room')){if(body.expected_version!==state.room!.version){status=400;result={message:'Conflict: room updated'};}else{state.room!.state=reconcileRolePools(state.room!.state,body.next_state);state.room!.version++;result=state.room;}}
   else if(path.endsWith('/rpc/claim_role')){const before=structuredClone(state.room!.state);state.room!.state.players[0].role=body.new_role;if(body.new_role)state.room!.state.players[0].pool=[...state.profile.role_pools[body.new_role as Role]];state.room!.state=reconcileRolePools(before,state.room!.state);state.room!.version++;result=state.room;}
-  else if(path.endsWith('/rpc/add_role_candidate')){state.room!.state=addRoleCandidate(state.room!.state,body.team,body.role,body.champion_id,member,true);state.room!.version++;result=state.room;}
   else if(path.endsWith('/rpc/set_role_candidates')){state.room!.state.players[0].pool=body.champion_ids;state.room!.version++;result=state.room;}
   else if(path.endsWith('/rpc/leave_room')){state.room=null;result=null;}
   else if(path.endsWith('/rpc/heartbeat'))result=null;

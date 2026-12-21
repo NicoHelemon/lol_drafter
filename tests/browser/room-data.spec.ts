@@ -154,7 +154,7 @@ test('two lobby sessions keep search local and share role consent, side, pools a
   await expect(g.getByRole('radio',{name:'Tournament'})).toBeChecked();
   await expect(g.locator('.lobby-team.ally')).toHaveAttribute('data-side','red');
   await expect(query).toHaveValue('Ahri');
-  await expect(g.getByRole('dialog').locator('.pool-tile')).toHaveCount(1);
+  await expect(g.getByRole('dialog').locator('.cc-strip button')).toHaveCount(1);
   await g.keyboard.press('Escape');
   await sync(h);await expect(h.getByRole('button',{name:'3 participants'})).toBeVisible();
   for(const answer of ['Decline','Accept']){
@@ -170,4 +170,32 @@ test('two lobby sessions keep search local and share role consent, side, pools a
   await expect(h.locator('.draft-page')).toBeVisible();
   await sync(g);await expect(g.locator('.draft-page')).toBeVisible();
  }finally{await h.close();await g.close()}
+});
+
+test('a concurrent ban rejects a stale double click and refreshes availability without losing search',async({page})=>{
+ const server=fixture(),room=server.room;
+ await connect(page,server);
+ let attempts=0;
+ await page.route('**/rpc/save_room',async route=>{
+  attempts++;
+  room.state.bans.enemy[1]='164';room.version++;
+  await new Promise(resolve=>setTimeout(resolve,200));
+  await route.fulfill({status:400,json:{message:'Conflict: room updated'}});
+ });
+ await page.getByRole('button',{name:'Choose Support enemy pick'}).click();
+ const query=page.getByLabel('Search champions');
+ await query.fill('camille');
+ const card=page.getByRole('button',{name:'Camille',exact:true});
+ await card.evaluate(e=>{if(e instanceof HTMLButtonElement){e.click();e.click()}});
+ await expect(card).toBeDisabled();
+ await expect(card).toContainText('Banned');
+ await expect(query).toHaveValue('camille');
+ expect(attempts).toBe(1);
+ await query.fill('Renekton');
+ await expect(page.getByRole('button',{name:'Renekton',exact:true})).toBeDisabled();
+ await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Add Support enemy candidates'}).click();
+ await query.fill('Camille');
+ await expect(card).toBeEnabled();
+ await expect(card).toContainText('Banned');
 });

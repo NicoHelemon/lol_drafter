@@ -16,6 +16,7 @@ export default function DraftChampion({ id, role, team, state, result, pairIndex
   pickDisabled?:boolean;dragDisabled?:boolean;automatic?:boolean;bestFit?:boolean;pickLabel?: string; toggle?: boolean; onDragStart: (e: DragEvent) => void; onDragEnd: () => void; dragging?: boolean;
 }) {
   const label = scoreLabel(result.value), tooltipId = useId(), anchor = useRef<HTMLDivElement>(null);
+  const dragged=useRef(false);
   const swap = usePortraitSwap(team,id,selected);
   const open = !dragging && active;
   const inspectOnly=blocked||pickDisabled;
@@ -28,13 +29,15 @@ export default function DraftChampion({ id, role, team, state, result, pairIndex
     data-fit={fit?.kind}
     data-best-fit={bestFit||undefined}
     data-champion={id} draggable={selected && !busy&&!dragDisabled}
-    onDragStart={e => { onDeactivate(); onDragStart(e); }} onDragEnd={onDragEnd}
+    onPointerDown={()=>{dragged.current=false;}} onDragStart={e => { dragged.current=true;onDeactivate(); onDragStart(e); }} onDragEnd={onDragEnd}
     onMouseOver={e => (e.target as Element).closest('.swap-indicator, .swap-confirm') ? onDeactivate() : onActivate()} onMouseLeave={onDeactivate}
     onFocusCapture={e => e.target.closest('.swap-indicator, .swap-confirm') ? onDeactivate() : onActivate()} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) onDeactivate(); }}
     onKeyDown={e => { if (e.key === 'Escape') onDeactivate(); }}>
     <button className="champion-choice" aria-label={pickLabel ?? `Pick ${names[id]} ${roleName(role)} ${team}`}
       aria-pressed={toggle ? selected : undefined} aria-describedby={open ? tooltipId : undefined}
-      disabled={busy || blocked||pickDisabled} onClick={onPick}>
+      disabled={busy || blocked||pickDisabled} title={selected&&!pickDisabled?'Replace '+names[id]:undefined}
+      aria-haspopup={selected&&!pickDisabled?'dialog':undefined}
+      onClick={e=>{if(!dragged.current||e.detail===0)onPick();}}>
       <Portrait id={id} />
       {bestFit?<span className="best-fit-mark" aria-label="Best fit suggestion">★</span>
        :automatic&&<span className="automatic-mark" title="Popular fallback candidate" aria-label="Popular fallback candidate">✦</span>}

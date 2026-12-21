@@ -132,11 +132,11 @@ test('dragging the full role panel onto an allied card requests consent and carr
  const screenshots=process.env.DRAFT_REVIEW_SCREENSHOTS??'test-results';mkdirSync(screenshots,{recursive:true});
  await page.screenshot({path:`${screenshots}/live-role-swap.png`,fullPage:true});
 });
-test('role movement uses only drag and carries anonymous picks back, without swap/delete buttons',async({page})=>{
+test('role movement uses only drag and carries anonymous picks back',async({page})=>{
  await seed(page);await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('draftroom-demo')!);r.state.players=r.state.players.filter((p:{id:string})=>p.id!=='jungle-player');localStorage.setItem('draftroom-demo',JSON.stringify(r));});await page.reload();
  const handle=page.getByRole('button',{name:'Move your Mid role',exact:true});
  await handle.click({position:{x:4,y:4}});await expect(cell(page,'Jungle')).not.toHaveClass(/role-drop-target/);
- await expect(cell(page,'Mid').getByRole('button',{name:'Move Ahri ally',exact:true})).toHaveCount(0);await expect(cell(page,'Mid').getByRole('button',{name:'Remove Ahri ally',exact:true})).toHaveCount(0);
+ await expect(cell(page,'Mid').getByRole('button',{name:'Move Ahri ally',exact:true})).toHaveCount(0);await expect(cell(page,'Mid').getByRole('button',{name:'Remove Ahri ally',exact:true})).toBeEnabled();
  const box=(await handle.boundingBox())!,target=cell(page,'Jungle'),targetBox=(await target.boundingBox())!;
  await handle.dragTo(target,{sourcePosition:{x:6,y:box.height-8},targetPosition:{x:targetBox.width-8,y:targetBox.height-8}});
  await expect(cell(page,'Jungle').locator('.tile-selected')).toHaveAttribute('data-champion','103');await expect(cell(page,'Mid').locator('.tile-selected')).toHaveAttribute('data-champion','64');await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -156,7 +156,7 @@ test('role and popularity filters work in lobby and draft while keeping selected
  await page.getByRole('button',{name:'Sort by popularity',exact:true}).click();
  await expect(page.getByRole('button',{name:'Sort by popularity',exact:true})).toHaveAttribute('aria-pressed','true');
  await expect(page.getByRole('button',{name:'Sort alphabetically',exact:true})).toHaveAttribute('aria-pressed','false');
- expect(await page.locator('.champion-grid .champion').first().innerText()).toContain('Camille');
+ expect(await page.locator('.champion-grid .champion').first().innerText()).toContain('Renekton');
  const screenshots=process.env.DRAFT_REVIEW_SCREENSHOTS??'test-results';mkdirSync(screenshots,{recursive:true});
  await page.screenshot({path:`${screenshots}/champion-filters.png`,fullPage:true,animations:'disabled'});
  await page.getByRole('button',{name:'Sort alphabetically',exact:true}).click();

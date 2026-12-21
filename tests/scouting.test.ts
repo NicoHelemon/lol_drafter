@@ -1,3 +1,4 @@
+import {addRoleCandidate} from './legacyCandidate';
 import {importAnalysisTeam,importAnalysisPlayer,emptyAnalysisTeam} from '../src/analysis/teams';
 import {PGlite} from '@electric-sql/pglite';
 import {readFileSync,readdirSync} from 'node:fs';
@@ -5,7 +6,7 @@ import {beforeAll,afterAll,beforeEach,afterEach,it,expect} from 'vitest';
 import {initialState} from '../src/data/provider';
 import {ROLES,type LinkedPlayer,type Room,type Role,type ScoutPlayer,type ScoutTeam} from '../src/domain/types';
 import {emptyRolePools,importProfiles,claimImportedSeats} from '../src/domain/scouting';
-import {rolePool,setRolePool,reconcileRolePools,addRoleCandidate} from '../src/domain/rolePools';
+import {rolePool,setRolePool,reconcileRolePools} from '../src/domain/rolePools';
 import {draftCandidates} from '../src/domain/automaticCandidates';
 import {startDraft,advanceDraft,chooseBan} from '../src/domain/progression';
 const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000005'];let db:PGlite;let upgradeBefore:Room,upgradeAfter:Room,upgradeGuards:string[];
