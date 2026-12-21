@@ -140,7 +140,7 @@ export default function CompositionRecommendations({
                   <CoverageWarning coverage={row.coverage.overall} />
                 </td>
                 {row.picks.map((p) => (
-                  <td key={p.role} className="rankpick" title={roleName(p.role) + ' ' + names[p.championId]}>
+                  <td key={p.role} className="rankpick" data-hint={roleName(p.role) + ' ' + names[p.championId]}>
                     <Face id={p.championId} />
                     <small>{names[p.championId]}</small>
                   </td>

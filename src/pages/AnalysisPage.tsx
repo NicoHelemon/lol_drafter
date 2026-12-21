@@ -100,7 +100,7 @@ export default function AnalysisPage() {
                 <DatasetInfo dataset={context.metadata} days={context.catalogue.context.windowDays} />
                 <button
                   className="ib"
-                  title={pinnedSnapshot ? 'Reload snapshot' : 'Refresh data'}
+                  data-hint={pinnedSnapshot ? 'Reload snapshot' : 'Refresh data'}
                   aria-label={pinnedSnapshot ? 'Reload snapshot' : 'Refresh data'}
                   onClick={reload}
                 >
@@ -120,13 +120,13 @@ export default function AnalysisPage() {
       <div className="toolbar">
         <div className="wrap">
           <div className="analysis-history">
-            <button className="ib" aria-label="Undo" disabled={!w.canUndo} title="Undo (Ctrl Z)" onClick={w.undo}>
+            <button className="ib" aria-label="Undo" disabled={!w.canUndo} data-hint="Undo (Ctrl Z)" onClick={w.undo}>
               <Icon name="undo" />
             </button>
             <button
               className="ib"
               aria-label="Redo"
-              title="Redo (Ctrl Shift Z)"
+              data-hint="Redo (Ctrl Shift Z)"
               disabled={!w.canRedo}
               onClick={w.redo}
             >
@@ -135,7 +135,7 @@ export default function AnalysisPage() {
             <button
               className="plain"
               aria-label="Reset all"
-              title="Reset all"
+              data-hint="Reset all"
               disabled={
                 !hasAnalysisTeam(frame.ally) &&
                 !hasAnalysisTeam(frame.enemy) &&
@@ -160,7 +160,7 @@ export default function AnalysisPage() {
                   className="banned"
                   key={id}
                   aria-label={'Unban ' + names[id]}
-                  title={'Unban ' + names[id]}
+                  data-hint={'Unban ' + names[id]}
                   onClick={() => edit({ bans: bans.filter((b) => b !== id), detail })}
                 >
                   <Face id={id} />
@@ -169,7 +169,7 @@ export default function AnalysisPage() {
               {bans.length < 10 && (
                 <button
                   aria-label="Add analysis ban"
-                  title="Add bans"
+                  data-hint="Add bans"
                   className="ib addban"
                   onClick={() => show('bans')}
                 >
@@ -181,13 +181,13 @@ export default function AnalysisPage() {
           <div className="calls">
             <small
               className="availability"
-              title={w.reason || 'Legal allied compositions or upper bound before uniqueness constraints'}
+              data-hint={w.reason || 'Legal allied compositions or upper bound before uniqueness constraints'}
             >
               {count}
             </small>
             <button
               aria-label="Simulation settings"
-              title="Simulation settings"
+              data-hint="Simulation settings"
               className="ib"
               onClick={() => {
                 enter(seed);
@@ -211,7 +211,7 @@ export default function AnalysisPage() {
               aria-disabled={!!searchReason}
               aria-pressed={searching}
               aria-describedby={searchReason ? 'reason' : undefined}
-              title={searchReason || 'Compare allied compositions'}
+              data-hint={searchReason || 'Compare allied compositions'}
               onClick={() => w.open('search')}
             >
               <Icon name="best" />
@@ -248,6 +248,7 @@ export default function AnalysisPage() {
               <button className="small" onClick={w.cancel}>
                 Cancel
               </button>
+              {!progress&&<span>Preparing analysis…</span>}
               {progress && (
                 <div className="analysis-progress">
                   <progress max={progress.total} value={progress.done} />
@@ -297,7 +298,7 @@ export default function AnalysisPage() {
               )}
               <div className="pics">
                 {detail.picks.map((p) => (
-                  <span title={names[p.championId]} key={p.role}>
+                  <span data-hint={names[p.championId]} key={p.role}>
                     <Face id={p.championId} />
                   </span>
                 ))}

@@ -1,3 +1,4 @@
+import {decide} from './confirm';
 import {test,expect,type Page} from '@playwright/test';
 import {reconcileRolePools} from '../../src/domain/rolePools';
 import {ROLES,type AccountProfile,type Room,type Role} from '../../src/domain/types';
@@ -171,7 +172,7 @@ test('password sign-in closes the dialog, remembers the session and creates room
  await expect(page.getByLabel('Display name',{exact:true})).toHaveCount(0);await page.getByRole('button',{name:/Create room/}).click();await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();expect(server.createdUid).toBe(member);expect(server.room?.state.players[0].name).toBe('Room name');expect(server.loginName).toBe('private_nico');expect(server.profile.display_name).toBe('Room name');await expect(page.getByRole('button',{name:'My profile',exact:true})).toHaveCount(0);
  expect(server.room?.state.players[0].role).toBeNull();
  await page.getByRole('group',{name:'Mid role',exact:true}).getByRole('button',{name:'Join',exact:true}).click();await expect(page.getByRole('group',{name:'Mid role',exact:true}).locator('.rank-badge')).toContainText('Diamond III');await expect(page.getByRole('group',{name:'Mid role',exact:true}).locator('.pool-tile')).toHaveCount(1);await page.getByRole('button',{name:'Add champion to Mid pool',exact:true}).click();await page.getByRole('textbox',{name:'Search champions'}).fill('Akali');await page.getByRole('button',{name:'Akali',exact:true}).click();await page.getByRole('button',{name:'Close',exact:true}).click();expect(server.profile.role_pools.Mid).toEqual(['103']);
- page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Save my Mid pool',exact:true}).click();await expect.poll(()=>server.saves).toBe(2);expect(server.profile).toMatchObject({display_name:'Room name',rank:'Diamond III',main_role:'Top',role_pools:{Top:['58'],Jungle:['64'],Mid:['103','84'],ADC:['202'],Support:['89']}});expect(server.recoveryRequests).toBe(0);
+ await page.getByRole('button',{name:'Save my Mid pool',exact:true}).click(); await decide(page, 'Replace pool');await expect.poll(()=>server.saves).toBe(2);expect(server.profile).toMatchObject({display_name:'Room name',rank:'Diamond III',main_role:'Top',role_pools:{Top:['58'],Jungle:['64'],Mid:['103','84'],ADC:['202'],Support:['89']}});expect(server.recoveryRequests).toBe(0);
 });
 test('new registration separates names, rejects a taken name and confirms email only once',async({page})=>{
  const server=await mock(page);await open(page);await page.getByRole('tab',{name:'Create account',exact:true}).click();await page.getByLabel('Email address',{exact:true}).fill('player@example.test');await page.getByLabel('Login name',{exact:true}).fill('taken_name');await page.getByLabel('Password',{exact:true}).fill('new-valid-password');await page.getByLabel('Confirm password',{exact:true}).fill('new-valid-password');await page.getByLabel('Room display name',{exact:true}).fill('Visible room name');await page.getByRole('button',{name:'Create account',exact:true}).click();await expect(page.getByRole('alert')).toContainText('already taken');expect(server.signups).toBe(0);
@@ -204,7 +205,7 @@ test('Copy invitation survives returning from home, recovers a lost token and pr
  await page.goto('/');await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();await button.click();await expect.poll(copied).toEqual([original]);expect(server.invitationIssues).toBe(0);
  await page.evaluate(()=>localStorage.removeItem('draftroom-invitation:22222222-2222-4222-8222-222222222222:account-room'));await page.goto('/');await expect(button).toBeVisible();const before=structuredClone(server.room);await button.click();await expect.poll(()=>server.invitationIssues).toBe(1);await expect.poll(copied).toHaveLength(1);expect((await copied())[0]).toContain('#'+'b'.repeat(72));expect(server.room).toEqual(before);
  await page.reload();await expect(button).toBeVisible();await page.evaluate(()=>(window as unknown as {denyInvitationCopy:boolean}).denyInvitationCopy=true);await button.click();const manual=page.getByRole('dialog',{name:'Copy invitation link'});await expect(manual).toBeVisible();await expect(manual.getByLabel('Invitation link',{exact:true})).toHaveValue(new URL('/rooms/account-room/setup#'+'b'.repeat(72),page.url()).href);expect(server.invitationIssues).toBe(1);
- await manual.getByRole('button',{name:'Close invitation link'}).click();page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Leave room',exact:true}).click();await expect(page.getByRole('button',{name:/Create room/})).toBeVisible();expect(await page.evaluate(()=>localStorage.getItem('draftroom-invitation:22222222-2222-4222-8222-222222222222:account-room'))).toBeNull();
+ await manual.getByRole('button',{name:'Close invitation link'}).click();await page.getByRole('button',{name:'Leave room',exact:true}).click(); await decide(page, 'Leave room');await expect(page.getByRole('button',{name:/Create room/})).toBeVisible();expect(await page.evaluate(()=>localStorage.getItem('draftroom-invitation:22222222-2222-4222-8222-222222222222:account-room'))).toBeNull();
 });
 
 test('new rooms default to Open draft and seat geometry stays aligned across names, ranks, owners and compact pools',async({page})=>{
@@ -281,15 +282,13 @@ test('optional preferences, independent pools, large lists and stale versions', 
   await expect(btn('Edit Bottom pool')).toHaveAttribute('aria-pressed', 'true');
   await main.selectOption('');
   await rank.selectOption('');
-  page.once('dialog', (d) => d.dismiss());
-  await page.goBack();
+  await page.goBack(); await decide(page, 'Cancel');
   await expect(main).toHaveValue('');
   server.profile.version++;
   await btn('Save profile').click();
   await expect(page.getByRole('alert')).toContainText('Conflict');
   await expect(rank).toHaveValue('');
-  page.once('dialog', (d) => d.accept());
-  await btn('Reload profile').click();
+  await btn('Reload profile').click(); await decide(page, 'Discard changes');
   await expect(rank).toHaveValue('Diamond II');
   await main.selectOption('');
   await rank.selectOption('');
@@ -310,11 +309,9 @@ test('legacy preview rejects unsupported fields without partial writes or lost c
   await expect(page.getByRole('alert')).toContainText('cannot be saved');
   await expect(page.getByLabel('Rank', { exact: true })).toHaveValue('Master');
   expect(server.saves).toBe(0);
-  page.once('dialog', (d) => d.dismiss());
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); await decide(page, 'Cancel');
   await expect(button(page, 'Cancel')).toBeVisible();
-  page.once('dialog', (d) => d.accept());
-  await button(page, 'Cancel').click();
+  await button(page, 'Cancel').click(); await decide(page, 'Discard changes');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 for (const destination of ['library', 'invitation']) {
@@ -328,11 +325,9 @@ for (const destination of ['library', 'invitation']) {
     await page.getByLabel('Password', { exact: true }).fill('valid-password');
     await page.getByRole('dialog').getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.getByLabel('Rank', { exact: true }).selectOption('');
-    page.once('dialog', (d) => d.dismiss());
-    await button(page, 'Set up later').click();
+    await button(page, 'Set up later').click(); await decide(page, 'Cancel');
     expect(server.saves).toBe(0);
-    page.once('dialog', (d) => d.accept());
-    await button(page, 'Set up later').click();
+    await button(page, 'Set up later').click(); await decide(page, 'Set up later');
     if (destination === 'library') await expect(button(page, 'Create your first player')).toBeVisible();
     else {
       await expect(page.getByRole('region', { name: 'Room preparation' })).toBeVisible();

@@ -934,43 +934,6 @@ body:has(.lib-dialog[open]) {
   font-weight: 400;
   flex: none;
 }
-.lib-confirm:not([open]) {
-  display: none;
-}
-.lib-confirm {
-  width: min(420px, 92vw);
-  padding: 22px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  color: var(--text);
-  overflow-wrap: anywhere;
-  text-align: left;
-  font-size: 14px;
-  line-height: 1.5;
-}
-.lib-confirm::backdrop {
-  background: #040a13bb;
-}
-.lib-confirm h2 {
-  font-size: 18px;
-  margin: 0;
-}
-.lib-confirm ul {
-  max-height: 25dvh;
-  overflow: auto;
-  padding-left: 20px;
-  color: var(--gold);
-}
-.lib-confirm footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 20px;
-}
-.lib-confirm footer button:first-child {
-  color: inherit;
-}
 .import-roster > span {
   overflow-wrap: anywhere;
   min-width: 0;

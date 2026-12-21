@@ -1,3 +1,4 @@
+import {decide} from './confirm';
 import { test, expect, type Page } from '@playwright/test';
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -170,8 +171,7 @@ test('shared scouting between accounts, lease handover, independent import and r
     await click('Edit');
     await page.getByRole('option', { name: 'Shadow' }).click();
     await page.locator('.space-name').click();
-    page.once('dialog', (d) => d.dismiss());
-    await click('My library — Private');
+    await click('My library — Private'); await decide(page, 'Cancel');
     await click('Close panel');
     await page.getByRole('tab', { name: /^Jungle/ }).click();
     await click('Create player');
@@ -285,8 +285,7 @@ test('shared scouting between accounts, lease handover, independent import and r
     await btn(bob, 'Stop sharing').click();
     await expect(page.getByText(/linked player is no longer available/)).toBeVisible();
     await shot('stale');
-    page.once('dialog', (d) => d.accept());
-    await click('Cancel');
+    await click('Cancel'); await decide(page, 'Discard changes');
     await expect(page.locator('.lib-card')).toContainText('2/5 players');
     await shot('vacant');
     await expect(second.locator('.imported-team-name')).toContainText('Jura Gaming');
@@ -303,13 +302,11 @@ test('shared scouting between accounts, lease handover, independent import and r
     await btn(second, 'Edit').click();
     await second.getByLabel('Player name').fill('Unsaved');
     await click('3 members');
-    page.once('dialog', (d) => d.accept());
-    await page.locator('.member-row').filter({ hasText: 'Charlie' }).getByText('Remove').click();
+    await page.locator('.member-row').filter({ hasText: 'Charlie' }).getByText('Remove').click(); await decide(page, 'Remove member');
     await expect(second.locator('.space-name')).toContainText('My library');
     await expect(second.getByLabel('Player name')).toHaveCount(0);
     await second.close();
-    page.once('dialog', (d) => d.accept());
-    await click('Remove');
+    await click('Remove'); await decide(page, 'Remove member');
     await expect(page.locator('.member-row')).toHaveCount(1);
     await expect(bob.getByLabel('Top enemy configuration')).toContainText('Shadow');
     await bob.goto('/library');

@@ -95,7 +95,7 @@ function Header({ account, busy, profile, signOut, joining }: Props) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="User guide (opens in a new tab)"
-          title="Open the visual user guide in a new tab"
+          data-hint="Open the visual user guide in a new tab"
         >
           <Icon name="book" />
           <span>User guide</span>

@@ -1,3 +1,4 @@
+import { usePoolExpansion } from './BoardPopover';
 import { clearAnalysisSelections } from '../analysis/configuration';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ROLES, type Role, type RoleCatalogue, type Team } from '../domain/types';
@@ -20,80 +21,17 @@ import Catalogue from './analysis/Catalogue';
 
 // The top layer avoids clipping the overflow grid against the board.
 function More({ count, label, children }: { count: number; label: string; children: ReactNode }) {
-  const pop = useRef<HTMLDivElement>(null),
-    trigger = useRef<HTMLButtonElement>(null),
-    held = useRef(false),
-    timer = useRef<number>(0);
-  function show() {
-    const p = pop.current!,
-      button = trigger.current!;
-    function place() {
-      const r = button.getBoundingClientRect(),
-        gap = 5;
-      p.style.left =
-        Math.max(8, Math.min(innerWidth - p.offsetWidth - 8, r.left + r.width / 2 - p.offsetWidth / 2)) + 'px';
-      p.style.top =
-        Math.max(
-          8,
-          r.bottom + p.offsetHeight + gap < innerHeight ? r.bottom + gap : r.top - p.offsetHeight - gap,
-        ) + 'px';
-    }
-    clearTimeout(timer.current);
-    if (!p.matches(':popover-open')) p.showPopover();
-    place();
-  }
-  function leave() {
-    timer.current = window.setTimeout(() => {
-      if (!held.current) pop.current?.hidePopover();
-    }, 170);
-  }
-  useLayoutEffect(() => {
-    const close = () => pop.current?.hidePopover();
-    window.addEventListener('scroll', close);
-    window.addEventListener('resize', close);
-    return () => {
-      clearTimeout(timer.current);
-      window.removeEventListener('scroll', close);
-      window.removeEventListener('resize', close);
-    };
-  }, []);
+  const { trigger, grid, open } = usePoolExpansion(true);
   return (
     <>
-      <button
-        className="overflow"
-        aria-label={label}
-        ref={trigger}
-        aria-haspopup="dialog"
-        onPointerEnter={(e) => {
-          if (e.pointerType === 'mouse') show();
-        }}
-        onPointerLeave={leave}
-        onClick={() => {
-          show();
-          held.current = true;
-          pop.current?.querySelector('button')?.focus({ preventScroll: true });
-        }}
-      >
+      <button {...trigger} className="overflow" aria-label={label}>
         +{count}
       </button>
-      <div
-        popover="auto"
-        ref={pop}
-        role="dialog"
-        aria-label={label}
-        className="all-pool"
-        onToggle={(e) => {
-          if (e.newState === 'closed') held.current = false;
-        }}
-        onFocus={() => (held.current = true)}
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.hidePopover();
-        }}
-        onPointerEnter={() => clearTimeout(timer.current)}
-        onPointerLeave={leave}
-      >
-        {children}
-      </div>
+      {open && (
+        <div {...grid} popover="manual" role="region" aria-label={label} className="all-pool">
+          {children}
+        </div>
+      )}
     </>
   );
 }
@@ -130,7 +68,9 @@ function Seat({
       resize(
         Math.max(
           2,
-          Math.floor((el.clientWidth + gap + 0.1) / (el.nextElementSibling!.getBoundingClientRect().width + gap)),
+          Math.floor(
+            (el.clientWidth + gap + 0.1) / (el.nextElementSibling!.getBoundingClientRect().width + gap),
+          ),
         ),
       );
     };
@@ -178,7 +118,7 @@ function Seat({
           aria-pressed={picked}
           aria-label={'Pick ' + names[id] + ' ' + title + ' ' + side}
           disabled={off}
-          title={
+          data-hint={
             off
               ? names[id] + ' is already selected or banned'
               : (picked ? 'Click to unselect ' : 'Click to select ') + names[id]
@@ -232,9 +172,9 @@ function Seat({
         aria-label={
           who ? who.name + ' options, ' + title + ' ' + side : 'Import ' + side + ' ' + title + ' player'
         }
-        title={meta}
+        data-hint={meta}
         aria-expanded={who ? !!anchor : undefined}
-        onClick={e => who ? options(anchor ? undefined : e.currentTarget) : open()}
+        onClick={(e) => (who ? options(anchor ? undefined : e.currentTarget) : open())}
       >
         <b>
           {who?.name ?? title} {modified ? '*' : ''}
@@ -242,7 +182,7 @@ function Seat({
         </b>
         <small
           className={choice ? 'gold' : invalid ? 'neg' : ''}
-          title={
+          data-hint={
             invalid ? 'Add candidates or remove exclusions' : available > 1 ? 'Equal initial chances' : status
           }
         >
@@ -253,15 +193,21 @@ function Seat({
         <ContextPanel label="Player options" anchor={anchor} close={() => options(undefined)}>
           <strong>{who.name}</strong>
           <small>{[title, who.rank].filter(Boolean).join(' / ')}</small>
-          <button onClick={open}><Icon name="import" />Import player</button>
-          <button onClick={() => update(removeAnalysisPlayer(team, role))}><Icon name="close" />Clear role</button>
+          <button onClick={open}>
+            <Icon name="import" />
+            Import player
+          </button>
+          <button onClick={() => update(removeAnalysisPlayer(team, role))}>
+            <Icon name="close" />
+            Clear role
+          </button>
         </ContextPanel>
       )}
       <div className="pool analysis-candidates" ref={ref}>
         {!ids.length ? (
           <button
             className="auto"
-            title={player ? 'This profile has no candidates' : 'Solo Queue pick rates'}
+            data-hint={player ? 'This profile has no candidates' : 'Solo Queue pick rates'}
             onClick={edit}
           >
             {player ? (
@@ -285,7 +231,7 @@ function Seat({
       <button
         className="plus"
         aria-label={'Add ' + side + ' ' + title + ' candidate'}
-        title="Edit candidates"
+        data-hint="Edit candidates"
         onClick={edit}
       >
         <Icon name="plus" />
@@ -304,13 +250,13 @@ export default function AnalysisTeamEditor({ teams, change, blocked, catalogue }
         <div className="tname">
           <Icon name="team" size={17} />
           <b>{ally ? 'Allies' : 'Enemies'}</b>
-          {team.source && <span title={team.source.name}>{team.source.name}</span>}
+          {team.source && <span data-hint={team.source.name}>{team.source.name}</span>}
         </div>
         <div className="teamacts">
           <button
             className="plain"
             aria-label={'Import ' + side + ' team'}
-            title="Import team"
+            data-hint="Import team"
             onClick={() => load({ side, role: 'team' })}
           >
             <Icon name="import" size={14} />
@@ -320,7 +266,7 @@ export default function AnalysisTeamEditor({ teams, change, blocked, catalogue }
             className="ib"
             aria-label={side + ' team options'}
             popoverTarget={'options-' + side}
-            title="Team options"
+            data-hint="Team options"
           >
             <Icon name="menu" />
           </button>
@@ -374,7 +320,7 @@ export default function AnalysisTeamEditor({ teams, change, blocked, catalogue }
       {ROLES.map((role) => (
         <div className="pair" key={role}>
           {seat('ally', role)}
-          <div className="mid" title={roleName(role)}>
+          <div className="mid" data-hint={roleName(role)}>
             <RolePic role={role} />
             <span>{roleName(role)}</span>
           </div>

@@ -68,7 +68,7 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   await expect(panel.locator('.swap-toggle')).toHaveAttribute('aria-expanded','false');
   await page.locator('.tile-selected .champion-choice').first().hover({force:true});
   await expect(linked).toHaveCount(0);
-  await expect(page.getByRole('tooltip')).toContainText('Individual score');
+  await expect(page.getByRole('tooltip')).toContainText('Draft index');
   await marker.focus();
   await expect(linked).toHaveCount(5);
   await page.keyboard.press('Escape');

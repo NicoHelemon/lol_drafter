@@ -1,7 +1,8 @@
+import { useConfirmation } from '../Modal';
 import { Icon } from '../Visual';
 import { Modal, Consent } from './Links';
 import { useEffect, useRef, useState } from 'react';
-import { shared, inviteCode, type Snapshot, type Space } from '../../lib/shared';
+import { shared, snapshot, inviteCode, type Snapshot, type Space } from '../../lib/shared';
 import { errorMessage } from '../../lib/errors';
 import type { ScoutPlayer } from '../../domain/types';
 import type { Spaces } from './useSpaces';
@@ -57,7 +58,7 @@ export function Sharing({
   scope: Spaces;
   view?: Snapshot;
   sync: () => Promise<void>;
-  allow: () => boolean;
+  allow: () => Promise<boolean>;
   blocked: boolean;
   copy?: ScoutPlayer;
   notify: (msg: string) => void;
@@ -71,6 +72,9 @@ export function Sharing({
     [busy, wait] = useState(false),
     [copied, mark] = useState(false);
   const { space, spaces } = scope;
+  const [ask, confirmation] = useConfirmation(
+    JSON.stringify([space, view?.revision, view?.owner, panel, blocked, copy?.version, dest]),
+  );
   const [code, clear] = useState(() => inviteCode());
   const [invitation, describe] = useState<{ name: string; joined: boolean; id: string }>();
   useEffect(() => {
@@ -113,6 +117,10 @@ export function Sharing({
     target(space ? '' : (spaces[0]?.id ?? ''));
   }
   async function manage(action: string, person?: string) {
+    if (space && view && action !== 'create' && (await snapshot(space)).revision !== view.revision) {
+      await sync();
+      throw Error('This library changed. Review the latest details before trying again.');
+    }
     const id = await shared<string | null>('manage', {
       space: space || null,
       action,
@@ -177,13 +185,14 @@ export function Sharing({
     rename: 'Rename library',
   };
   const link = view?.code ? location.origin + '/library#join=' + view.code : '';
-  const change = (id: string) => {
-    if (id !== space && !allow()) return;
+  const change = async (id: string) => {
+    if (id !== space && !(await allow())) return;
     show();
     scope.select(id);
   };
   return (
     <div className="sharing">
+      {confirmation}
       <button
         className="space-name"
         disabled={blocked}
@@ -247,8 +256,8 @@ export function Sharing({
                   <button
                     className="primary"
                     disabled={!name.trim()}
-                    onClick={() => {
-                      if (panel === 'rename' || allow()) void run(() => manage(panel));
+                    onClick={async () => {
+                      if (panel === 'rename' || (await allow())) void run(() => manage(panel));
                     }}
                   >
                     {titles[panel]}
@@ -291,8 +300,15 @@ export function Sharing({
                 <footer>
                   {link && <button onClick={() => void run(() => manage('revoke'))}>Revoke link</button>}
                   <button
-                    onClick={() => {
-                      if (!link || confirm('Replace the current invitation link?'))
+                    onClick={async () => {
+                      if (
+                        !link ||
+                        (await ask({
+                          title: 'Replace invitation link?',
+                          message: 'Anyone using the previous link will need the new one.',
+                          action: 'Replace link',
+                        }))
+                      )
                         void run(async () => {
                           mark(false);
                           await manage('invite');
@@ -331,13 +347,14 @@ export function Sharing({
                     {view.owner && !m.self && (
                       <>
                         <button
-                          onClick={() => {
+                          onClick={async () => {
                             if (
-                              confirm(
-                                'Transfer ownership to ' +
-                                  m.name +
-                                  '? You will become a Member and the invitation link will be revoked.',
-                              )
+                              await ask({
+                                title: 'Transfer ownership to ' + m.name + '?',
+                                message: 'You will become a member and the current invitation will expire.',
+                                action: 'Transfer ownership',
+                                danger: true,
+                              })
                             )
                               void run(() => manage('transfer', m.id));
                           }}
@@ -345,15 +362,15 @@ export function Sharing({
                           Transfer
                         </button>
                         <button
-                          onClick={() => {
+                          onClick={async () => {
                             if (
-                              confirm(
-                                'Remove ' +
-                                  m.name +
-                                  ' from ' +
-                                  view.name +
-                                  '? They lose access. Their linked profile is removed from teams. Scouting records stay. The invitation expires.',
-                              )
+                              await ask({
+                                title: 'Remove ' + m.name + '?',
+                                message:
+                                  'They will lose access. Their linked profile will leave all teams. Scouting records stay and the invitation expires.',
+                                action: 'Remove member',
+                                danger: true,
+                              })
                             )
                               void run(() => manage('remove', m.id));
                           }}
@@ -374,14 +391,15 @@ export function Sharing({
                     </>
                   ) : (
                     <button
-                      onClick={() => {
+                      onClick={async () => {
                         if (
-                          allow() &&
-                          confirm(
-                            'Leave ' +
-                              view.name +
-                              '? Your linked profile will be removed from teams. Scouting records stay.',
-                          )
+                          (await ask({
+                            title: 'Leave ' + view.name + '?',
+                            message: 'Your linked profile will be removed from teams. Scouting records stay.',
+                            action: 'Leave library',
+                            danger: true,
+                          })) &&
+                          (await allow())
                         )
                           void run(() => manage('leave'));
                       }}
@@ -409,8 +427,8 @@ export function Sharing({
                   <button
                     disabled={name !== view.name}
                     className="danger"
-                    onClick={() => {
-                      if (allow()) void run(() => manage('delete'));
+                    onClick={async () => {
+                      if (await allow()) void run(() => manage('delete'));
                     }}
                   >
                     Delete library
@@ -454,7 +472,14 @@ export function Sharing({
                           await shared('copy', args);
                         } catch (e) {
                           if (errorMessage(e) !== 'Duplicate name') throw e;
-                          if (!confirm('This name already exists. Create a separate copy?')) return;
+                          if (
+                            !(await ask({
+                              title: 'Create a separate copy?',
+                              message: 'A player with this name already exists in the destination library.',
+                              action: 'Create copy',
+                            }))
+                          )
+                            return;
                           await shared('copy', { ...args, allow_duplicate: true });
                         }
                         open(undefined);

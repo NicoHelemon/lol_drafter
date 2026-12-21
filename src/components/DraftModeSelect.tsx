@@ -28,7 +28,7 @@ export default function DraftModeSelect({
             aria-checked={m === selected}
             tabIndex={m === selected ? 0 : -1}
             aria-disabled={disabled}
-            title={m.description}
+            aria-description={m.description} data-hint={m.description}
             onClick={() => {
               if (!disabled && (m !== selected || !state.draftMode)) onChange(m.id);
             }}

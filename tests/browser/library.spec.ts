@@ -1,3 +1,4 @@
+import {decide} from './confirm';
 import { createGuestRoom } from './create-room';
 import { expect, test, type Page } from '@playwright/test';
 import { ROLES } from '../../src/domain/types';
@@ -65,12 +66,21 @@ test('scout a complete roster in context, edit a profile, return to a pending To
   await btn('Import enemy team').click();
   await page.getByLabel('Search teams').fill('Jura');
   await btn('Open library').click();
-  await expect(btn('Edit team Jura Gaming')).toBeVisible();
-  await btn('Back to import').click();
+  await btn('Edit team Jura Gaming').click();
+  await page.getByLabel('Team name').fill('Temporary change');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('Team name')).toHaveValue('Temporary change');
+  await expect(page.getByLabel('Team name')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await decide(page, 'Discard changes');
+  await expect(btn('Edit team Jura Gaming')).toBeFocused();
+  await page.keyboard.press('Escape');
   await expect(page.getByLabel('Search teams')).toHaveValue('Jura');
   expect(page.url()).toBe(url);
   await page.locator('.import-result').click();
-  await page.locator('.draft-cell.enemy .pool-tile[title=Darius]').hover();
+  await page.locator('.draft-cell.enemy .pool-tile[data-hint=Darius]').hover();
   await btn('Remove Darius from Top enemy pool').click();
   await expect(btn('Remove Darius from Top enemy pool')).toHaveCount(0);
   expect((await load(page)).players.find((p) => p.name === 'Scout Top')?.role_pools.Top).toEqual([
@@ -129,16 +139,14 @@ test('100 players, shared memberships, role-specific pools, scroll restoration a
   await page.locator('.lib-role[data-active=true] .lib-tiles button').last().click();
   await expect(page.locator('.lib-role[data-active=true] .lib-tiles button')).toHaveCount(41);
   await page.getByLabel('Rank', { exact: true }).selectOption('Master');
-  page.once('dialog', (d) => d.dismiss());
-  await page.goBack();
+  await page.goBack(); await decide(page, 'Cancel');
   await expect(page.getByLabel('Rank', { exact: true })).toHaveValue('Master');
   players[80].version++;
   await write(page, { players, teams });
   await button(page, 'Save player').click();
   await expect(page.getByRole('alert')).toContainText('Conflict');
   await expect(page.getByLabel('Rank', { exact: true })).toHaveValue('Master');
-  page.once('dialog', (d) => d.accept());
-  await button(page, 'Cancel').click();
+  await button(page, 'Cancel').click(); await decide(page, 'Discard changes');
   await expect(scroll).toBeVisible();
   await expect.poll(() => scroll.evaluate((e) => e.scrollTop)).toBe(y);
 });
@@ -153,13 +161,11 @@ test('player saved separately survives abandoned team, allows empty pools and de
   await page.getByLabel('Main role', { exact: true }).selectOption('Mid');
   await btn('Save player').click();
   await expect(btn('Save team')).toBeDisabled();
-  page.once('dialog', (d) => d.accept());
-  await btn('Cancel').click();
+  await btn('Cancel').click(); await decide(page, 'Discard changes');
   await tab(page, 'Players');
   await btn('Edit player Solo').click();
   await expect(page.getByLabel('Main role', { exact: true })).toHaveValue('Mid');
-  page.once('dialog', (d) => d.accept());
-  await btn('Delete player').click();
+  await btn('Delete player').click(); await decide(page, 'Delete player');
   await expect(btn('Create your first player')).toBeVisible();
 });
 
@@ -205,8 +211,7 @@ test('set five pools, replace an off-role player and delete only the team', asyn
   await expect(page.locator('.lib-slot').nth(1)).toContainText('Member 5');
   await expect(page.locator('.lib-slot').nth(1).locator('.portrait')).toHaveAttribute('src', /Aatrox/);
   await btn('Edit team Friday').click();
-  page.once('dialog', (d) => d.accept());
-  await btn('Delete team').click();
+  await btn('Delete team').click(); await decide(page, 'Delete team');
   await expect(btn('Create your first team')).toBeVisible();
   const saved = await load(page);
   expect(saved.players).toHaveLength(30);
@@ -231,8 +236,7 @@ test('empty team, gradual scouting, stale deletion confirmation and independent 
  await btn('Save team').click();
  await btn('Edit team Partial').click();
  await btn('Remove Top player').click();
- page.once('dialog',d=>d.accept());
- await btn('Cancel').click();
+ await btn('Cancel').click(); await decide(page, 'Discard changes');
  await btn('Close library').click();
  await createGuestRoom(page, 'Coach');
  await page.getByRole('radio',{name:'Tournament'}).click();

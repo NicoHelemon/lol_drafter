@@ -124,7 +124,7 @@ export function Summary({
         <div className="compare">
           <Icon name="link" />
           <b>vs reference</b>
-          <span title={diff.join(' / ')}>
+          <span data-hint={diff.join(' / ')}>
             {diff.slice(0, 2).join(' / ')}
             {diff.length > 2 && ' and ' + (diff.length - 2) + ' more'}
           </span>

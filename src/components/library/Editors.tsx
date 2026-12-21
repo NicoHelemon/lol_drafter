@@ -158,7 +158,7 @@ export function GameProfileEditor({
                   key={id}
                   disabled={busy}
                   aria-label={'Remove ' + names[id] + ' from ' + roleName(r)}
-                  title={'Remove ' + names[id]}
+                  data-hint={'Remove ' + names[id]}
                   onClick={() =>
                     update(
                       r,
@@ -269,7 +269,7 @@ export function TeamEditor({
                     <button
                       disabled={busy}
                       aria-label={'Remove ' + roleName(r) + ' player'}
-                      title="Remove from team"
+                      data-hint="Remove from team"
                       onClick={() => {
                         assign(r, null);
                         select(r);

@@ -1,3 +1,4 @@
+import {editing,modalOpen} from './keyboard';
 import { Icon } from './Visual';
 import BoardPopover from './BoardPopover';
 import {useEffect,useRef,useState} from 'react';
@@ -52,10 +53,9 @@ export default function ScreenshotImport({state,version,busy,onImport}:{state:St
   }catch(e){if(token===sequence.current){setWorking(false);setError(e instanceof Error?e.message:'This image could not be opened.');}}
  };
  useEffect(()=>{
-  const editable=(target:EventTarget|null)=>target instanceof Element&&!!target.closest('input,textarea,select,[contenteditable="true"],[role="textbox"],[role="dialog"]');
-  const paste=(e:ClipboardEvent)=>{if(e.defaultPrevented||editable(e.target)||active.current.busy)return;const file=[...(e.clipboardData?.items??[])].find(i=>i.kind==='file'&&i.type.startsWith('image/'))?.getAsFile();if(file){e.preventDefault();void ingest.current(file);}};
-  const dragOver=(e:DragEvent)=>{if(e.dataTransfer?.types.includes('Files')&&!active.current.busy){e.preventDefault();e.dataTransfer.dropEffect='copy';setDrag(true);}};
-  const drop=(e:DragEvent)=>{if(!e.dataTransfer?.types.includes('Files'))return;e.preventDefault();setDrag(false);const file=e.dataTransfer.files[0];if(file)void ingest.current(file);};
+  const paste=(e:ClipboardEvent)=>{if(e.defaultPrevented||editing(e.target)||modalOpen()||active.current.busy)return;const file=[...(e.clipboardData?.items??[])].find(i=>i.kind==='file'&&i.type.startsWith('image/'))?.getAsFile();if(file){e.preventDefault();void ingest.current(file);}};
+  const dragOver=(e:DragEvent)=>{if(e.dataTransfer?.types.includes('Files')&&!modalOpen()&&!active.current.busy){e.preventDefault();e.dataTransfer.dropEffect='copy';setDrag(true);}};
+  const drop=(e:DragEvent)=>{if(!e.dataTransfer?.types.includes('Files'))return;e.preventDefault();setDrag(false);if(modalOpen()||active.current.busy)return;const file=e.dataTransfer.files[0];if(file)void ingest.current(file);};
   const leave=(e:DragEvent)=>{if(!e.relatedTarget)setDrag(false);};
   window.addEventListener('paste',paste);window.addEventListener('dragover',dragOver);window.addEventListener('drop',drop);window.addEventListener('dragleave',leave);
   return()=>{window.removeEventListener('paste',paste);window.removeEventListener('dragover',dragOver);window.removeEventListener('drop',drop);window.removeEventListener('dragleave',leave);};

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { Hint } from './Hint';
 import type { Coverage } from '../analysis/model';
 
 type Props = {
@@ -14,23 +14,33 @@ type Props = {
 export function MetricHelp({ children, text, label, onSort }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const touch = useRef<'open' | 'activate' | undefined>(undefined);
-  const [anchor, setAnchor] = useState<{ left: number; top: number; width: number; above: boolean }>();
+  const [anchor, setAnchor] = useState<HTMLElement>();
+  const [pending, delayHelp] = useState<HTMLElement>();
   const [tapped, setTapped] = useState(false);
   function hide() {
+    delayHelp(undefined);
     setAnchor(undefined);
     setTapped(false);
   }
-  function show(element: HTMLElement) {
-    const rect = element.getBoundingClientRect(),
-      width = Math.min(280, window.innerWidth - 32),
-      above = rect.top > window.innerHeight - rect.bottom;
-    setAnchor({
-      left: Math.max(16, Math.min(rect.left + (rect.width - width) / 2, window.innerWidth - width - 16)),
-      top: above ? rect.top - 8 : rect.bottom + 8,
-      width,
-      above,
-    });
+  function show(element: HTMLElement, delayed = false) {
+    delayHelp(delayed ? element : undefined);
+    if (!delayed) setAnchor(element);
   }
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => {
+      if (pending.matches(':hover')) show(pending);
+      else hide();
+    }, 320);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') hide();
+    };
+    window.addEventListener('keydown', esc);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', esc);
+    };
+  }, [pending]);
   const visible = !!anchor;
   useEffect(() => {
     if (!visible) return;
@@ -46,7 +56,12 @@ export function MetricHelp({ children, text, label, onSort }: Props) {
       const el = button.current;
       if (el && document.activeElement === el && !tapped) {
         const rect = el.getBoundingClientRect();
-        if (rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth) {
+        if (
+          rect.bottom > 0 &&
+          rect.top < window.innerHeight &&
+          rect.right > 0 &&
+          rect.left < window.innerWidth
+        ) {
           show(el);
           return;
         }
@@ -73,7 +88,7 @@ export function MetricHelp({ children, text, label, onSort }: Props) {
         aria-label={label}
         aria-description={text}
         onPointerEnter={(e) => {
-          if (e.pointerType === 'mouse') show(e.currentTarget);
+          if (e.pointerType === 'mouse' && !e.buttons) show(e.currentTarget, true);
         }}
         onPointerLeave={(e) => {
           if (e.pointerType === 'mouse') hide();
@@ -111,23 +126,12 @@ export function MetricHelp({ children, text, label, onSort }: Props) {
       >
         {children}
       </button>
-      {anchor &&
-        createPortal(
-          <span
-            className="analysis-tooltip"
-            role="tooltip"
-            style={{
-              left: anchor.left,
-              top: anchor.top,
-              width: anchor.width,
-              transform: anchor.above ? 'translateY(-100%)' : undefined,
-            }}
-          >
-            {text}
-            {onSort && tapped && <b>Tap again to sort.</b>}
-          </span>,
-          document.body,
-        )}
+      {anchor && (
+        <Hint anchor={anchor} metric>
+          {text}
+          {onSort && tapped && <b>Tap again to sort.</b>}
+        </Hint>
+      )}
     </>
   );
 }

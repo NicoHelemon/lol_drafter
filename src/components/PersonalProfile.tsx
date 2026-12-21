@@ -1,3 +1,4 @@
+import { useConfirmation } from './Modal';
 import GuideLink from './GuideLink';
 import { Brand, Icon } from './Visual';
 import { MyShares } from './library/Links';
@@ -62,8 +63,21 @@ export default function PersonalProfile({ account, onChange, onClose }: Props) {
     if (!history.state?.personalEditor) history.pushState({ ...history.state, personalEditor: true }, '');
     return () => el.close();
   }, []);
-  function allow() {
-    return !busy && !lock.current && (!dirty || confirm('Discard unsaved profile changes?'));
+  const [ask, confirmation] = useConfirmation(
+    JSON.stringify([account.id, base?.version, revision, draft, busy, loading]),
+  );
+  async function allow() {
+    return (
+      !busy &&
+      !lock.current &&
+      (!dirty ||
+        (await ask({
+          title: 'Discard profile changes?',
+          message: 'Your unsaved changes to this profile will be lost.',
+          action: 'Discard changes',
+          danger: true,
+        })))
+    );
   }
   function finish() {
     closing.current = true;
@@ -72,8 +86,11 @@ export default function PersonalProfile({ account, onChange, onClose }: Props) {
   }
   useEffect(() => {
     function back() {
-      if (closing.current || allow()) onClose();
-      else history.pushState({ ...history.state, personalEditor: true }, '');
+      if (closing.current || (!dirty && !lock.current && !busy && !confirmation)) onClose();
+      else {
+        history.pushState({ ...history.state, personalEditor: true }, '');
+        if (!confirmation) void cancel();
+      }
     }
     function warn(e: BeforeUnloadEvent) {
       if (!closing.current && (dirty || lock.current)) {
@@ -93,7 +110,11 @@ export default function PersonalProfile({ account, onChange, onClose }: Props) {
     if (
       later &&
       JSON.stringify({ ...draft, name: original.name }) !== JSON.stringify(original) &&
-      !confirm('Keep your display name and discard unsaved changes to your roles, rank and pools?')
+      !(await ask({
+        title: 'Set up later?',
+        message: 'Keep your display name and discard unsaved changes to your roles, rank and pools.',
+        action: 'Set up later',
+      }))
     )
       return;
     const value = later ? original : draft;
@@ -116,8 +137,8 @@ export default function PersonalProfile({ account, onChange, onClose }: Props) {
       setBusy(false);
     }
   }
-  function cancel() {
-    if (allow()) finish();
+  async function cancel() {
+    if (await allow()) finish();
   }
   return (
     <dialog
@@ -129,9 +150,12 @@ export default function PersonalProfile({ account, onChange, onClose }: Props) {
         cancel();
       }}
     >
+      {confirmation}
       <div className="lib-page">
         <div className="lib-head">
-          <span className="brand"><Brand /></span>
+          <span className="brand">
+            <Brand />
+          </span>
           <h1>{onboarding ? 'Set up your player profile' : 'My profile'}</h1>
           {!onboarding && <MyShares />}
           <GuideLink />
@@ -171,8 +195,8 @@ export default function PersonalProfile({ account, onChange, onClose }: Props) {
           <div className="lib-alert" role="alert">
             {error}
             <button
-              onClick={() => {
-                if (allow()) reload((n) => n + 1);
+              onClick={async () => {
+                if (await allow()) reload((n) => n + 1);
               }}
             >
               Reload profile

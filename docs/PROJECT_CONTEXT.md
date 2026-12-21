@@ -1,7 +1,8 @@
 # Draftroom — contexte du projet
 
 Point d’entrée pour reprendre le développement sans l’historique des conversations.
-Base d’UX-6B après fusion de la PR #20 (UX-6A et bis) — **`bb015ca`**.
+Base d’UX-6C après fusion de la PR #21 (UX-6B) — **`5de2a8e`**.
+Le [rapport UX-6C](ux6c/README.md) décrit les inspections, les confirmations, le clavier et les limites des essais.
 Le [rapport UX-6A](ux6a/README.md) présente les bandeaux, la galerie et le diagnostic UX-6B.
 Le [rapport UX-6B](ux6b/README.md) décrit le catalogue commun, les choix directs, les permissions et la compatibilité sans migration.
 Le [rapport UX-5](home/README.md) documente l’accueil B2, la terminologie et les pistes pour UX-6.

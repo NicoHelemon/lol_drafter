@@ -162,7 +162,7 @@ export default function ChampionCatalogue({
         type="button"
         key={c.id}
         aria-label={c.name}
-        title={c.name}
+        data-hint={c.name.length>=10?c.name:undefined}
         aria-pressed={has}
         aria-describedby={prefix + c.id}
         className="champion"
@@ -222,7 +222,7 @@ export default function ChampionCatalogue({
                 disabled={!catalogue}
                 aria-pressed={role === r}
                 aria-label={'Filter ' + roleName(r)}
-                title={role === r ? 'Click ' + roleName(r) + ' again to show all roles' : roleName(r)}
+                data-hint={role === r ? 'Click ' + roleName(r) + ' again to show all roles' : roleName(r)}
                 onClick={() => setFilter(role === r ? 'all' : r)}
               >
                 <img src={roles[r]} alt="" />
@@ -233,7 +233,7 @@ export default function ChampionCatalogue({
             <button
               type="button"
               aria-label="Sort alphabetically"
-              title="Alphabetical"
+              data-hint="Alphabetical"
               aria-pressed={mode === 'alphabetical'}
               onClick={() => sort('alphabetical')}
             >
@@ -253,7 +253,7 @@ export default function ChampionCatalogue({
             <button
               type="button"
               aria-label="Sort by popularity"
-              title="Popularity"
+              data-hint="Popularity"
               aria-pressed={mode === 'popularity'}
               disabled={!catalogue}
               onClick={() => sort('popularity')}
@@ -286,7 +286,7 @@ export default function ChampionCatalogue({
                 type="button"
                 key={id}
                 aria-label={'Remove ' + names[id] + removeSuffix}
-                title={'Remove ' + names[id]}
+                data-hint={'Remove ' + names[id]}
                 disabled={disabled}
                 onClick={() => onRemove(id)}
               >
@@ -318,7 +318,7 @@ export default function ChampionCatalogue({
           </p>
         )}
       </div>
-      <div className="cc-info" title={note + ' ' + provenance}>
+      <div className="cc-info" data-hint={note + ' ' + provenance}>
         <span>
           {!catalogue
             ? note

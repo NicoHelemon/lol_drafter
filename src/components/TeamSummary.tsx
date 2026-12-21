@@ -23,7 +23,7 @@ export default function TeamSummary({
       role="group"
       aria-label={`${ally ? 'Ally team' : 'Enemy team'} score`}
     >
-      <div className="score-title" title={name}>
+      <div className="score-title" data-hint={name}>
         <Icon name="team" />
         <b>{name || (ally ? 'Allies' : 'Enemies')}</b>
         <span>{name ? (ally ? 'Allies' : 'Enemies') : side === 'blue' ? 'Blue Side' : 'Red Side'}</span>

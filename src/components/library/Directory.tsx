@@ -143,10 +143,10 @@ export const Directory = memo(function Directory({
             <button
               className="lib-open"
               aria-label={(p.kind === 'linked' ? 'View linked profile ' : 'Edit player ') + p.name}
-              title={p.name}
+              data-hint={p.name}
               onClick={() => edit(p)}
             >
-              {editors[p.id] && <span title={editors[p.id] + ' is editing'}>✎ </span>}
+              {editors[p.id] && <span data-hint={editors[p.id] + ' is editing'}>✎ </span>}
               <LinkedMark player={p} />
               {p.name}
             </button>
@@ -162,11 +162,11 @@ export const Directory = memo(function Directory({
             <button
               className="lib-open"
               aria-label={'Edit team ' + t.name}
-              title={t.name}
+              data-hint={t.name}
               onClick={() => edit(t)}
             >
               <span>
-                {editors[t.id] && <span title={editors[t.id] + ' is editing'}>✎ </span>}
+                {editors[t.id] && <span data-hint={editors[t.id] + ' is editing'}>✎ </span>}
                 {t.name}
               </span>
               <small>{rosterSize(t)}/5 players</small>
