@@ -12,7 +12,7 @@ import {importScouting} from './lib/scouting';
 import type {LibraryPlayer,ScoutTeam} from './domain/types';
 import {savedInvitation,rememberInvitation,forgetInvitation} from './lib/invitations';
 import {readAccount,signOutAccount,saveRoomPool,type Account} from './lib/accounts';
-import {startDraft,chooseBan} from './domain/progression';
+import {startDraft} from './domain/progression';
 import type {LobbyMode} from './domain/progression';
 import {setLobbyMode} from './lib/rooms';
 import Participants from "./components/Participants";
@@ -27,7 +27,7 @@ import { errorMessage, RoomExpiredError } from "./lib/errors";
 import SetupPage from "./pages/SetupPage";
 import DraftPage from "./pages/DraftPage";
 import "./pages/lobby.css";
-import { Search, names, Portrait } from "./components/Champions";
+import RoomCatalogue from "./components/RoomCatalogue";
 import { lazy, Suspense, useEffect, useState, useRef, type SetStateAction } from "react";
 import {
   type Room,
@@ -37,7 +37,7 @@ import {
   type RoleSwapRequest,
   type PickSwapRequest,
 } from "./domain/types";
-import { unavailable } from "./domain/scoring";
+
 import { record } from "./domain/state";
 
 import {
@@ -59,7 +59,7 @@ import {
   requestRoleSwap,
   respondRoleSwap,
   setCandidates,
-  addCandidateForRole,
+
   clearStatisticsCache,
   updateRoomStatistics,
   movePick,
@@ -68,6 +68,7 @@ import {
   moveLiveRole,
 } from "./lib/rooms";
 export type Picker =
+  | {kind:'pick';team:Team;role:Role;expected:string|null}
   | {kind:'candidates';team:Team;role:Role}
   | {kind:'ban';team:Team;slot:number}
   | {kind:'bans';team:Team;target?:{slot:number;id:string|null}};
@@ -349,13 +350,13 @@ export default function App() {
   },[room,uid,busy,picker]);
   const state = room?.state,
     host = room?.host_id === uid,
-    readOnly=!!room&&!room.state.players.find(p=>p.id===uid)?.role&&!host,
-    used = state ? unavailable(state) : new Set<string>();
+    readOnly=!!room&&!room.state.players.find(p=>p.id===uid)?.role&&!host;
   // Preserve local search across unrelated roster and side updates.
   useEffect(()=>{
+    if(picker&&(readOnly||state?.phase!=='live'&&picker.kind!=='candidates'))setPicker(null);
     if(state?.phase!=='setup')return;
     const ranked=state.draftMode==='ranked'&&!state.openDraft;
-    if(picker&&(readOnly||ranked&&picker.team==='enemy'))setPicker(null);
+    if(picker&&ranked&&picker.team==='enemy')setPicker(null);
     if(scoutPicker&&(!host||ranked&&scoutPicker.team==='enemy'))setScoutPicker(null);
   },[state?.phase,state?.draftMode,state?.openDraft,host,readOnly,picker,scoutPicker]);
   function expireRoom() {
@@ -394,32 +395,20 @@ export default function App() {
     if(!room||busy)return;
     await run(async()=>{try{setRoom(await setCandidates(room,team,role,pool));}catch(e){setRoom(await readRoom(room.id));throw e;}});
   }
-  async function addCandidateChoice(team:Team,role:Role,id:string){
-    if(!room||busy)return;
-    await run(async()=>{try{setRoom(await addCandidateForRole(room,team,role,id));}catch(e){setRoom(await readRoom(room.id));throw e;}});
+  const pendingRoles=new Set([...pickSwaps,...swaps.filter(q=>q.phase==='live')].flatMap(r=>[r.from_role,r.to_role]));
+  const pickerSaving=useRef(false);
+  async function commitPicker(write:()=>Promise<Room>){
+    if(busy||!room||pickerSaving.current)return false;
+    pickerSaving.current=true;
+    let saved=false;
+    try {
+      await run(async()=>{
+        try{setRoom(await write());saved=true;}
+        catch(e){setRoom(await readRoom(room.id));throw e;}
+      });
+      return saved;
+    } finally { pickerSaving.current=false; }
   }
-  function choose(id:string){
-    if(!picker||!state)return;
-    if(picker.kind==='candidates'){
-      const pool=rolePool(state,picker.team,picker.role);
-      if(!pool.includes(id))void addCandidateChoice(picker.team,picker.role,id);
-      return;
-    }
-    const p=picker;
-    const slot=p.kind==='ban'?p.slot:p.target?.slot??state.bans[p.team].indexOf(null);
-    if(slot<0)return;
-    if(p.kind==='ban')setPicker(null);
-    // Open starts at the clicked slot, then fills the remaining gaps.
-    else if(p.target)setPicker({kind:'bans',team:p.team});
-    void change(s=>record(chooseBan(s,p.team,slot,id),`Banned ${names[id]}`));
-  }
-  const pickerPool=picker&&state?picker.kind==='candidates'?rolePool(state,picker.team,picker.role):picker.kind==='bans'?state.bans[picker.team].filter((id):id is string=>!!id):[]:[];
-  useEffect(()=>{
-    if(!state?.openDraft||picker?.kind!=='bans'||busy)return;
-    // Close if someone else has changed the slot since the catalogue opened.
-    if(picker.target?state.bans[picker.team][picker.target.slot]!==picker.target.id:pickerPool.length===5)
-      setPicker(null);
-  },[picker,pickerPool.length,state?.openDraft,state?.bans,busy]);
   const entryName=account?account.profile?.display_name??'':nickname;
   const needsPoolSetup=account?.profile?.onboarding_complete===false;
   const scoutOrigin=useRef<HTMLElement|null>(null);
@@ -430,21 +419,16 @@ export default function App() {
     }
   },[scoutPicker,busy]);
   const pickerOrigin=useRef<HTMLElement|null>(null);
+  const pickSlot=useRef<HTMLElement|null>(null);
   useEffect(()=>{
     if(!busy&&!picker&&pickerOrigin.current){
-      pickerOrigin.current.focus({preventScroll:true});
+      // The empty slot button is replaced when a pick succeeds.
+      const origin=pickerOrigin.current.isConnected?pickerOrigin.current:pickSlot.current?.querySelector<HTMLElement>('.champion-choice');
+      origin?.focus({preventScroll:true});
+      pickSlot.current=null;
       pickerOrigin.current=null;
     }
   },[picker,busy]);
-  useEffect(()=>{
-    if(!picker)return;
-    // Choosing a champion disables the focused tile, returning focus to body.
-    function escape(e:KeyboardEvent){
-      if(e.key==='Escape'&&e.target===document.body)setPicker(null);
-    }
-    window.addEventListener('keydown',escape);
-    return ()=>window.removeEventListener('keydown',escape);
-  },[picker]);
   const accountPanel = accountOpen && (
     <AccountPanel
       library={libraryPage || libraryRequested}
@@ -550,6 +534,7 @@ export default function App() {
               change={change} claimRole={role=>void takeRole(role)} onSavePool={account?role=>void savePersonal(role):undefined}
               editPool={(team,role) => {
                 pickerOrigin.current=document.activeElement as HTMLElement;
+                setError('');
                 setPicker({kind:"candidates",team,role});
               }}
               updatePool={(team,role,pool)=>void updateCandidates(team,role,pool)}
@@ -576,13 +561,15 @@ export default function App() {
               change={change}
               setPicker={next=>{
                 pickerOrigin.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+                pickSlot.current=pickerOrigin.current?.closest<HTMLElement>('.primary-pick')??null;
+                setError('');
                 setPicker(next);
               }}
               undoCount={room.undo_count??0} redoCount={room.redo_count??0} onHistory={action=>void historyAction(action)}
               claimRole={role=>void takeRole(role)} onSavePool={account?role=>void savePersonal(role):undefined}
               onMove={championMove}
               onRoleMove={roleMove}
-              pendingRoles={new Set([...pickSwaps,...swaps.filter(q=>q.phase==='live')].flatMap(r=>[r.from_role,r.to_role]))}
+              pendingRoles={pendingRoles}
             />
           )}
         </main>
@@ -614,7 +601,7 @@ export default function App() {
       {(room&&scoutPicker)&&<Suspense fallback={<div className="modal-backdrop"><section className="modal" role="status">Loading players & teams…</section></div>}>
         <ScoutImportPicker {...scoutPicker} roomError={error} state={room.state} busy={busy} onChoose={entry=>void loadScouting(scoutPicker,entry)} onClose={()=>setScoutPicker(null)}/>
       </Suspense>}
-      {error && !scoutPicker && (
+      {error && !scoutPicker && !picker && (
         <div className="error" role="alert">
           {error}
           <button onClick={() => setError("")} aria-label="Dismiss error">
@@ -622,36 +609,8 @@ export default function App() {
           </button>
         </div>
       )}
-      {picker && (
-        <div className="modal-backdrop" onClick={() => setPicker(null)}>
-          <section
-            className={picker.kind==='candidates'?'modal pool-picker draft-catalogue':'modal draft-catalogue'}
-            onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setPicker(null);}}}
-            role="dialog" aria-modal="true" aria-label={picker.kind==='candidates'?'Edit candidates':'Choose champion'}
-            onClick={e=>e.stopPropagation()}>
-            <div className="section-heading">
-              <h2>{picker.kind==='candidates'?`${picker.team==='enemy'?'Enemy ':''}${roleName(picker.role)} candidates`:picker.kind==='bans'?picker.target?.id?`Replace ${names[picker.target.id]} ban`:`${picker.team==='ally'?'Ally':'Enemy'} bans (${pickerPool.length}/5)`:'Choose ban'}</h2>
-              <button aria-label="Close" onClick={()=>setPicker(null)}>×</button>
-            </div>
-            {picker.kind!=='ban'&&<div className="pool-tiles">{pickerPool.map(id=><div className="pool-tile" key={id}>
-              <Portrait id={id}/><button className="remove-champion" aria-label={`Remove ${names[id]} from ${picker.kind==='bans'?'bans':'pool'}`} disabled={busy}
-                onClick={()=>{
-                  if(picker.kind==='candidates')return void updateCandidates(picker.team,picker.role,pickerPool.filter(c=>c!==id));
-                  if(picker.target)setPicker({kind:'bans',team:picker.team});
-                  void change(s=>chooseBan(s,picker.team,s.bans[picker.team].indexOf(id),null));
-                }}>×</button>
-            </div>)}</div>}
-            <Search catalogue={state?.roleCatalogue} initialRole={picker.kind==='candidates'?picker.role:undefined}
-              pinned={picker.kind==='candidates'?state?.picks[picker.team].filter(p=>p.role===picker.role).map(p=>p.championId):[]}
-              selected={pickerPool}
-              blocked={picker.kind==='candidates'?new Set(pickerPool):state?.draftMode==='ranked'&&!state.openDraft?new Set([...state.picks.ally,...state.picks.enemy].map(p=>p.championId).concat(state.bans[picker.team].filter((id):id is string=>!!id))):used}
-              resetQueryAfterChoice={!!state?.openDraft&&picker.kind==='bans'}
-              disabled={busy||picker.kind==='bans'&&!picker.target&&pickerPool.length===5}
-              onChoose={choose}
-            />
-          </section>
-        </div>
-      )}
+      {picker&&room&&<RoomCatalogue picker={picker} room={room} uid={uid} busy={busy} error={error}
+        pendingRoles={pendingRoles} setPicker={next=>setPicker(prev=>prev?next:null)} commit={commitPicker}/>}
     </div>
   );
 }

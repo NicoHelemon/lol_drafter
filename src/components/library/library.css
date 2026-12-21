@@ -498,48 +498,12 @@
   font-size: 14px;
   font-weight: 400;
 }
-.lib-catalogue .champion-grid,
 .lib-options {
   max-height: calc(100dvh - 400px);
   min-height: 185px;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 4px;
-}
-.lib-catalogue .champion-grid {
-  align-content: start;
-  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
-  gap: 6px;
-}
-.lib-catalogue .champion {
-  padding: 6px 2px;
-  gap: 3px;
-  min-width: 0;
-  font-size: 11px;
-}
-.lib-catalogue .champion .portrait {
-  width: clamp(44px, 3.5vw, 64px);
-  height: clamp(44px, 3.5vw, 64px);
-}
-.lib-catalogue .champion span,
-.lib-catalogue .champion small {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  max-width: 100%;
-  overflow: hidden;
-}
-.lib-catalogue .champion.selected {
-  opacity: 0.78;
-}
-.lib-catalogue .champion-filters {
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-.lib-catalogue .picker-filter-note,
-.lib-catalogue .picker-provenance {
-  margin: 0;
-  font-size: 11px;
-  color: var(--muted);
 }
 .lib-delete {
   margin-top: 15px;
@@ -673,9 +637,6 @@ body:has(.lib-dialog[open]) {
   }
   .lib-slot {
     min-height: 58px;
-  }
-  .lib-catalogue .champion-grid {
-    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
   }
 }
 @media (max-width: 1150px) {
@@ -865,19 +826,12 @@ body:has(.lib-dialog[open]) {
   .lib-tiles {
     gap: 7px;
   }
-  .lib-catalogue .champion-grid,
   .lib-options {
     max-height: 55dvh;
     overscroll-behavior: auto;
   }
   .lib-options button {
     grid-template-columns: minmax(0, 1fr) 110px;
-  }
-  .lib-catalogue .champion-grid {
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-  }
-  .lib-catalogue .champion {
-    font-size: 10px;
   }
   .lib-card .lib-slot {
     grid-template-columns: 22px minmax(0, 1fr) 108px;

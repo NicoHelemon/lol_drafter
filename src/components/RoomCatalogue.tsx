@@ -1,0 +1,176 @@
+import { useEffect } from 'react';
+import type { Picker } from '../App';
+import type { Room, Role } from '../domain/types';
+import { directPick, rolePool } from '../domain/rolePools';
+import { roleName } from '../domain/roles';
+import { canSelectPick } from '../domain/pickPermissions';
+import { canPick, canBan, chooseBan } from '../domain/progression';
+import { record } from '../domain/state';
+import { saveRoom, setCandidates } from '../lib/rooms';
+import { names } from './Champions';
+import { Icon, roles } from './Visual';
+import ChampionCatalogue, { CatalogueDialog } from './ChampionCatalogue';
+
+export default function RoomCatalogue({
+  picker: p,
+  room,
+  uid,
+  pendingRoles,
+  busy,
+  error,
+  setPicker,
+  commit,
+}: {
+  picker: Picker;
+  room: Room;
+  uid: string;
+  pendingRoles: Set<Role>;
+  busy: boolean;
+  error: string;
+  setPicker: (next: Picker | null) => void;
+  commit: (write: () => Promise<Room>) => Promise<boolean>;
+}) {
+  const { state: s } = room,
+    host = room.host_id === uid,
+    team = p.team,
+    side = team === 'ally' ? 'Ally' : 'Enemy';
+  const role = 'role' in p ? p.role : undefined;
+  const current = role ? s.picks[team].find((c) => c.role === role)?.championId : undefined;
+  const picked = new Set([...s.picks.ally, ...s.picks.enemy].map((c) => c.championId));
+  const rankedBans = p.kind === 'bans' && s.draftMode === 'ranked' && !s.openDraft;
+  const banned = new Set(
+    (rankedBans ? s.bans[team] : [...s.bans.ally, ...s.bans.enemy]).filter((c): c is string => !!c),
+  );
+  const blocked = new Set([...picked, ...banned]);
+  const selected =
+    p.kind === 'candidates'
+      ? rolePool(s, team, p.role)
+      : p.kind === 'pick'
+        ? current
+          ? [current]
+          : []
+        : p.kind === 'bans'
+          ? s.bans[team].filter((c): c is string => !!c)
+          : [];
+  const pending = team === 'ally' && role !== undefined && pendingRoles.has(role);
+  const changed = p.kind === 'pick' && (current ?? null) !== p.expected;
+  const slot =
+    p.kind === 'ban' ? p.slot : p.kind === 'bans' ? (p.target?.slot ?? s.bans[team].indexOf(null)) : -1;
+  const locked =
+    p.kind === 'pick'
+      ? s.phase !== 'live' || !canPick(s, team, current) || !canSelectPick(s, uid, host, team, p.role)
+      : p.kind !== 'candidates' && !canBan(s, team, slot);
+  const notice = changed
+    ? 'This pick changed. Reopen the selector.'
+    : pending
+      ? 'Swap pending'
+      : locked
+        ? 'This turn is locked.'
+        : error;
+  const disabled = busy || pending || locked || changed;
+  const close = () => setPicker(null);
+  useEffect(() => {
+    if (
+      !busy &&
+      s.openDraft &&
+      p.kind === 'bans' &&
+      (p.target ? s.bans[team][p.target.slot] !== p.target.id : slot < 0)
+    )
+      setPicker(null);
+  }, [p, busy, s.openDraft, s.bans, team, slot, setPicker]);
+
+  async function choose(id: string) {
+    if (disabled) return false;
+    if (p.kind === 'candidates') {
+      const next = selected.includes(id) ? selected.filter((c) => c !== id) : [...selected, id];
+      return commit(() => setCandidates(room, team, p.role, next));
+    }
+    if (p.kind === 'pick') {
+      if (current === id) {
+        close();
+        return true;
+      }
+      if (blocked.has(id)) return false;
+      const ok = await commit(() =>
+        saveRoom(room, directPick(s, team, p.role, id, uid, host, pending, p.expected)),
+      );
+      if (ok) close();
+      return ok;
+    }
+    if (slot < 0 || blocked.has(id)) return false;
+    const ok = await commit(() =>
+      saveRoom(room, record(chooseBan(s, team, slot, id), 'Banned ' + names[id])),
+    );
+    if (ok) {
+      if (p.kind === 'ban') close();
+      else if (p.target) setPicker({ kind: 'bans', team });
+    }
+    return ok;
+  }
+  async function remove(id: string) {
+    if (disabled) return;
+    if (p.kind === 'candidates') return void choose(id);
+    if (p.kind === 'bans') {
+      const ok = await commit(() => saveRoom(room, chooseBan(s, team, s.bans[team].indexOf(id), null)));
+      if (ok && p.target) setPicker({ kind: 'bans', team });
+    }
+  }
+  const title =
+    p.kind === 'candidates'
+      ? side + ' ' + roleName(p.role) + ' candidates'
+      : p.kind === 'pick'
+        ? side + ' ' + roleName(p.role) + (current ? ' / Replace ' + names[current] : ' / Choose champion')
+        : p.kind === 'ban'
+          ? 'Choose ban'
+          : p.target?.id
+            ? 'Replace ' + names[p.target.id] + ' ban'
+            : side + ' bans (' + selected.length + '/5)';
+  const single = p.kind === 'pick' || p.kind === 'ban';
+  if (p.kind === 'pick' && current) blocked.delete(current);
+  return (
+    <CatalogueDialog
+      title={
+        <>
+          {role ? <img src={roles[role]} alt="" /> : <Icon name="ban" />}
+          {title}
+        </>
+      }
+      label={p.kind === 'candidates' ? 'Edit candidates' : p.kind === 'pick' ? title : 'Choose champion'}
+      close={close}
+      footer={
+        <>
+          {notice ? (
+            <small role="alert">{notice}</small>
+          ) : p.kind === 'pick' ? (
+            <small>Pick immediately without adding to the pool.</small>
+          ) : null}
+          <button onClick={close}>{single ? 'Cancel' : 'Done'}</button>
+        </>
+      }
+    >
+      <ChampionCatalogue
+        catalogue={s.roleCatalogue}
+        initialRole={role}
+        selected={selected}
+        current={current}
+        selectionLabel={
+          p.kind === 'pick'
+            ? 'Current pick'
+            : p.kind === 'candidates'
+              ? 'Pool'
+              : p.kind === 'bans'
+                ? 'Bans'
+                : undefined
+        }
+        removeSuffix={p.kind === 'candidates' ? ' from pool' : ' from bans'}
+        limit={p.kind === 'bans' && !p.target ? 5 : undefined}
+        onRemove={single ? undefined : remove}
+        single={single}
+        disabled={disabled}
+        blocked={p.kind === 'candidates' ? undefined : blocked}
+        status={(id) => (banned.has(id) ? 'Banned' : picked.has(id) ? 'Picked' : undefined)}
+        onChoose={choose}
+      />
+    </CatalogueDialog>
+  );
+}

@@ -1,8 +1,9 @@
+import {addRoleCandidate} from './legacyCandidate';
 import {PGlite} from '@electric-sql/pglite';
 import {readFileSync,readdirSync} from 'node:fs';
 import {beforeAll,afterAll,beforeEach,afterEach,it,expect} from 'vitest';
 import {initialState} from '../src/data/provider';
-import {addRoleCandidate,rolePool} from '../src/domain/rolePools';
+import {directPick,rolePool} from '../src/domain/rolePools';
 import {isRankedEnemy,advanceDraft,startDraft,stage,teamFor} from '../src/domain/progression';
 import type {Room,State,Role,Team,DraftMode} from '../src/domain/types';
 const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003'];
@@ -82,4 +83,51 @@ for(const side of ['blue','red'] as const)it(`completes tournament pick groups o
   for(let i=0;i<st.count;i++)r=await add(r,team,free[i],String(serial++));
  }
  expect(r.state.picks.ally).toHaveLength(5);expect(r.state.picks.enemy).toHaveLength(5);
+});
+
+// UX-6B uses the pool-only RPC and one optimistic save for each direct choice.
+// Keep the legacy 027 cases above for already-open browser sessions.
+it('keeps explicit edits outside pick history, replaces atomically and rejects stale writes or another owner',async()=>{
+ const pool=async(r:Room,values:string[])=>(await as<{r:Room}>(ids[0],'select public.set_role_candidates($1,$2,$3,$4::jsonb,$5) r',[r.id,'ally','Top',JSON.stringify(values),r.version])).r;
+ const before=await room(true);
+ let r=await pool(before,['58']);
+ expect(r.state.picks.ally).toEqual([]);
+ const choose=(id:string,old:string|null)=>directPick(r.state,'ally','Top',id,ids[0],true,false,old);
+ const first=choose('58',null);
+ await expect(save(before,first)).rejects.toThrow(/conflict/i);
+ await expect(save(r,first,ids[1])).rejects.toThrow();
+ r=await save(r,first);
+ r=await pool(r,[]);
+ expect(r.state.picks.ally[0].championId).toBe('58');
+ expect(choose('58','58')).toBe(r.state);
+ expect(()=>choose('516',null)).toThrow(/changed/);
+ expect(()=>choose('99999','58')).toThrow(/Invalid/);
+ expect(()=>directPick(r.state,'ally','Top','516',ids[0],true,true,'58')).toThrow(/locked/);
+ expect(()=>directPick(r.state,'enemy','Top','58',ids[0],true,false,null)).toThrow(/used/);
+ r=await save(r,choose('516','58'));
+ expect(r.state.picks.ally).toEqual([{role:'Top',championId:'516'}]);
+ r=await control(r,'undo');
+ expect(r.state.picks.ally[0].championId).toBe('58');
+ expect(rolePool(r.state,'ally','Top')).toEqual([]);
+ r=await control(r,'redo');
+ expect(r.state.picks.ally[0].championId).toBe('516');
+});
+for(const mode of ['ranked','tournament'] as const)it('validates direct single and grouped picks in '+mode,async()=>{
+ let r=await room(false,mode);
+ r=await save(r,startDraft(r.state));
+ while(stage(r.state)?.kind!=='pick')r=await save(r,advanceDraft(r.state));
+ const step=r.state.draftStep!;
+ const choose=(team:Team,role:Role,id:string)=>directPick(r.state,team,role,id,ids[0],true,false,null);
+ expect(()=>choose('enemy','Support','164')).toThrow(/locked/);
+ r=await save(r,choose('ally','Top','58'));
+ expect(r.state.draftStep).toBe(step+1);
+ expect(()=>directPick(r.state,'ally','Top','516',ids[0],true,false,'58')).toThrow(/locked/);
+ r=await save(r,choose('enemy','Support','164'));
+ expect(r.state.draftStep).toBe(step+1);
+ r=await save(r,choose('enemy','Top','122'));
+ expect(r.state.draftStep).toBe(step+2);
+ expect(rolePool(r.state,'enemy','Support')).toEqual([]);
+ r=await control(r,'undo');
+ expect(r.state.draftStep).toBe(step+1);
+ expect(r.state.picks.enemy).toHaveLength(1);
 });

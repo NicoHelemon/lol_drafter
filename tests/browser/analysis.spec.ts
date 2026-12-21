@@ -168,9 +168,6 @@ async function example(page: Page) {
       await page.getByRole('button', { name: `Add ally ${role} candidate`, exact: true }).dispatchEvent('click');
       await page.getByRole('textbox', { name: 'Search champions' }).fill(name);
       const champion = page.getByRole('button', { name, exact: true });
-      // The role catalogue can finish loading between the search and the click.
-      // Pin the unfiltered list for fixture setup. Role filters are tested separately.
-      await button(page, 'All').dispatchEvent('click');
       await champion.dispatchEvent('click');
       await page.getByRole('button', { name: 'Apply' }).dispatchEvent('click');
     }
@@ -595,7 +592,6 @@ async function searchTeam(page: Page) {
 const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true });
 async function batch(page: Page, trigger: string, list: string[], cancel = false) {
   await button(page, trigger).click();
-  await button(page, 'All').click();
   for (const name of list) {
     await page.getByLabel('Search champions').fill(name);
     await button(page, name).click();
@@ -640,7 +636,7 @@ test('catalogue edits are local and undo in one step. Explicit and implicit pick
   await expect(top.locator('.tile-selected')).toHaveCount(0);
   await button(page, add).click();
   await expect(button(page, 'Filter Top')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByLabel('Sort champions').selectOption('alphabetical');
+  await button(page,'Sort alphabetically').click();
   await page.getByLabel('Search champions').pressSequentially('Renata');
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Escape');
@@ -1222,7 +1218,7 @@ test('large pools expand by hover, keyboard and tap, selected portraits remain r
     [25, 40],
   ]) {
     await button(page, 'Add ally Top candidate').click();
-    await button(page, 'All').click();
+    await button(page, 'Filter Top').click();
     for (let i = start; i < end; i++) await page.locator('.catalog button[aria-pressed=false]').first().click();
     await button(page, 'Apply').click();
     const more = button(page, 'View all Top ally candidates');

@@ -145,17 +145,18 @@ export default function DraftPage({ onObserve,tools,screenshot,version,state, ui
           const explicit=rolePool(state,team,role),{bestFits,options,reference}=cells.get(`${team}:${role}`)!;
           const editable=!readOnly&&canSelectPick(state,uid,host,team,role)&&canPick(state,team,pick?.championId);
           const pending = blockedRole(team,role), available = canDrop(team,role), roleAvailable=team==='ally'&&roleTarget(role), key = `${team}:${role}`;
+          const openPick=()=>{setActiveTooltip(null);setPicker({kind:'pick',team,role,expected:pick?.championId??null});};
           const selected=options.find(o=>o.selected);
           const name=imported?.name??player?.name??'Free role';
           const render=(option:typeof options[number],close?:()=>void)=>{
             const tooltipKey=key+':'+option.id+(close?':expanded':'');
             return <DraftChampion key={option.id} id={option.id} role={role} team={team} state={state} result={option} pairIndex={pairIndex}
-                fit={exceptionalFit(option,reference,option.blocked)} selected={option.selected} blocked={option.blocked} busy={busy || pending} pickDisabled={!editable||!!state.draftMode&&!state.openDraft&&option.selected} bestFit={bestFits.includes(option.id)} automatic={!!state.draftMode&&!option.selected&&!explicit.includes(option.id)} toggle={true}
+                fit={exceptionalFit(option,reference,option.blocked)} selected={option.selected} blocked={option.blocked} busy={busy || pending} pickDisabled={!editable} bestFit={bestFits.includes(option.id)} automatic={!!state.draftMode&&!option.selected&&!explicit.includes(option.id)} toggle={true}
                 dragDisabled={!canSelectPick(state,uid,host,team,role)}
                 active={activeTooltip===tooltipKey}
                 onActivate={()=>setActiveTooltip(tooltipKey)}
                 onDeactivate={()=>setActiveTooltip(old=>old===tooltipKey ? null : old)}
-                onPick={() => {close?.();setActiveTooltip(null);void change(s=>toggleRoleCandidate(s,team,role,option.id,showBestFits));}}
+                onPick={option.selected?openPick:() => {close?.();setActiveTooltip(null);void change(s=>toggleRoleCandidate(s,team,role,option.id,showBestFits));}}
                 onDragStart={e => start(e,team,role,option.id)} onDragEnd={() => {setDragged(null);setOver(null);}} dragging={!!dragged||!!roleDrag} />;
           };
           return <section key={team} className={`draft-cell ${team}${player?.id === uid ? ' mine' : ''}${available ? ' drop-available' : ''}${over === key ? ' drop-over' : ''}${pending ? ' transfer-pending' : ''}${state.draftMode&&!state.openDraft&&editable?' current-pick':''}${roleAvailable?' role-drop-target':''}${roleAvailable&&roleOver===role?' role-drop-over':''}`}
@@ -166,8 +167,10 @@ export default function DraftPage({ onObserve,tools,screenshot,version,state, ui
             onDrop={e => { e.preventDefault(); if(roleAvailable&&e.dataTransfer.types.includes('application/x-draftroom-role'))finishRole(role);else if (e.dataTransfer.types.includes('application/x-draftroom-pick')) finish(team,role); }}
 >
             <div className="primary-pick">
-              {selected?render(selected):<div className="empty-pick"><RoleIcon role={role}/></div>}
-              {pick&&state.openDraft&&<button className="remove-pick" aria-label={`Remove ${names[pick.championId]} ${team}`} disabled={busy||pending||!editable} onClick={()=>void change(s=>{s.picks[team]=s.picks[team].filter(p=>p.championId!==pick.championId);return record(s,`Removed ${names[pick.championId]}`);})}><Icon name="close" size={13}/></button>}
+              {selected?render(selected):<button className="empty-pick" disabled={!editable||busy||pending}
+                aria-label={`Choose ${roleName(role)} ${team} pick`} onClick={openPick}>
+                <RoleIcon role={role}/>{editable&&!pending&&<Icon name="plus" size={13}/>}</button>}
+              {pick&&(state.openDraft||!state.draftMode)&&<button className="remove-pick" aria-label={`Remove ${names[pick.championId]} ${team}`} disabled={busy||pending||!editable} onClick={()=>void change(s=>{s.picks[team]=s.picks[team].filter(p=>p.championId!==pick.championId);return record(s,`Removed ${names[pick.championId]}`);})}><Icon name="close" size={13}/></button>}
 
             </div>
             <div className="board-seat">

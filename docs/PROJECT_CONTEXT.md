@@ -1,9 +1,9 @@
 # Draftroom — contexte du projet
 
 Point d’entrée pour reprendre le développement sans l’historique des conversations.
-Base d’UX-6A après fusion de la PR #19 (UX-5) — **`2976a52`**.
+Base d’UX-6B après fusion de la PR #20 (UX-6A et bis) — **`bb015ca`**.
 Le [rapport UX-6A](ux6a/README.md) présente les bandeaux, la galerie et le diagnostic UX-6B.
-Cette branche est en revue. Aucun changement Supabase pour UX-6A.
+Le [rapport UX-6B](ux6b/README.md) décrit le catalogue commun, les choix directs, les permissions et la compatibilité sans migration.
 Le [rapport UX-5](home/README.md) documente l’accueil B2, la terminologie et les pistes pour UX-6.
 Le [rapport UX-4](compact-analysis/README.md) décrit l’interface d’Analyze composition introduite par la PR #18.
 Cette passation ne constitue pas une nouvelle vérification distante du schéma,
@@ -274,7 +274,12 @@ et indice ne sont pas des winrates prédits.
   Pas de double occupation, Controlled by ou Use my pool. Imports/remplacements/
   retraits en Room sans confirmation ni toast ; profils sauvegardés inchangés.
 - Candidats collaboratifs pendant la draft ; picks incarnés protégés, avec droits
-  de l’hôte. Ajouter un **nouveau** candidat en draft le sélectionne aussi (027).
+  de l’hôte. Depuis UX-6B, `+` modifie exclusivement les candidats. Le grand
+  portrait ouvre le choix ou le remplacement direct, même hors pool. Les petites
+  options restent immédiates et × retire le pick en Open. La RPC 027 avec
+  sélection automatique reste disponible uniquement pour les anciens clients.
+  Le client actuel utilise `set_role_candidates` ou, pour les candidats adverses
+  temporaires de Ranked, `save_room`. Un pick passe par un seul `save_room`.
   Candidats explicites, Best Fits et compléments populaires partagent un minimum
   de cinq options ; les compléments ne deviennent pas des candidats personnels/picks.
 - Plateau Compact pendant la draft. Les cinq lignes comparent
@@ -327,7 +332,7 @@ et indice ne sont pas des winrates prédits.
   d’origine et cinq pools éditables : pas d’aplatissement irréversible.
 - Le nom du joueur importé ouvre un menu local. Import player remplace le joueur,
   Clear role libère le poste de l’analyse, sans écrire dans Library.
-- **Ici `+` ajoute sans sélectionner.** Un candidat doré est imposé ; recliquer le
+- **Le catalogue conserve un brouillon jusqu’à Apply.** Un candidat doré est imposé ; recliquer le
   libère. Pas de bouton Lock distinct. Unselect all garde profils, pools et bans.
   Reset team rend les cinq rôles anonymes et détache les imports locaux de ce
   camp. Reset all efface aussi l’autre camp, les bans et les résultats, même

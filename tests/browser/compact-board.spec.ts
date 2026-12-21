@@ -65,6 +65,7 @@ test('pool above Support exposes blocked and hidden champions, inspects scores, 
  await expect(grid).toHaveCount(0);
  await expect(support.locator('.tile-selected')).toHaveAttribute('data-champion',id!);
  await support.locator('.tile-selected .champion-choice').click();
+ await expect(page.locator('.cc-dialog')).toBeVisible();await page.keyboard.press('Escape');await support.locator('.remove-pick').click();
  await expect(support.locator('.tile-selected')).toHaveCount(0);
 });
 test('empty draft returns without confirmation',async({page})=>{

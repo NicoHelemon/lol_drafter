@@ -48,7 +48,7 @@ test('empty roles count the three best fits toward the five-option minimum',asyn
  await expect(mid(page).locator('[data-champion="112"]')).toHaveCount(0);
  await expect(mid(page).locator('[data-champion="517"]')).toHaveCount(1);
 });
-test('adding a candidate selects an owned pick, but only edits the pool of another player',async({page})=>{
+test('adding a candidate edits only the pool for owned and other players',async({page})=>{
  const room=fixture();room.host_id='other-host';room.state.players.push({id:'other-player',name:'Top player',role:'Top',pool:[]});
  await seed(page,room);
  await page.getByRole('button',{name:'Add Top candidates',exact:true}).click();
@@ -60,7 +60,8 @@ test('adding a candidate selects an owned pick, but only edits the pool of anoth
  await page.getByRole('button',{name:'Add Mid candidates',exact:true}).click();
  await page.getByRole('textbox',{name:'Search champions'}).fill('Lux');await page.getByRole('button',{name:'Lux',exact:true}).click();
  await page.getByRole('button',{name:'Close',exact:true}).click();
- await expect(mid(page).locator('.draft-champion-tile').first()).toHaveAttribute('data-champion','99');
+ await expect(mid(page).locator('.tile-selected')).toHaveCount(0);
+ await mid(page).locator('[data-champion="99"] .champion-choice').click();
  await expect(mid(page).locator('.tile-selected')).toHaveAttribute('data-champion','99');
  await expect(page.locator('.history')).toContainText('Ally team: Lux → Mid');
  await page.getByRole('button',{name:'Draft settings'}).click();await page.getByRole('checkbox',{name:'Show best fits',exact:true}).uncheck();await expect(mid(page).locator('.draft-champion-tile')).toHaveCount(5);

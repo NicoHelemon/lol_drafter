@@ -10,10 +10,11 @@ import {
 import { RANKS } from '../../domain/scouting';
 import { roleName } from '../../domain/roles';
 import { LinkedMark, Position, Slot, Rank } from './Preview';
-import { Portrait, names, Search } from '../Champions';
+import { Portrait, names } from '../Champions';
 import { accountRoleCatalogue } from '../../lib/accounts';
 import { supabase } from '../../lib/client';
 import { initialState } from '../../data/provider';
+import ChampionCatalogue from '../ChampionCatalogue';
 import PlayerSearch from '../PlayerSearch';
 
 function useMobilePanel() {
@@ -174,7 +175,7 @@ export function GameProfileEditor({
           </div>
         ))}
       </div>
-      <div ref={panel} className="lib-catalogue draft-catalogue">
+      <div ref={panel} className="lib-catalogue">
         <h2>
           <Position role={role} /> <span>Choose champions</span>
           <button
@@ -189,16 +190,13 @@ export function GameProfileEditor({
             Pools ↑
           </button>
         </h2>
-        <Search
+        <ChampionCatalogue
           key={role}
-          autoFocus={false}
           initialRole={role}
           catalogue={catalogue}
           selected={pool}
-          blocked={new Set(pool)}
           disabled={busy}
-          resetQueryAfterChoice
-          onChoose={(id) => update(role, [...pool, id])}
+          onChoose={(id) => update(role, pool.includes(id) ? pool.filter((c) => c !== id) : [...pool, id])}
         />
       </div>
     </div>
