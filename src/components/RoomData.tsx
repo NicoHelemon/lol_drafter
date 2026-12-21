@@ -1,8 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {Dataset,Room} from '../domain/types';
 import {currentStatistics} from '../lib/rooms';
-
-const dateFormat=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Zurich'});
+import DatasetInfo, {dateFormat} from './DatasetInfo';
 export default function RoomData({room,host,busy,onUpdate}:{room:Room;host:boolean;busy:boolean;onUpdate:()=>void}){
  const dataset=room.state.dataset;
  const [latest,setLatest]=useState<Dataset|null>(null),[unavailable,setUnavailable]=useState(false),[updated,setUpdated]=useState(false);
@@ -27,7 +26,7 @@ export default function RoomData({room,host,busy,onUpdate}:{room:Room;host:boole
  if(dataset.fictional)return null;
  const newer=room.state.phase==='live'&&latest&&latest.snapshotId!==dataset.snapshotId;
  return <section className="room-data" aria-label="Room data" aria-live="polite">
-  <span>Data collected: <time dateTime={dataset.importedAt}>{dateFormat.format(new Date(dataset.importedAt))}</time> (Zurich time)</span>
+  <DatasetInfo dataset={dataset}/>
   {newer&&<><span className="data-available" title={`Collected ${dateFormat.format(new Date(latest.importedAt))} (Zurich time)`}>New data available</span>
    {host?<button disabled={busy} onClick={onUpdate} title="Update data for everyone and recalculate scores. Keep picks, bans and candidates.">Update data</button>:<small>The host can update data.</small>}</>}
   {updated&&<span className="data-updated" role="status">Data updated. Scores recalculated.</span>}

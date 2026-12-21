@@ -1,3 +1,4 @@
+import { Icon } from './Visual';
 import BoardPopover from './BoardPopover';
 import {useEffect,useRef,useState} from 'react';
 import type {State} from '../domain/types';
@@ -60,7 +61,7 @@ export default function ScreenshotImport({state,version,busy,onImport}:{state:St
   return()=>{window.removeEventListener('paste',paste);window.removeEventListener('dragover',dragOver);window.removeEventListener('drop',drop);window.removeEventListener('dragleave',leave);};
  },[]);
  return <section className={`screenshot-panel${drag?' image-drop-active':''}`} aria-label="Screenshot import">
-  <BoardPopover label={working?'Recognizing…':'Import screenshot'} forced={drag} show={working?'working':error||notice}>
+  <BoardPopover title="Import screenshot" label={<><Icon name="picture"/><span className="compact-label">{working?'Recognizing…':'Import screenshot'}</span></>} forced={drag} show={working?'working':error||notice}>
   <div className="screenshot-panel-heading"><strong>Import screenshot</strong><span className="muted">Host</span></div>
   <div className="screenshot-drop-area">
    <span className="image-import-symbol" aria-hidden="true">▧</span>

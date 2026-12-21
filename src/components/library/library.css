@@ -10,7 +10,7 @@
   color: var(--text);
   background: #090f19;
   font:
-    14px/1.4 'Segoe UI',
+    14px/1.4 DraftInter,
     Arial,
     sans-serif;
 }
@@ -57,8 +57,7 @@
   margin-left: 9px;
 }
 .lib-head button,
-.lib-actions,
-.lib-controls .primary {
+.lib-actions {
   margin-left: auto;
 }
 .lib-nav {
@@ -128,7 +127,6 @@
 }
 .lib-controls input {
   flex: 1 1 180px;
-  max-width: 520px;
   min-width: 0;
 }
 .lib-controls select {
@@ -822,16 +820,6 @@ body:has(.lib-dialog[open]) {
   .lib-commands input {
     grid-area: 1/1/2/5;
   }
-  .lib-commands:has(.primary) input {
-    grid-column-end: 4;
-  }
-  .lib-controls .primary {
-    grid-area: 1/4/2/5;
-    white-space: nowrap;
-    font-size: 12px;
-    width: 100%;
-    padding-inline: 0;
-  }
   .lib-controls .lib-reset {
     grid-column: 1/-1;
     padding: 4px;
@@ -1035,4 +1023,41 @@ body:has(.lib-dialog[open]) {
 }
 .import-roster .role-image {
   flex: none;
+}
+
+.lib-page {
+  --pad:var(--edge);--line:var(--stroke);--muted:var(--secondary);
+  background:var(--night);font-variant-numeric:tabular-nums
+}
+.lib-head,.lib-nav {
+  min-height:var(--mast);padding-block:6px;flex:none;gap:clamp(8px,1vw,20px);background:var(--nav);
+}
+.lib-nav {min-height:var(--work);background:linear-gradient(100deg,#172638,#101a29 60%)}
+.lib-page .lib-head h1 {flex:none;margin-right:0}
+.lib-head .guide-link {margin-left:auto}
+.lib-page .lib-head>button,.lib-head .sharing>button,.lib-nav>button {
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;
+  height:var(--control);font-size:clamp(12px,.93vw,15px);white-space:nowrap;border-radius:6px
+}
+.lib-page .lib-head>button {border:0;border-radius:0;margin-left:0;background:none;border-left:1px solid var(--line)}
+.lib-head .sharing>button:not(.space-name) {background:none;border-color:transparent}
+.lib-head .sharing>button:enabled:hover,.lib-page .lib-head>button:enabled:hover {color:var(--gold)}
+.lib-head .sharing .space-name {background:#172437;color:var(--ink)}
+.lib-nav>button.lib-actions {margin-left:auto}
+.lib-nav button[aria-selected=true] {background:#312a1d;color:var(--gold);border-color:#a28850}
+@media(max-width:960px){
+  .lib-page .lib-head .brand span {display:none}
+  .lib-head .sharing>button {padding:4px;font-size:12px}
+  .lib-head .sharing .space-name b {max-width:18vw}
+}
+@media(max-width:620px){
+  .lib-page .lib-head {flex-wrap:wrap}
+  .lib-head .sharing {order:5;flex-basis:100%}
+  .lib-head .sharing .space-name b {max-width:43vw}
+  .lib-page .lib-head h1 {flex:1}
+}
+.lib-page .local-library {color:var(--muted);font-size:13px}
+.lib-page .lib-nav>button.lib-actions {width:auto;justify-content:center}
+.lib-page :is(.lib-pool,.lib-tiles,.lib-sample,.lib-faces) .portrait {
+  border:0;clip-path:inset(6% round 5px);transform:scale(1.12)
 }

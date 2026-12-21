@@ -13,6 +13,7 @@ async function lobby(page: Page) {
     ally: Object.fromEntries(ROLES.map((role, i) => [role, ids.slice(0, [25, 1, 3, 8, 15][i])])),
     enemy: { Top: ids.slice(0, 15) },
   };
+  state.lineupTeams = { enemy: { id: 'team1', name: 'Prepared rivals' } };
   state.lineups = {
     enemy: {
       Top: { id: 'test', name: 'An unusually long player name', main_role: 'Top', rank: 'Emerald III' },
@@ -66,6 +67,7 @@ test('all six mode and side combinations preserve preparation and keep rows in p
   const top = page.locator('.draft-page .draft-cell.enemy').first();
   await expect(top).toBeVisible();
   await expect(top).not.toContainText('An unusually long player name');
+  await expect(page.locator('.enemy .team-summary')).not.toContainText('Prepared rivals');
   await page.getByRole('button', { name: 'Add Mid enemy candidates' }).click();
   await page.getByRole('button', { name: 'Ahri', exact: true }).click();
   await page.getByRole('button', { name: 'Close', exact: true }).click();

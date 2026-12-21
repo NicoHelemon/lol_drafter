@@ -1,3 +1,4 @@
+import { Icon } from '../Visual';
 import { Modal, Consent } from './Links';
 import { useEffect, useRef, useState } from 'react';
 import { shared, inviteCode, type Snapshot, type Space } from '../../lib/shared';
@@ -165,7 +166,7 @@ export function Sharing({
         </footer>
       </Modal>
     );
-  if (!scope.ready) return <h1>My library</h1>;
+  if (!scope.ready) return <span className="local-library">My library</span>;
   const titles = {
     choose: 'Switch library',
     create: 'Create library',
@@ -192,16 +193,16 @@ export function Sharing({
         }}
       >
         <b>{space ? (view?.name ?? 'Loading…') : 'My library'}</b>
-        <small>{space ? (view?.owner ? 'Owner' : 'Member') : 'Private'}</small> ▾
+        <small>{space ? (view?.owner ? 'Owner' : 'Member') : 'Private'}</small> <Icon name="down" size={13} />
       </button>
       {view && (
         <button disabled={blocked} onClick={() => show('members')}>
-          {view.members.length} member{view.members.length !== 1 ? 's' : ''}
+          <Icon name="users" /> {view.members.length} member{view.members.length !== 1 ? 's' : ''}
         </button>
       )}
       {view?.owner && (
         <button disabled={blocked} onClick={() => show('invite')}>
-          Invite members
+          <Icon name="copy" /> Invite members
         </button>
       )}
       {copy && !!spaces.length && (

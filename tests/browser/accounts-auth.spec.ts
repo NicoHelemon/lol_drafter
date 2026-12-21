@@ -217,7 +217,9 @@ test('new rooms default to Open draft and seat geometry stays aligned across nam
  s.rolePools={ally:Object.fromEntries(ROLES.map(r=>[r,['58','122','164','54','86']])),enemy:Object.fromEntries(ROLES.map(r=>[r,['58','122','164','54','86']]))};await page.reload();
  async function aligned(live:boolean){
   const seats=page.locator('.draft-cell');await expect(seats).toHaveCount(10);
-  const positions=await seats.evaluateAll(nodes=>nodes.map(n=>{const rect=n.getBoundingClientRect(),identity=n.querySelector('.board-seat,.lobby-seat')!,tile=n.querySelector('.primary-pick,.board-add')!.getBoundingClientRect();return {y:tile.top-rect.top,x:tile.left-rect.left,h:identity.getBoundingClientRect().height};}));
+  const positions=await seats.evaluateAll(nodes=>nodes.map(n=>{const rect=n.getBoundingClientRect(),identity=n.querySelector('.board-seat,.lobby-seat')!,tile=n.querySelector('.primary-pick,.board-add')!.getBoundingClientRect();// Match the same inset after reflecting the allied desktop cells.
+    const fromRight = innerWidth >= 760 && n.classList.contains('ally');
+    return {y:tile.top-rect.top,x:fromRight?rect.right-tile.right:tile.left-rect.left,h:identity.getBoundingClientRect().height};}));
   expect(Math.max(...positions.map(p=>p.y))-Math.min(...positions.map(p=>p.y))).toBeLessThanOrEqual(1);expect(Math.max(...positions.map(p=>p.x))-Math.min(...positions.map(p=>p.x))).toBeLessThanOrEqual(1);expect(new Set(positions.map(p=>p.h)).size).toBe(1);
   const overflows=await seats.locator('.board-seat,.lobby-seat').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+1).length);expect(overflows).toBe(0);
  }

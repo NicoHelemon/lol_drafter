@@ -16,7 +16,7 @@ dialog.account-panel {
   margin: auto;
   padding: 0 var(--inset) 26px;
   font:
-    14px/1.45 'Segoe UI',
+    14px/1.45 DraftInter,
     Arial,
     sans-serif;
   text-align: left;

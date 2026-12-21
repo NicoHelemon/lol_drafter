@@ -2,7 +2,7 @@ import {useId,useLayoutEffect,useRef,useState,type ReactNode,type RefObject} fro
 
 // Fixed positioning keeps the row geometry unchanged. Re-anchor on resize,
 // scrolling and asynchronous changes to the contents.
-export function useBoardPopover(open:boolean,close:()=>void,button:RefObject<HTMLButtonElement|null>,panel:RefObject<HTMLDivElement|null>){
+export function useBoardPopover(open:boolean,close:()=>void,button:RefObject<HTMLButtonElement|null>,panel:RefObject<HTMLDivElement|null>,align:'trigger'|'viewport-end'='trigger'){
  const dismiss=useRef(close);
  dismiss.current=close;
  useLayoutEffect(()=>{
@@ -13,7 +13,8 @@ export function useBoardPopover(open:boolean,close:()=>void,button:RefObject<HTM
    const rect=trigger.getBoundingClientRect(),below=innerHeight-rect.bottom-14,above=rect.top-14;
    const up=below<box.scrollHeight && above>below;
    box.style.maxHeight=Math.max(100,Math.min(innerHeight*.76,up?above:below))+'px';
-   box.style.left=Math.max(8,Math.min(rect.right-box.offsetWidth,innerWidth-box.offsetWidth-8))+'px';
+   const right=align==='viewport-end'?innerWidth-8:Math.min(rect.right,innerWidth-8);
+   box.style.left=Math.max(8,right-box.offsetWidth)+'px';
    box.style.top=Math.max(8,Math.min(up?rect.top-box.offsetHeight-6:rect.bottom+6,innerHeight-box.offsetHeight-8))+'px';
   }
   function outside(e:Event){
@@ -41,11 +42,11 @@ export function useBoardPopover(open:boolean,close:()=>void,button:RefObject<HTM
    document.removeEventListener('focusin',outside);
    document.removeEventListener('keydown',escape);
   };
- },[open,button,panel]);
+ },[open,button,panel,align]);
 }
 
-export default function BoardPopover({label,children,className='',show=false,forced=false}:{
- label:ReactNode;children:ReactNode;className?:string;show?:boolean|string;forced?:boolean;
+export default function BoardPopover({label,children,title,className='',show=false,forced=false}:{
+ label:ReactNode;title?:string;children:ReactNode;className?:string;show?:boolean|string;forced?:boolean;
 }){
  const [expanded,setExpanded]=useState(false);
  const id=useId(),button=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
@@ -53,7 +54,7 @@ export default function BoardPopover({label,children,className='',show=false,for
  useLayoutEffect(()=>{if(show)setExpanded(true);},[show]);
  useBoardPopover(open,()=>setExpanded(false),button,panel);
  return <div className={'board-pop '+className}>
-  <button ref={button} aria-expanded={open} aria-controls={id} onClick={()=>setExpanded(!expanded)}>{label}</button>
+  <button ref={button} title={title} aria-expanded={open} aria-controls={id} onClick={()=>setExpanded(!expanded)}>{label}</button>
   <div className="board-flyout" ref={panel} hidden={!open} id={id}>{children}</div>
  </div>;
 }

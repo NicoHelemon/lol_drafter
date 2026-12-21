@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import type {Room} from '../domain/types';
 import {recoverInvitation,savedInvitation,rememberInvitation,invitationUrl} from '../lib/invitations';
 import {errorMessage} from '../lib/errors';
-import ExternalArrow from './ExternalArrow';
+import { Icon } from './Visual';
 
 export default function InvitationButton({room,uid,token,onToken}:{room:Room;uid:string;token:string;onToken:(token:string)=>void}){
  const [working,setWorking]=useState(false),[manual,setManual]=useState(''),[error,setError]=useState(''),[copied,setCopied]=useState(false);
@@ -19,7 +19,7 @@ export default function InvitationButton({room,uid,token,onToken}:{room:Room;uid
   }catch(e){setError(errorMessage(e));}finally{setWorking(false);}
  }
  return <>
-  <button ref={button} disabled={working} title="Copy a private link so others can join this room" onClick={()=>void copy()}>{working?'Preparing invitation…':'Copy invitation'} <ExternalArrow/></button>
+  <button className="copy-room" ref={button} disabled={working} title="Copy a private link so others can join this room" onClick={()=>void copy()}><Icon name="copy"/><span className="compact-label">{working?'Preparing invitation…':'Copy invitation'}</span></button>
   {copied&&<span className="invitation-status" role="status">Invitation copied</span>}
   {error&&<span className="invitation-error" role="alert">{error}</span>}
   {manual&&<div className="modal-backdrop" onMouseDown={e=>{if(e.currentTarget===e.target)setManual('');}}>

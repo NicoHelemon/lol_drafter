@@ -1,3 +1,4 @@
+import { Brand } from './Visual';
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import GuideLink from './GuideLink';
 
@@ -47,15 +48,7 @@ export function AccountHeader({
   return (
     <div className="access-head">
       <div className="access-top">
-        <span className="access-logo">
-          <svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M12 1 23 12 12 23 1 12Z" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path fill="var(--gold)" d="M12 6 18 12 12 18 6 12Z" />
-          </svg>
-          <span>
-            DRAFT<span>ROOM</span>
-          </span>
-        </span>
+        <span className="access-logo"><Brand /></span>
         <GuideLink />
         <button type="button" aria-label="Close account" disabled={busy} onClick={onClose}>
           <Glyph name="close" />

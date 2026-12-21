@@ -1,3 +1,4 @@
+import { Brand, Icon } from './components/Visual';
 import HomePage from './pages/HomePage';
 import BoardPopover from './components/BoardPopover';
 import './scouting.css';
@@ -507,33 +508,30 @@ export default function App() {
   return (
     <div className={live?"app compact":"app compact lobby"}>
       <header>
-        <a className="brand" href="/">
-          ◈{" "}
-          <span>
-            DRAFT<span className="gold">ROOM</span>
-          </span>
-        </a>
+        <a className="brand" aria-label="Draftroom" href="/"><Brand /></a>
         {state&&<div className="session">
           <h1 aria-label={room.name} title={room.name}>{room.name}</h1>
+          <RoomData key={room.id} room={room} host={host} busy={busy} onUpdate={()=>void refreshData()}/>
           {supabase&&<InvitationButton key={room.id} room={room} uid={uid} token={invite} onToken={setInvite}/>}
-          <BoardPopover className="board-roster" label={state.players.length+(state.players.length===1?' participant':' participants')}>
+          <BoardPopover className="board-roster" title="Participants" label={<><Icon name="users"/>{state.players.length}<span className="compact-label">{state.players.length===1?' participant':' participants'}</span></>}>
             <Participants showRoles
             players={state!.players}
             hostId={room.host_id} uid={uid} busy={busy} onTransfer={id=>void handOver(id)} onObserve={()=>void takeRole(null)}
             online={online}
           />
           </BoardPopover>
+          <span className="connection" title={sync}>
+            <i className={supabase ? "dot" : "dot amber"} />
+            <span className={sync==='Connected'?'sr-only':''}>{sync}</span>
+          </span>
           <span className="session-user" title={me?.name}>{me?.name}</span>
           {host&&<b className="host-badge">HOST</b>}
           {readOnly&&<span className="watching" title="Take a free role to participate">Observing</span>}
-          <button title="Leave this room personally; the others can continue" disabled={busy} onClick={() => void exitRoom()}>
-                Leave room
+          <GuideLink/>
+          <button className="leave-room" title="Leave this room personally; the others can continue" disabled={busy} onClick={() => void exitRoom()}>
+                <Icon name="leave"/> <span className="compact-label">Leave room</span>
               </button>
         </div>}
-        <div className="header-tools"><GuideLink/><span className="connection">
-          <i className={supabase ? "dot" : "dot amber"} />
-          {sync}
-        </span></div>
       </header>
         <main>
           {state!.phase === "setup" ? (
@@ -541,7 +539,6 @@ export default function App() {
               chooseMode={mode=>void chooseMode(mode)}
               start={()=>void change(s=>record(startDraft(s),"Draft started"))}
               observe={()=>void takeRole(null)}
-              dataPanel={<RoomData key={room.id} room={room} host={host} busy={busy} onUpdate={()=>void refreshData()}/>}
               state={state!}
               uid={uid}
               host={host} readOnly={readOnly}
@@ -563,14 +560,14 @@ export default function App() {
             />
           ) : (
             <DraftPage onObserve={()=>void takeRole(null)}
+              screenshot={host&&
+                state!.openDraft&&<ScreenshotImport key={room.id} state={state!} version={room.version} busy={busy} onImport={screenshotImport}/>}
               tools={host&&<>
-                {state!.openDraft&&<ScreenshotImport key={room.id} state={state!} version={room.version} busy={busy} onImport={screenshotImport}/>}
                 <button title="Clear all picks and bans, keeping roles, candidate lists and the current mode" disabled={busy} onClick={()=>void run(async()=>{
                 try{setRoom(await clearDraft(room));setPicker(null);setSwaps([]);setPickSwaps([]);}catch(e){setRoom(await readRoom(room.id));throw e;}
-              })}>Reset draft</button>
-                <button title="Return everyone to the lobby and clear picks, bans and draft history; keep roles, profiles and pools" disabled={busy} onClick={()=>void historyAction('lobby')}>Back to lobby</button>
+              })}><Icon name="reset"/>Reset draft</button>
+                <button title="Return everyone to the lobby and clear picks, bans and draft history; keep roles, profiles and pools" disabled={busy} onClick={()=>void historyAction('lobby')}><Icon name="back"/>Back to lobby</button>
               </>}
-              dataPanel={<RoomData key={room.id} room={room} host={host} busy={busy} onUpdate={()=>void refreshData()}/>}
               version={room.version}
               state={state!}
               uid={uid}

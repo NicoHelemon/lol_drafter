@@ -121,7 +121,7 @@ test('enemy suggestions use the visible pool even when better statistical fits a
  const malphite=top.getByRole('button',{name:'Pick Malphite Top enemy'});
  await expect(top.locator('[data-best-fit]')).toHaveCount(3);
  await expect(malphite).toHaveCount(0);
- await page.getByRole('checkbox',{name:'Show best fits'}).uncheck();
+ await page.getByRole('button',{name:'Draft settings'}).click();await page.getByRole('checkbox',{name:'Show best fits'}).uncheck();
  await malphite.hover();
  const tip=page.getByRole('tooltip');
  await expect(tip.locator('.contribution-row > .role-image')).toHaveCount(5);

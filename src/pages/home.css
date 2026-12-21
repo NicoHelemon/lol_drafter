@@ -1,15 +1,3 @@
-@font-face {
-  font-family: HomeInter;
-  src: url(./inter-400.woff);
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: HomeInter;
-  src: url(./inter-700.woff);
-  font-weight: 700;
-  font-display: swap;
-}
 .home-page {
   --pad: clamp(24px, 3.7vw, 66px);
   --inset: clamp(23px, 2.2vw, 42px);
@@ -18,7 +6,7 @@
   --spacing: clamp(15px, 2.4vh, 30px);
   --rows: clamp(12px, 1.8vh, 23px);
   font:
-    14px HomeInter,
+    14px DraftInter,
     Arial,
     sans-serif;
   color: #edf2f9;
