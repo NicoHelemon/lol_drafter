@@ -54,30 +54,29 @@ export default function RoomCatalogue({
           : [];
   const pending = team === 'ally' && role !== undefined && pendingRoles.has(role);
   const changed = p.kind === 'pick' && (current ?? null) !== p.expected;
+  const banChanged = p.kind === 'bans' && p.target && s.bans[team][p.target.slot] !== p.target.id;
   const slot =
     p.kind === 'ban' ? p.slot : p.kind === 'bans' ? (p.target?.slot ?? s.bans[team].indexOf(null)) : -1;
   const locked =
     p.kind === 'pick'
       ? s.phase !== 'live' || !canPick(s, team, current) || !canSelectPick(s, uid, host, team, p.role)
       : p.kind !== 'candidates' && !canBan(s, team, slot);
-  const notice = changed
-    ? 'This pick changed. Reopen the selector.'
-    : pending
-      ? 'Swap pending'
-      : locked
-        ? 'This turn is locked.'
-        : error;
-  const disabled = busy || pending || locked || changed;
+  const notice = banChanged
+    ? 'This ban changed. Reopen the selector.'
+    : changed
+      ? 'This pick changed. Reopen the selector.'
+      : pending
+        ? 'Swap pending'
+        : locked
+          ? 'This turn is locked.'
+          : error;
+  const disabled = busy || pending || locked || changed || !!banChanged;
   const close = () => setPicker(null);
   useEffect(() => {
-    if (
-      !busy &&
-      s.openDraft &&
-      p.kind === 'bans' &&
-      (p.target ? s.bans[team][p.target.slot] !== p.target.id : slot < 0)
-    )
-      setPicker(null);
-  }, [p, busy, s.openDraft, s.bans, team, slot, setPicker]);
+    // A successful first ban changes its target before the next free slot is selected.
+    // Only close a continuous Open session once no free slots remain.
+    if (!busy && s.openDraft && p.kind === 'bans' && !p.target && slot < 0) setPicker(null);
+  }, [p, busy, s.openDraft, slot, setPicker]);
 
   async function choose(id: string) {
     if (disabled) return false;
