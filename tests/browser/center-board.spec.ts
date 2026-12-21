@@ -54,26 +54,30 @@ test('center axis, mirrored pool order and header survive the lobby to draft tra
       for (const team of ['ally', 'enemy']) {
         const cell = row.locator('.draft-cell.' + team);
         await expect(cell.locator('.pool-more')).toBeVisible();
-        const centers = await cell.evaluate((node) => {
-          const mid = (e: Element) => {
-            const b = e.getBoundingClientRect();
-            return b.x + b.width / 2;
-          };
-          return [
-            '.board-add',
-            '.pool-more',
-            '.pool-option:nth-child(3)',
-            '.pool-option:nth-child(2)',
-            '.board-seat,.lobby-seat',
-            '.primary-pick',
-          ].flatMap((s) => {
-            const el = node.querySelector(s);
-            return el ? [mid(el)] : [];
+        // ResizeObserver reconciles capacity after the viewport has resized.
+        // Wait for both the counter and the first two options to fit their strip.
+        await expect(async () => {
+          const centers = await cell.evaluate((node) => {
+            const mid = (e: Element) => {
+              const b = e.getBoundingClientRect();
+              return b.x + b.width / 2;
+            };
+            return [
+              '.board-add',
+              '.pool-more',
+              '.pool-option + .pool-option',
+              '.pool-option',
+              '.board-seat,.lobby-seat',
+              '.primary-pick',
+            ].flatMap((s) => {
+              const el = node.querySelector(s);
+              return el ? [mid(el)] : [];
+            });
           });
-        });
-        expect(centers.length).toBeGreaterThanOrEqual(5);
-        expect(centers).toEqual([...centers].sort((a, b) => (team === 'ally' ? a - b : b - a)));
-        expect(centers.every((x) => (team === 'ally' ? x < width / 2 : x > width / 2))).toBe(true);
+          expect(centers).toHaveLength((await cell.locator('.primary-pick').count()) + 5);
+          expect(centers).toEqual([...centers].sort((a, b) => (team === 'ally' ? a - b : b - a)));
+          expect(centers.every((x) => (team === 'ally' ? x < width / 2 : x > width / 2))).toBe(true);
+        }).toPass({ timeout: 5000 });
       }
     }
     return positions;
