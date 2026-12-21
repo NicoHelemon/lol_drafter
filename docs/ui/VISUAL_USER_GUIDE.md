@@ -1,18 +1,16 @@
-# Visual user guide
+# User guide
 
-`/guide` is a standalone public page. The header link opens it in a new tab from home, room preparation and the draft. The account dialog also exposes the link. The guide does not mount the room application or initialize its authentication client, so opening it cannot resume a room or modify a draft.
+The [UX-7A review and gallery](../ux7a/README.md) cover the interface and content. The standalone route is `/guide`. The browser fragment identifies the article, for example `/guide#pick`. Keep existing fragments stable when editing a title. Add a redirect in `src/guide/search.ts` before retiring a fragment.
 
-Five chapters cover entry, preparation, guided drafting and corrections, score interpretation, and screenshot import. Secondary explanations are collapsible; reading the main path requires no interaction. Images are actual browser captures of the current app, with neutral disposable local example rooms and illustrative demo scores. Numbered spotlight overlays are HTML/SVG, with equivalent explanations in adjacent text. Full-size images can be opened separately. The layout adapts to mobile and has print styling.
+## Editing an article
 
-## Update only what changes
+1. Open the appropriate collection in [src/guide](../../src/guide). Give the article a unique lowercase ID, short navigation label, question, direct answer, search terms and related IDs. The renderer accepts **bold** and inline keyboard labels. It never evaluates HTML from the article.
+2. Add steps for actions, sections for explanations and details for optional technical depth. Keep dialog names, button labels and capitalization aligned with the live component.
+3. For an illustration, add its description to `illustrations` in `model.ts` and supply a WebP with the same stem in `public/guide`. Use a fictional setup. Check the frame for account identifiers, invitations and private pools. Review small screens and the enlarged view.
+4. Run `npm test -- tests/guide.test.ts` and the browser checks in `tests/browser/user-guide.spec.ts` and `tests/browser/accounts-auth.spec.ts`. Update the question inventory alongside editorial changes.
 
-Keep the guide aligned with changes to user behavior, permissions, score meanings or action labels. Small layout differences do not require replacing the entire guide.
+## Review captures
 
-To refresh captures:
+With a local development server running, run `node scripts/capture-guide.mjs`. The optional first argument sets the output directory. The default is `test-results/guide`. Set `GUIDE_ORIGIN` for another server and `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for a system Chromium installation. The script captures the rendered guide and practice session. Publishing approved media and replacing the recorded lesson remain separate editorial steps.
 
-1. Start a local development server: `npm run dev -- --port 5173`.
-2. Run `node scripts/capture-guide.mjs` (set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` when needed).
-3. Inspect `public/guide/*.png` and their spotlight coordinates in `src/pages/guide-screens.json`.
-4. Check desktop and mobile `/guide`, and update its visible date if content changed.
-
-The capture script uses localStorage for local example rooms only. Its one public-site visit is read-only, capturing the real home page wording without creating a shared room or signing in. No user dataset image, room invitation, account information or private screenshot is included in the guide.
+Keep the guide entry independent of App and authentication. Verify any new practice controls with an existing account and room marker in storage. Only use the synthetic dataset and in-memory actions.

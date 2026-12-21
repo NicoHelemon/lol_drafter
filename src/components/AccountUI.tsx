@@ -49,7 +49,7 @@ export function AccountHeader({
     <div className="access-head">
       <div className="access-top">
         <span className="access-logo"><Brand /></span>
-        <GuideLink />
+        <GuideLink article="profile" />
         <button type="button" aria-label="Close account" disabled={busy} onClick={onClose}>
           <Glyph name="close" />
         </button>

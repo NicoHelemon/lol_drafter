@@ -158,7 +158,7 @@ export default function PersonalProfile({ account, onChange, onClose }: Props) {
           </span>
           <h1>{onboarding ? 'Set up your player profile' : 'My profile'}</h1>
           {!onboarding && <MyShares />}
-          <GuideLink />
+          <GuideLink article="profile" />
           <button disabled={busy} aria-label="Close account" onClick={cancel}>
             <Icon name="close" />
           </button>

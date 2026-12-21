@@ -111,7 +111,7 @@ export default function AnalysisPage() {
               !dataError && <small role="status">Loading dataset…</small>
             )}
           </div>
-          <GuideLink />
+          <GuideLink article="analysis" />
           <a className="home" href="/">
             <Icon name="back" size={14} /> Home
           </a>

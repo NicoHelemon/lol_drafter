@@ -5,7 +5,6 @@ import { useContext, useLayoutEffect, useRef, type ReactNode, useEffect, useMemo
 import { evaluateSwaps, slot, swapIndex, swapPlan, type Swap } from '../domain/suggestedSwaps';
 import { roleName } from '../domain/roles';
 import type { Pair, State, Team, Role } from '../domain/types';
-import { loadSwapFragments } from '../lib/rooms';
 import { names, Portrait } from './Champions';
 import { RoleIcon } from './RoleIcon';
 import './suggestedSwaps.css';
@@ -27,7 +26,8 @@ function useSwaps(state: State, base: Map<string, Pair>) {
   useEffect(() => {
     if (!request) return;
     let active = true;
-    loadSwapFragments(dataset,keys).then(fragments => {
+    // A synthetic board has no snapshot and must never initialize an authenticated client.
+    import('../lib/rooms').then(({loadSwapFragments}) => loadSwapFragments(dataset,keys)).then(fragments => {
       if (active) setLoaded({key:request, fragments});
     }).catch(() => {
       if (active) setLoaded({key:request, fragments:null});

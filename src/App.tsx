@@ -634,7 +634,7 @@ export default function App() {
           </button>
         </div>
       )}
-      {picker&&room&&<RoomCatalogue picker={picker} room={room} uid={uid} busy={busy} error={error}
+      {picker&&room&&<RoomCatalogue saveRoom={saveRoom} setCandidates={setCandidates} picker={picker} room={room} uid={uid} busy={busy} error={error}
         pendingRoles={pendingRoles} setPicker={next=>setPicker(prev=>prev?next:null)} commit={commitPicker}/>}
     </div>
   );

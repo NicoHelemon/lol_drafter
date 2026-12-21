@@ -6,7 +6,7 @@ import { roleName } from '../domain/roles';
 import { canSelectPick } from '../domain/pickPermissions';
 import { canPick, canBan, chooseBan } from '../domain/progression';
 import { record } from '../domain/state';
-import { saveRoom, setCandidates } from '../lib/rooms';
+import type { saveRoom as save, setCandidates as setPool } from '../lib/rooms';
 import { names } from './Champions';
 import { Icon, roles } from './Visual';
 import ChampionCatalogue, { CatalogueDialog } from './ChampionCatalogue';
@@ -19,6 +19,8 @@ export default function RoomCatalogue({
   busy,
   error,
   setPicker,
+  saveRoom,
+  setCandidates,
   commit,
 }: {
   picker: Picker;
@@ -28,6 +30,8 @@ export default function RoomCatalogue({
   busy: boolean;
   error: string;
   setPicker: (next: Picker | null) => void;
+  saveRoom: typeof save;
+  setCandidates: typeof setPool;
   commit: (write: () => Promise<Room>) => Promise<boolean>;
 }) {
   const { state: s } = room,

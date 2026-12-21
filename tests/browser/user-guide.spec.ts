@@ -1,31 +1,168 @@
+import { articles } from '../../src/guide/search';
 import { createGuestRoom } from './create-room';
-import {test,expect} from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-test('guide opens beside home, lobby and draft without changing the active room',async({page,context})=>{
- await page.goto('/');
- async function openGuide(){
-  const url=page.url(),before=await page.evaluate(()=>({room:localStorage.getItem('draftroom-demo'),current:localStorage.getItem('draftroom-current')}));
-  const popup=context.waitForEvent('page');await page.locator('header').getByRole('link',{name:/^User guide/}).click();const guide=await popup;
-  await expect(guide).toHaveURL(/\/guide$/);await expect(guide.getByRole('heading',{level:1})).toHaveText('User guide');await expect(page).toHaveURL(url);
-  expect(await page.evaluate(()=>({room:localStorage.getItem('draftroom-demo'),current:localStorage.getItem('draftroom-current')}))).toEqual(before);
+test('guide opens beside home, lobby and draft without changing the active room', async ({
+  page,
+  context,
+}) => {
+  const media: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/guide/') && !r.url().includes('/src/')) media.push(r.url());
+  });
+  await page.goto('/');
+  async function openGuide() {
+    const url = page.url(),
+      before = await page.evaluate(() => ({
+        room: localStorage.getItem('draftroom-demo'),
+        current: localStorage.getItem('draftroom-current'),
+      }));
+    const popup = context.waitForEvent('page');
+    await page
+      .locator('header')
+      .getByRole('link', { name: /^User guide/ })
+      .click();
+    const guide = await popup;
+    await expect(guide).toHaveURL(/\/guide$/);
+    await expect(guide.getByRole('heading', { level: 1 })).toHaveText(
+      'How do I pick a champion outside the pool?',
+    );
+    await expect(page).toHaveURL(url);
+    expect(
+      await page.evaluate(() => ({
+        room: localStorage.getItem('draftroom-demo'),
+        current: localStorage.getItem('draftroom-current'),
+      })),
+    ).toEqual(before);
+    await guide.close();
+  }
+  await openGuide();
+  await createGuestRoom(page, 'Guide check');
+  await expect(page.getByRole('heading', { name: 'Ally team', exact: true })).toBeVisible();
+  await openGuide();
+  await page.getByRole('button', { name: 'Start draft' }).click();
+  await expect(page.getByRole('heading', { name: 'Draft board', exact: true })).toBeVisible();
+  await openGuide();
+  expect(media).toEqual([]);
+});
+
+test('sign-in keeps guide access and preserves an unfinished sign-in form', async ({ page, context }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Account access' });
+  await dialog.getByLabel('Login name or email').fill('unfinished_login');
+  const popup = context.waitForEvent('page');
+  await dialog.getByRole('link', { name: /^User guide/ }).click();
+  const guide = await popup;
+  await expect(guide.getByRole('navigation', { name: 'Guide chapters' })).toBeVisible();
+  await expect(dialog.getByLabel('Login name or email')).toHaveValue('unfinished_login');
   await guide.close();
- }
- await openGuide();await createGuestRoom(page, 'Guide check');await expect(page.getByRole('heading',{name:'Ally team',exact:true})).toBeVisible();await openGuide();
- await page.getByRole('button',{name:'Start draft'}).click();await expect(page.getByRole('heading',{name:'Draft board',exact:true})).toBeVisible();await openGuide();
 });
 
-test('sign-in keeps guide access and preserves an unfinished sign-in form',async({page,context})=>{
- await page.goto('/');await page.getByRole('button',{name:'Sign in',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Account access'});await dialog.getByLabel('Login name or email').fill('unfinished_login');
- const popup=context.waitForEvent('page');await dialog.getByRole('link',{name:/^User guide/}).click();const guide=await popup;await expect(guide.getByRole('navigation',{name:'Guide chapters'})).toBeVisible();await expect(dialog.getByLabel('Login name or email')).toHaveValue('unfinished_login');await guide.close();
+test('mobile contents, links, history, keyboard search and refresh', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/guide');
+  const nav = page.getByRole('navigation', { name: 'Guide chapters' });
+  await expect(nav).toBeHidden();
+  await page.getByRole('button', { name: 'Contents' }).click();
+  await nav.getByRole('button', { name: 'Scores & stats' }).click();
+  await nav.getByRole('link', { name: 'Draft advantage' }).click();
+  await expect(nav).toBeHidden();
+  await expect(page).toHaveURL(/#scores$/);
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('What does the number between the teams mean?');
+  await page.locator('.related a').first().click();
+  await expect(page).toHaveURL(/#individual$/);
+  await page.goBack();
+  await expect(page.locator('h1')).toContainText('between the teams');
+  await page.goForward();
+  await expect(page.locator('h1')).toContainText('rank higher');
+  await page.keyboard.press('/');
+  const input = page.getByRole('combobox');
+  await expect(input).toBeFocused();
+  await input.fill('zzzz');
+  await expect(page.getByText(/No matching questions/)).toBeVisible();
+  await input.fill('invite');
+  await input.press('ArrowDown');
+  await input.press('Enter');
+  await expect(page).toHaveURL(/#shared$/);
+  await expect(page.locator('h1')).toBeFocused();
+  await page.keyboard.press('/');
+  await input.fill('Monte-Carlo');
+  await input.press('Enter');
+  await page.locator('summary').last().click();
+  await expect(page.locator('details[open]')).toContainText('mirror');
+  await page.keyboard.press('/');
+  await input.fill('pick');
+  await input.press('Escape');
+  await expect(page.getByRole('listbox')).toBeHidden();
 });
-
-test('standalone guide loads all real screenshots on mobile without auth requests or horizontal overflow',async({page})=>{
- const backend:string[]=[];page.on('request',r=>{if(/\/auth\/|\/rest\/|\/realtime\//.test(r.url()))backend.push(r.url());});
- await page.setViewportSize({width:390,height:844});await page.goto('/guide');
- const nav=page.getByRole('navigation',{name:'Guide chapters'});await expect(nav.getByRole('link')).toHaveCount(5);
- await nav.getByRole('link',{name:'Read scores',exact:true}).click();await expect(page).toHaveURL(/#scores$/);await expect(page.getByRole('heading',{name:'Scores and team advantage'})).toBeInViewport();
- await page.getByText('Finding champions & personal pools',{exact:true}).click();
- for(const image of await page.locator('.guide-screen img').all()){await image.scrollIntoViewIfNeeded();await expect(image).toBeVisible();expect(await image.evaluate((el:HTMLImageElement)=>el.complete&&el.naturalWidth>0)).toBe(true);}
- expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(backend).toEqual([]);
- await page.getByRole('link',{name:'Back to top'}).click();await expect(page.getByRole('heading',{level:1})).toBeInViewport();
+test('every article fits mobile and every screenshot loads and enlarges', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/guide');
+  for (const item of articles) {
+    await page.evaluate((id) => {
+      location.hash = id;
+    }, item.id);
+    await expect(page.locator('h1')).toHaveText(item.title);
+    if (item.image) {
+      const image = page.locator('.shot img');
+      await image.scrollIntoViewIfNeeded();
+      await image.evaluate((el: HTMLImageElement) => el.decode());
+      await image.click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), item.id).toBe(true);
+  }
+  await page.goto('/guide#pool');
+  await page.getByRole('button', { name: 'Enlarge screenshot' }).click();
+  await page.mouse.click(2, 2);
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+test('video waits for a gesture, seeks directly to steps and leaves with the article', async ({ page }) => {
+  const loads: string[] = [];
+  page.on('request', (r) => {
+    if (/\.(webm|mp4)$/.test(r.url())) loads.push(r.url());
+  });
+  await page.goto('/guide');
+  const video = page.locator('video');
+  await expect(video).toBeVisible();
+  expect(loads).toEqual([]);
+  await page.getByRole('button', { name: /Play step 3/ }).click();
+  await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThan(6);
+  await video.evaluate((el: HTMLVideoElement) => el.pause());
+  await expect(video).toHaveJSProperty('controls', true);
+  await page.getByRole('button', { name: /Play step 1/ }).click();
+  await expect(video).toHaveJSProperty('paused', false);
+  expect(await video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeLessThan(4);
+  await page.locator('.related a').first().click();
+  await expect(video).toHaveCount(0);
+});
+test('the guide loads no media in other workspaces and fits the review viewports', async ({ page }) => {
+  const loads: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/guide/') && !r.url().includes('/src/')) loads.push(r.url());
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create room' }).first().waitFor();
+  await page.goto('/analysis');
+  await page.getByText('Draft analysis', { exact: true }).first().waitFor();
+  expect(loads).toEqual([]);
+  await page.goto('/guide');
+  for (const [width, height] of [
+    [1920, 1080],
+    [1440, 900],
+    [1366, 768],
+    [1280, 650],
+    [960, 768],
+    [800, 720],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.getByRole('button', { name: 'Play video' })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });

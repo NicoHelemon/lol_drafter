@@ -1,7 +1,7 @@
 # Draftroom — contexte du projet
 
 Point d’entrée pour reprendre le développement sans l’historique des conversations.
-Base d’UX-6C après fusion de la PR #21 (UX-6B) — **`5de2a8e`**.
+UX-7A starts from **`fa29a8e`**, after UX-6C (PR #22). See the [guide review and gallery](ux7a/README.md).
 Le [rapport UX-6C](ux6c/README.md) décrit les inspections, les confirmations, le clavier et les limites des essais.
 Le [rapport UX-6A](ux6a/README.md) présente les bandeaux, la galerie et le diagnostic UX-6B.
 Le [rapport UX-6B](ux6b/README.md) décrit le catalogue commun, les choix directs, les permissions et la compatibilité sans migration.

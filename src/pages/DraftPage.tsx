@@ -36,6 +36,7 @@ function historyLabel(entry:string) {
 interface Props {
   onObserve:()=>void;tools:React.ReactNode;screenshot:React.ReactNode;
   version: number;
+  persistPreferences?: boolean;
   state: State; uid: string; host:boolean; hostId:string; busy: boolean;readOnly?:boolean;
   change: (fn: (s: State) => State) => Promise<void>;
   setPicker: (p: Picker) => void;
@@ -44,10 +45,10 @@ interface Props {
   onSavePool?:(role:Role)=>void;claimRole:(role:Role)=>void;pendingRoles?: Set<Role>;undoCount:number;redoCount:number;onHistory:(action:'undo'|'redo')=>void;
 }
 type DragPick = { team: Team; role: Role; championId: string };
-export default function DraftPage({ onObserve,tools,screenshot,version,state, uid, host, hostId, busy,readOnly=false,claimRole,onSavePool, change, setPicker, onMove,onRoleMove,undoCount,redoCount,onHistory, pendingRoles = new Set() }: Props) {
+export default function DraftPage({ onObserve,tools,screenshot,persistPreferences=true,version,state, uid, host, hostId, busy,readOnly=false,claimRole,onSavePool, change, setPicker, onMove,onRoleMove,undoCount,redoCount,onHistory, pendingRoles = new Set() }: Props) {
   const associatedPlayers = new Map(state.players.map(player => [player.role, player]));
   const pairIndex=useMemo(()=>indexPairs(state.dataset.pairs),[state.dataset.pairs]);
-  const [showBestFits,setShowBestFits]=useState(()=>{try{return localStorage.getItem('draftroom-show-best-fits')!=='false';}catch{return true;}});
+  const [showBestFits,setShowBestFits]=useState(()=>{try{return !persistPreferences||localStorage.getItem('draftroom-show-best-fits')!=='false';}catch{return true;}});
   const cells=useMemo(()=>new Map(ROLES.flatMap(role=>(['ally','enemy'] as Team[]).map(team=>{
     const generated=draftCandidates(state,team,role,showBestFits,pairIndex);
     return [`${team}:${role}`,{...generated,options:candidates(generated.pool,role,team,state,names,pairIndex),reference:fitReference(role,team,state,pairIndex)}] as const;
@@ -99,7 +100,7 @@ export default function DraftPage({ onObserve,tools,screenshot,version,state, ui
       </DraftProgress>
       {screenshot}
       <BoardPopover className="room-preferences" title="Draft settings" label={<><Icon name="sliders"/><span className="sr-only">Draft settings</span></>}>
-       <label data-hint="Keep your candidates, add up to three best fits, then fill with popular champions until at least five options are shown."><input type="checkbox" checked={showBestFits} onChange={e=>{const enabled=e.target.checked;setShowBestFits(enabled);setActiveTooltip(null);try{localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Show best fits</label>
+       <label data-hint="Keep your candidates, add up to three best fits, then fill with popular champions until at least five options are shown."><input type="checkbox" checked={showBestFits} onChange={e=>{const enabled=e.target.checked;setShowBestFits(enabled);setActiveTooltip(null);try{if(persistPreferences)localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Show best fits</label>
       </BoardPopover>
       {tools}
       </div>
