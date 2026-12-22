@@ -452,3 +452,38 @@ test('returning from an invitation and cancelling Library authentication do not 
   await expect(page).toHaveURL(/\/$/);
   expect(server.joins).toBe(0);
 });
+
+test('guide practice uses real picks, candidates and history without touching the session or the network backend',async({page})=>{
+ const requests:string[]=[]
+ page.on('request',r=>{if(r.url().includes(':54321/')||r.url().includes('/lib/client.ts'))requests.push(r.url())})
+ await page.addInitScript(()=>{
+ localStorage.setItem('draftroom-current','existing-room')
+ localStorage.setItem('draftroom-show-best-fits','false')
+ localStorage.setItem('sb-127-auth-token','session-placeholder')
+ })
+ await page.goto('/guide')
+ const storage=()=>page.evaluate(()=>({...localStorage}))
+ const before=await storage()
+ await page.getByText('Try on the board').click()
+ const button=(name:string)=>page.getByRole('button',{name,exact:true})
+ const vacant=button('Choose Support enemy pick')
+ await vacant.click()
+ await page.getByLabel('Search champions').fill('ksante')
+ await page.getByRole('dialog').getByRole('button',{name:/^K.Sante$/}).click()
+ const selected=page.locator('.enemy .primary-pick [data-champion="897"]')
+ await expect(selected).toBeVisible()
+ await button('Undo').click();await expect(vacant).toBeVisible()
+ await button('Redo').click();await expect(selected).toBeVisible()
+ await button('Add Support enemy candidates').click()
+ await expect(page.locator('.cc-strip button')).toHaveCount(5)
+ await expect(page.locator('.cc-strip')).not.toContainText(/K.Sante/)
+ await page.keyboard.press('Escape')
+ await button('Draft settings').click()
+ await page.getByLabel('Show best fits').uncheck()
+ await page.keyboard.press('Escape')
+ await button('Reset').click();await expect(vacant).toBeVisible()
+ await page.getByRole('link',{name:'Exit practice'}).click()
+ await expect(page.locator('h1')).toContainText('outside the pool')
+ expect(await storage()).toEqual(before)
+ expect(requests).toEqual([])
+})

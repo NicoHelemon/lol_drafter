@@ -1,10 +1,10 @@
 import { Icon } from './Visual';
 import ExternalArrow from './ExternalArrow';
-export default function GuideLink() {
+export default function GuideLink({article}: {article?: string}) {
   return (
     <a
       className="guide-link"
-      href="/guide"
+      href={article ? '/guide#' + article : '/guide'}
       target="_blank"
       rel="noopener noreferrer"
       data-hint="Open the visual user guide in a new tab"

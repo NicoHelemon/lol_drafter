@@ -372,7 +372,7 @@ function LibraryBody({
             return true;
           }}
         />
-        <GuideLink />
+        <GuideLink article="players" />
         <button autoFocus={embedded} aria-label={embedded ? 'Back to import' : 'Close library'} disabled={busy} onClick={close}>
           <Icon name="back" /> {embedded ? 'Back to import' : 'Home'}
         </button>

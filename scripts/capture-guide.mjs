@@ -1,54 +1,98 @@
-// Capture the actual app, with disposable local example state only.
-// Start `npm run dev -- --port 5173`, then `node scripts/capture-guide.mjs`.
-import {chromium,expect} from '@playwright/test';
-import {mkdirSync,writeFileSync} from 'node:fs';
-const base=process.env.GUIDE_CAPTURE_URL??'http://127.0.0.1:5173';
-if(!['localhost','127.0.0.1'].includes(new URL(base).hostname))throw Error('Use a local development server for example rooms');
-const output='public/guide';mkdirSync(output,{recursive:true});
-const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH??'/usr/bin/chromium',args:['--no-sandbox']});
-const page=await browser.newPage({viewport:{width:1320,height:1500},deviceScaleFactor:1});
-const meta={};
-async function box(locator){const b=await locator.boundingBox();if(!b)throw Error('Missing capture target');return b;}
-function union(boxes,pad=10){const x=Math.max(0,Math.floor(Math.min(...boxes.map(b=>b.x))-pad)),y=Math.max(0,Math.floor(Math.min(...boxes.map(b=>b.y))-pad));return {x,y,width:Math.ceil(Math.max(...boxes.map(b=>b.x+b.width))+pad-x),height:Math.ceil(Math.max(...boxes.map(b=>b.y+b.height))+pad-y)};}
-async function capture(name,clip,focus=[],p=page){
- await p.evaluate(()=>Promise.all([...document.images].filter(i=>i.loading!=='lazy'||i.getBoundingClientRect().top<innerHeight).map(i=>i.decode().catch(()=>{}))));
- clip={x:Math.round(clip.x),y:Math.round(clip.y),width:Math.round(clip.width),height:Math.round(clip.height)};
- await p.screenshot({path:`${output}/${name}.png`,clip,animations:'disabled'});
- meta[name]={width:clip.width,height:clip.height,focus:focus.map((b,i)=>({x:Math.max(2,Math.round(b.x-clip.x-4)),y:Math.max(2,Math.round(b.y-clip.y-4)),w:Math.min(clip.width-4,Math.round(b.width+8)),h:Math.min(clip.height-4,Math.round(b.height+8)),n:i+1}))};
- console.log(name,meta[name].width,meta[name].height);
-}
-async function seed(kind){
- await page.goto(base);await page.evaluate(async kind=>{
-  const {initialState}=await import('/src/data/provider.ts');const {startDraft,finishChoice,chooseBan}=await import('/src/domain/progression.ts');const {place}=await import('/src/domain/state.ts');
-  let s=initialState('local-player','Mira','ranked');
-  s.roleCatalogue.entries.forEach(e=>e.games*=20);
-  s.players=[{id:'local-player',name:'Mira',role:'Top',pool:['58','122','164']},{id:'example-jules',name:'Jules',role:'Mid',pool:['103','84','61']},{id:'example-alex',name:'Alex',role:null,pool:[]}];
-  s.rolePools={ally:{Jungle:['64','59','104'],ADC:['202','51','222'],Support:['412','89','117']},enemy:{Top:['122','164'],Jungle:['104','59'],Mid:['84','61'],ADC:['51','202'],Support:['89','117']}};
-  if(kind==='turn'){
-   s=startDraft(s);for(const [t,ids]of [['ally',['157','238','54','875','86']],['enemy',['555','53','245','236','777']]])for(let i=0;i<5;i++)s=chooseBan(s,t,i,ids[i]);
-   s=finishChoice(place(s,'ally','Top','58'));
-  }else if(kind==='complete'||kind==='import'){
-   s=startDraft(s);s.openDraft=true;s.draftStep=0;s.draftHistory=[];
-   s.picks={ally:[{role:'Top',championId:'58'},{role:'Jungle',championId:'64'},{role:'Mid',championId:'103'},{role:'ADC',championId:'222'},{role:'Support',championId:'412'}],enemy:[{role:'Top',championId:'122'},{role:'Jungle',championId:'104'},{role:'Mid',championId:'84'},{role:'ADC',championId:'51'},{role:'Support',championId:'89'}]};
+// Requires a running Draftroom server. Output is for review only.
+import { chromium } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+const url = new URL('/guide', process.env.GUIDE_ORIGIN || 'http://localhost:5173');
+const directory = process.argv[2] || 'test-results/guide';
+await mkdir(directory, { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
+try {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('request', (r) => {
+    if (/\/(rest|auth|realtime)\/v1/.test(r.url())) errors.push('Unexpected backend request');
+  });
+  async function shot(name, fullPage = false) {
+    await page.mouse.move(2, 3);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(
+        Array.from(document.querySelectorAll('img:not(dialog img)')).map((img) => img.decode()),
+      );
+    });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name);
+    await page.screenshot({ path: join(directory, name + '.png'), animations: 'disabled', fullPage });
   }
-  const room={id:'guide-example',slug:'guide-example',name:"Mira's room",host_id:'local-player',version:0,state:s};
-  localStorage.setItem('draftroom-demo',JSON.stringify(room));localStorage.setItem('draftroom-current',room.slug);localStorage.setItem('draftroom-show-best-fits','true');
- },kind);await page.goto(base+'/rooms/guide-example/'+(kind==='lobby'?'setup':'draft'));await expect(page.getByRole('heading',{name:kind==='lobby'?'Ally team':'Draft board',exact:true})).toBeVisible();
+  async function article(id) {
+    await page.goto(url.href + '#' + id);
+    await page.locator('.navlist a[aria-current][href="#' + id + '"]').waitFor({ state: 'attached' });
+  }
+  const click = (name) => page.getByRole('button', { name, exact: true }).click();
+  await article('pick');
+  await page.evaluate(async () => {
+    const img = new Image();
+    img.src = document.querySelector('video').poster;
+    await img.decode();
+  });
+  for (const [width, height] of [
+    [1366, 768],
+    [1920, 1080],
+    [1440, 900],
+    [1280, 650],
+    [960, 768],
+    [800, 720],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await shot('guide' + width);
+  }
+  await click('Contents');
+  await shot('drawer');
+  await page.keyboard.press('Escape');
+  await article('individual');
+  await shot('illustrated-mobile', true);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await article('pick');
+  await click('Live draft');
+  await shot('collapsed');
+  await page.keyboard.press('/');
+  await page.keyboard.type('ban');
+  await page.getByRole('option').first().waitFor();
+  await shot('results');
+  await page.keyboard.press('Escape');
+  await article('account');
+  await shot('simple');
+  await article('analysis');
+  await shot('illustrated', true);
+  await article('simulation');
+  await page.locator('summary').last().click();
+  await shot('statistics', true);
+  await article('pick');
+  await click('Play video');
+  await page.waitForFunction(() => document.querySelector('video')?.currentTime > 6.1);
+  await page.evaluate(() => document.querySelector('video').pause());
+  await shot('playing');
+  await page.getByText('Try on the board').click();
+  await page.locator('.draft-cell').first().waitFor();
+  await shot('practice');
+  await click('Choose Support enemy pick');
+  await page.getByLabel('Search champions').fill('ksante');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^K.Sante$/ })
+    .waitFor();
+  await shot('practice-search');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^K.Sante$/ })
+    .click();
+  await page.locator('.enemy .primary-pick [data-champion="897"]').waitFor();
+  await shot('practice-end');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shot('practice-mobile', true);
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
 }
-try{
- // Capture the real home on the local server. No account or production room required.
- const home=await browser.newPage({viewport:{width:960,height:768},reducedMotion:'reduce'});
- await home.goto(base);
- await expect(home.getByRole('button',{name:'Sign in',exact:true})).toBeEnabled();
- await home.evaluate(()=>document.fonts.ready);
- const account=await box(home.locator('.home-id')),entry=await box(home.getByRole('button',{name:'Create room',exact:true}));
- await capture('start',{x:0,y:0,width:960,height:768},[account,entry],home);
- await home.close();
- await seed('lobby');const participant=await box(page.getByRole('region',{name:'Room participants'})),roster=await box(page.locator('.setup-page'));await capture('lobby',union([participant,roster],14),[await box(page.getByRole('region',{name:'Observers'})),await box(page.getByRole('region',{name:'Ally team side'})),await box(page.getByRole('group',{name:'Mid role',exact:true}))]);
- await page.getByRole('button',{name:'Add champion to Mid pool',exact:true}).click();await capture('candidates',await box(page.getByRole('dialog')),[]);await page.getByRole('button',{name:'Close',exact:true}).click();
- await seed('turn');const board=await box(page.locator('.integrated-board')),row=await box(page.locator('.board-row').first());await capture('draft',{x:board.x,y:board.y,width:board.width,height:row.y+row.height-board.y+10},[await box(page.getByRole('region',{name:'Draft progression'})),await box(page.getByRole('region',{name:'Top ally picks',exact:true}))]);
- await seed('complete');await capture('scores',union([await box(page.locator('.board-head')),await box(page.locator('.draft-evaluation'))],8),[await box(page.locator('.board-head')),await box(page.locator('.draft-evaluation'))]);
- const tile=page.getByRole('button',{name:'Pick Camille Top ally',exact:true});await tile.hover();await expect(page.getByRole('tooltip')).toBeVisible();await capture('comparison',union([await box(page.getByRole('tooltip'))],12),[]);await page.keyboard.press('Escape');
- await capture('import',union([await box(page.getByRole('region',{name:'Screenshot import'}))],10),[]);
- writeFileSync('src/pages/guide-screens.json',JSON.stringify(meta,null,2)+'\n');
-}finally{await browser.close();}
