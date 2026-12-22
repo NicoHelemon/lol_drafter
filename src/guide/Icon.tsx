@@ -1,4 +1,6 @@
 const paths = {
+  overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  check: 'M4 12l5 5L20 6',
   draft: 'M3 3l4 1 11 11-3 3L4 7z M13 20l7-7 M17 17l4 4M14 7l3-3 4-1-1 4-3 3 M4 13l7 7M7 17l-4 4',
   trend: 'M5 20v-6m7 6V9m7 11V4',
   lib: 'M3 4h4v16H3z M10 4v16 M14 5l4-1 4 15-4 1z M3 8h4',

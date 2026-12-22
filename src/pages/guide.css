@@ -743,9 +743,6 @@ body:has(.manual dialog[open]) {
     left: calc(100% - 44px);
     background: #0e1928;
   }
-  .practice header .practice-prompt {
-    display: none;
-  }
 }
 @media (max-width: 410px) {
   .manual .wordmark {
@@ -761,5 +758,92 @@ body:has(.manual dialog[open]) {
   }
   .manual .over:hover span {
     transform: none;
+  }
+}
+
+.manual .side .home {
+  display: flex;
+  align-items: center;
+  border-radius: 5px;
+}
+.manual .home[aria-current] {
+  color: var(--gold);
+  background: linear-gradient(100deg, #e9bb6a21, #debd7511);
+  box-shadow: inset 2px 0 var(--gold);
+}
+.manual .home:hover {
+  color: var(--gold);
+}
+.manual .overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(22px, 2vw, 36px) clamp(28px, 3vw, 52px);
+  margin-top: 28px;
+}
+.manual .overview h2,
+.manual .overview small,
+.manual .overview a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.manual .overview h2 {
+  color: var(--gold);
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+.manual .overview a {
+  color: #dbe7f6;
+  min-height: 44px;
+  border-top: 1px solid #233249;
+  line-height: 1.45;
+  padding: 10px 0;
+  justify-content: space-between;
+}
+.manual .overview a:hover,
+.manual .overview a:focus-visible {
+  color: var(--gold);
+}
+.manual .overview small {
+  gap: 5px;
+  color: var(--sub);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.manual .overview small .ic {
+  color: var(--gold);
+}
+.manual details .shot {
+  margin: 0 0 18px;
+  max-width: 720px;
+}
+.practice header .practice-prompt {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.practice .practice-prompt .ic {
+  color: #64dbba;
+}
+@media (max-width: 995px) {
+  .manual article:has(.overview) {
+    padding-top: 18px;
+  }
+}
+@media (max-width: 750px) {
+  .manual .overview {
+    grid-template-columns: 1fr;
+    margin-top: 22px;
+  }
+  .app.practice header {
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 0;
+  }
+  .practice header .practice-prompt {
+    order: 5;
+    width: 100%;
+    justify-content: center;
+    padding: 6px 0;
   }
 }

@@ -1,3 +1,4 @@
+import type { VideoId } from './videos';
 export const categories = {
   draft: 'Live draft',
   analyze: 'Draft analysis',
@@ -15,7 +16,7 @@ export interface Article {
   sections?: [string, string][];
   details?: [string, string][];
   image?: keyof typeof illustrations;
-  video?: 'portrait';
+  video?: VideoId;
   note?: string;
   related: string[];
 }

@@ -10,8 +10,10 @@ import { moveDraftPick } from '../domain/pickSwaps';
 import { exchangeLiveRoles } from '../domain/roleSwaps';
 import { copyDraftState } from '../domain/stateCopy';
 import { controlLocalDraft, trackDraft } from '../domain/draftHistory';
+import { Icon } from './Icon';
 
 const uid = 'practice';
+const initialSupport = ['412', '89', '117', '40', '201'];
 function example(): Room {
   const state = selectLobbyMode(initialState(uid, 'You'), 'open');
   state.phase = 'live';
@@ -28,7 +30,7 @@ function example(): Room {
       Jungle: ['59', '104', '254'],
       Mid: ['84', '517', '238'],
       ADC: ['51', '222', '42'],
-      Support: ['412', '89', '117', '40', '201'],
+      Support: [...initialSupport],
     },
   };
   return { id: uid, slug: uid, name: 'Practice', host_id: uid, version: 0, state };
@@ -41,6 +43,9 @@ export default function Practice() {
     [error, fail] = useState(''),
     [round, reset] = useState(0);
   const s = room.state;
+  const picked = s.picks.enemy.some((p) => p.role === 'Support' && p.championId === '897');
+  const pool = rolePool(s, 'enemy', 'Support');
+  const unchanged = pool.length === initialSupport.length && initialSupport.every((id) => pool.includes(id));
   useEffect(() => {
     function shortcuts(e: KeyboardEvent) {
       if (e.defaultPrevented || document.querySelector('dialog[open]')) return;
@@ -83,7 +88,19 @@ export default function Practice() {
       <header>
         <strong>Practice</strong>
         <span>Fictional data</span>
-        <span className="practice-prompt">Try K’Sante as enemy Support</span>
+        <span className="practice-prompt" role="status">
+          {picked ? (
+            unchanged ? (
+              <>
+                <Icon name="check" /> K’Sante picked. Support pool unchanged.
+              </>
+            ) : (
+              'K’Sante picked. Support pool edited.'
+            )
+          ) : (
+            'Try K’Sante as enemy Support'
+          )}
+        </span>
         <button
           onClick={() => {
             setRoom(example());

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { illustrations, type Article } from './model';
 import { Icon } from './Icon';
+import { videos, timestamp } from './videos';
 
 function Text({ text }: { text: string }) {
   return (
@@ -52,7 +53,6 @@ function Illustration({ name }: { name: keyof typeof illustrations }) {
     </>
   );
 }
-const times = [1, 3, 6];
 function Example({ item }: { item: Article }) {
   const player = useRef<HTMLVideoElement>(null);
   const [started, start] = useState(false),
@@ -66,15 +66,17 @@ function Example({ item }: { item: Article }) {
       if (e.name !== 'AbortError') fail(true);
     });
   }
+  const video = item.video && videos[item.video];
   const clip = '/guide/' + item.video;
+  const steps = video?.steps.map(([, text]) => text) ?? item.steps;
   const wide = item.image === 'index' || item.image === 'distribution';
   return (
     <div className={'cols' + (wide ? ' wide' : item.video || item.image ? '' : ' plain')}>
-      {item.video ? (
+      {video ? (
         <div className="movie">
           <video
             ref={player}
-            aria-label="Pick K’Sante as enemy Support outside the pool"
+            aria-label={video.description}
             playsInline
             controls={started}
             preload="none"
@@ -82,7 +84,7 @@ function Example({ item }: { item: Article }) {
             onError={() => fail(true)}
             onTimeUpdate={(e) => {
               const t = e.currentTarget.currentTime;
-              update(t < times[1] ? 0 : t < times[2] ? 1 : 2);
+              update(video.steps.reduce((step, [at], i) => (t >= at ? i : step), 0));
             }}
             onEnded={() => update(-1)}
           >
@@ -103,7 +105,7 @@ function Example({ item }: { item: Article }) {
                   <Icon name="play" size={25} />
                 </span>
               </button>
-              <span className="duration">0:12</span>
+              <span className="duration">{timestamp(video.duration)}</span>
             </>
           )}
           {failed && (
@@ -115,11 +117,11 @@ function Example({ item }: { item: Article }) {
       ) : item.image ? (
         <Illustration name={item.image} />
       ) : null}
-      {!!item.steps && (
+      {!!steps && (
         <div className="walk">
-          <h2>{item.video ? 'Example — Enemy Support' : 'Steps'}</h2>
+          <h2>{video ? 'Example — ' + video.title : 'Steps'}</h2>
           <ol className="steps">
-            {item.steps.map((text, i) => {
+            {steps.map((text, i) => {
               const step = (
                 <>
                   <span className="num" aria-hidden="true">
@@ -132,14 +134,15 @@ function Example({ item }: { item: Article }) {
               );
               return (
                 <li key={i}>
-                  {item.video ? (
+                  {video ? (
                     <button
                       className={'step' + (current === i ? ' current' : '')}
-                      onClick={() => play(times[i])}
+                      aria-current={current === i ? 'step' : undefined}
+                      onClick={() => play(video.steps[i][0])}
                     >
                       <span className="sr-only">Play step {i + 1}. </span>
                       {step}
-                      <small>0:0{times[i]}</small>
+                      <small>{timestamp(video.steps[i][0])}</small>
                     </button>
                   ) : (
                     step
@@ -148,7 +151,7 @@ function Example({ item }: { item: Article }) {
               );
             })}
           </ol>
-          {item.video && (
+          {video?.practice && (
             <a className="gold" href="#practice">
               <Icon name="cursor" size={18} />
               Try on the board
@@ -175,6 +178,12 @@ export function Body({ item }: { item: Article }) {
           </p>
         </section>
       ))}
+      {item.video && item.image && (
+        <details>
+          <summary>View an example ranking</summary>
+          <Illustration name={item.image} />
+        </details>
+      )}
       {item.details?.map(([heading, text]) => (
         <details key={heading}>
           <summary>{heading}</summary>

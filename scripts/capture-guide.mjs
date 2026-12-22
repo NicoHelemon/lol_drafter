@@ -18,8 +18,16 @@ try {
     await page.mouse.move(2, 3);
     await page.evaluate(async () => {
       await document.fonts.ready;
+      const video = document.querySelector('video');
+      if (video) {
+        const cover = new Image();
+        cover.src = video.poster;
+        await cover.decode();
+      }
       await Promise.all(
-        Array.from(document.querySelectorAll('img:not(dialog img)')).map((img) => img.decode()),
+        Array.from(document.images)
+          .filter((img) => !img.closest('dialog, details:not([open])') && img.getClientRects().length)
+          .map((img) => img.decode()),
       );
     });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name);
@@ -30,12 +38,6 @@ try {
     await page.locator('.navlist a[aria-current][href="#' + id + '"]').waitFor({ state: 'attached' });
   }
   const click = (name) => page.getByRole('button', { name, exact: true }).click();
-  await article('pick');
-  await page.evaluate(async () => {
-    const img = new Image();
-    img.src = document.querySelector('video').poster;
-    await img.decode();
-  });
   for (const [width, height] of [
     [1366, 768],
     [1920, 1080],
@@ -46,6 +48,10 @@ try {
     [390, 844],
   ]) {
     await page.setViewportSize({ width, height });
+    await page.goto(url.href);
+    await page.locator('.overview').waitFor();
+    await shot('overview' + width, width < 1000);
+    await article('pick');
     await shot('guide' + width);
   }
   await click('Contents');
@@ -62,6 +68,10 @@ try {
   await page.getByRole('option').first().waitFor();
   await shot('results');
   await page.keyboard.press('Escape');
+  for (const id of ['moves', 'swaps', 'screenshot', 'find', 'compare', 'ban']) {
+    await article(id);
+    await shot(id);
+  }
   await article('account');
   await shot('simple');
   await article('analysis');
