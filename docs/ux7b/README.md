@@ -94,3 +94,5 @@ Use CRF 27 and 20 respectively for moves and screenshot to match the original en
 ## Validation
 
 See [guide browser tests](../../tests/browser/user-guide.spec.ts) and [practice isolation tests](../../tests/browser/accounts-auth.spec.ts). The guide uses no backend data. Practice computes feedback from the actual enemy Support pick and initial candidate membership on every render. Undo, Redo, removing a pick and Reset use the existing local board state. Desktop and touch checks use Chromium emulation. Hardware mobile browsers and other playback engines remain unverified.
+
+The local production build passed alongside 379 Vitest tests, 86 statistics tests and nine targeted Playwright tests. The latter cover all 36 articles, 25 chapter links across the six videos, the seven review viewports, keyboard and touch navigation, image enlargement and the isolated practice board. FFprobe confirmed the expected durations and single video stream in all twelve files.
