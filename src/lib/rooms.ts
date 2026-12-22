@@ -295,7 +295,7 @@ export async function presence(id: string) {
     .map((p) => p.user_id as string);
 }
 
-export async function leaveRoom(room: Room): Promise<void> {
+export async function leaveRoom(room: Pick<Room, 'id'>): Promise<void> {
   if (!supabase) {
     localStorage.removeItem("draftroom-demo");
     return;

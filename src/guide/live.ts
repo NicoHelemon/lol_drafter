@@ -22,8 +22,14 @@ export const live: Article[] = [
       'Use **Copy invitation** to share the link. Guests can take an allied role with **Join**.',
       'Choose the mode and your side on the map. Select **Start draft** when ready.',
     ],
+    sections: [
+      [
+        'Return to a room',
+        'Select the Draftroom logo to go home and keep your seat. Use **Return to room** from Home, Library or Draft analysis in the same browser. If the draft has started, you go straight to the board.',
+      ],
+    ],
     note: 'Allies stay on the left even on Red Side. Blue Side picks first in Ranked and Tournament.',
-    keywords: 'invite invitation link friends guest login solo start create room red blue map side',
+    keywords: 'invite invitation link friends guest login solo start create room return resume reopen home red blue map side',
     related: ['roles', 'modes', 'reset'],
   },
   {

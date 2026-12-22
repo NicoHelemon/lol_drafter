@@ -45,7 +45,7 @@ async function connect(page:Page,server:ReturnType<typeof fixture>,uid=host,swap
   else throw Error('Unexpected backend request '+p);
   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(result)});
  });
- await page.goto('/');
+ await page.goto('/rooms/data-room/setup');
  await expect(page.getByRole('region',{name:'Room data'})).toContainText('18 Nov 2026');
 }
 async function detectPublication(page:Page){await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));}

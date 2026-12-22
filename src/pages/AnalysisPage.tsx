@@ -1,3 +1,4 @@
+import ReturnToRoom from '../components/ReturnToRoom';
 import DatasetInfo from '../components/DatasetInfo';
 import { Brand } from '../components/Visual';
 import { useEffect, useMemo, useState } from 'react';
@@ -111,6 +112,7 @@ export default function AnalysisPage() {
               !dataError && <small role="status">Loading dataset…</small>
             )}
           </div>
+          <ReturnToRoom />
           <GuideLink article="analysis" />
           <a className="home" href="/">
             <Icon name="back" size={14} /> Home
