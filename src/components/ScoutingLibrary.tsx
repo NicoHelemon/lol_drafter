@@ -1,3 +1,4 @@
+import ReturnToRoom from './ReturnToRoom';
 import { useConfirmation } from './Modal';
 import GuideLink from './GuideLink';
 import { Brand, Icon } from './Visual';
@@ -372,6 +373,15 @@ function LibraryBody({
             return true;
           }}
         />
+        {!embedded && (
+          <ReturnToRoom
+            beforeReturn={async () => {
+              if (!(await allow())) return false;
+              leaving.current = true;
+              return true;
+            }}
+          />
+        )}
         <GuideLink article="players" />
         <button autoFocus={embedded} aria-label={embedded ? 'Back to import' : 'Close library'} disabled={busy} onClick={close}>
           <Icon name="back" /> {embedded ? 'Back to import' : 'Home'}

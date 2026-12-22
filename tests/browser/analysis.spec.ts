@@ -70,6 +70,10 @@ async function backend(page: Page, registered = false) {
     let value: unknown;
     if (path === '/auth/v1/signup' || path === '/auth/v1/token') value = session;
     else if (path === '/auth/v1/user') value = user;
+    else if (path.endsWith('/rooms')) {
+      expect(url.searchParams.get('select')).toBe('id,name,slug,phase:state->>phase');
+      value = [{ id: 'room', name: 'Practice room', slug: 'existing-room-kept', phase: 'live' }];
+    }
     else if (path.endsWith('/rpc/scout_spaces')) value = [];
     else if (path.endsWith('/scout_players')) value = server.players;
     else if (path.endsWith('/scout_teams')) value = server.teams;
@@ -213,6 +217,7 @@ test('standalone analysis samples the weighted legal distribution, draws a histo
   const server = await backend(page);
   await page.addInitScript(() => localStorage.setItem('draftroom-current', 'existing-room-kept'));
   await page.goto('/analysis');
+  await expect(page.getByRole('link', {name:'Return to room'})).toHaveAttribute('href','/rooms/existing-room-kept/draft');
   await example(page);
   await analyze(page);
   const results = page.getByRole('region', { name: 'Composition analysis results', exact: true });

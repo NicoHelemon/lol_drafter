@@ -1,3 +1,4 @@
+import { currentRoomKey, forgetCurrentRoom, readShortcut } from './lib/currentRoom';
 import {useConfirmation} from './components/Modal';
 import {historyKey} from './components/keyboard';
 import { Brand, Icon } from './components/Visual';
@@ -125,16 +126,15 @@ export default function App() {
       setUid(await identity());
       const signed=await readAccount();setAccount(signed);if(signed?.profile?.display_name)setNickname(signed.profile.display_name);if(signed?.profile?.onboarding_complete===false)setAccountOpen(true);
       if(libraryPage){if(!signed&&supabase)setAccountOpen(true);return;}
-      const saved = localStorage.getItem("draftroom-current");
-      const id = inviteRoom ?? saved;
-      if (id) {
+      // Only an explicit room URL opens a board. Home offers a return link.
+      if (inviteRoom) {
         try {
-          setRoom(await resolveRoom(id));
+          setRoom(await resolveRoom(inviteRoom));
         } catch (e) {
           if (e instanceof RoomExpiredError) {
             // Missing local demo data confirms expiry. Server-side RLS can
             // also hide valid rooms from non-members: joining validates those invitations.
-            if(!supabase||!inviteRoom||!invite)expireRoom();
+            if(!supabase||!invite)expireRoom();
           } else throw e;
         }
       }
@@ -153,7 +153,7 @@ export default function App() {
   },[initializing,busy,uid,room?.id,account?.id,account?.profile?.display_name,account?.profile?.onboarding_complete,accountOpen,inviteRoom,invite]);
   useEffect(() => {
     if (!room) return;
-    localStorage.setItem("draftroom-current", room.slug);
+    localStorage.setItem(currentRoomKey, room.slug);
     const stop = watchRoom(
       room.id,
       (r) =>
@@ -312,6 +312,7 @@ export default function App() {
   async function refreshAccount(next:Account){setAccount(next);setUid(next.id);if(next.profile?.display_name)setNickname(next.profile.display_name);}
   async function takeRole(role:Role|null){if(!room||busy)return;await run(async()=>{try{setRoom(await claimRole(room,role));}catch(e){setRoom(await readRoom(room.id));throw e;}});}
   const [ask,confirmation]=useConfirmation(JSON.stringify([room?.id,room?.version,room?.host_id,uid,account?.profile?.version,busy]));
+  const [askReplace,replaceConfirmation]=useConfirmation(uid);
   const [savedNotice,notice]=useState('');
   useEffect(()=>{
     if(!savedNotice)return;
@@ -387,8 +388,8 @@ export default function App() {
     setError(new RoomExpiredError().message);
   }
   function clearRoom() {
-    localStorage.removeItem("draftroom-current");
-    localStorage.removeItem("draftroom-demo");
+    const slug = room?.slug ?? inviteRoom;
+    if (slug) forgetCurrentRoom(slug);
     if (room) {
       forgetInvitation(uid,room.slug);
       localStorage.removeItem(`draftroom-swaps-${room.id}`);
@@ -479,7 +480,26 @@ export default function App() {
           setRoom(await joinRoom(inviteRoom, invite, name));
           return;
         }
+        const slug = localStorage.getItem(currentRoomKey);
+        const previous = slug ? await readShortcut(slug) : null;
+        if (previous && !await askReplace({
+          title: 'Leave ' + previous.name + '?',
+          message: 'Creating a new room will leave the current one. If you are the last participant, the room and its draft will be deleted.',
+          action: 'Leave and create room',
+          danger: true,
+        })) return;
+        if (localStorage.getItem(currentRoomKey) !== slug) throw Error('Your active room changed. Please try again.');
+
+        // Keep the old room if creation fails. Local demo creation replaces its one stored board.
         const result = await createRoom(name);
+        if (previous && supabase) {
+          try {
+            await leaveRoom(previous);
+            forgetInvitation(uid, previous.slug);
+          } catch {
+            setError('New room created. Could not confirm departure from ' + previous.name + '.');
+          }
+        }
         setRoom(result.room);
         setInvite(result.token);
         if (result.token) history.replaceState(null, "", "/rooms/" + result.room.slug + "/setup#" + result.token);
@@ -507,6 +527,7 @@ export default function App() {
           })}
         />
         {accountPanel}
+        {replaceConfirmation}
       </>
     );
   }

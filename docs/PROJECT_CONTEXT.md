@@ -316,6 +316,17 @@ et indice ne sont pas des winrates prédits.
   Fragments supplémentaires du même snapshot, index local séparé.
 - Capture de sélection traitée localement, en Open seulement. Données actualisées
   au lobby ; draft stable jusqu’à Update data de l’hôte, sans perdre picks/bans/historique.
+- Le logo du lobby et du plateau ramène à l’accueil sans libérer la place. Seule
+  une URL de Room ouvre automatiquement le lobby ou la draft selon la phase réelle.
+  **Return to room** (accueil, Library et Draft analysis) reprend la dernière Room
+  ouverte dans ce navigateur (`draftroom-current`). Lecture légère sous RLS, sans
+  jeton d’invitation ni heartbeat, actualisée au retour au premier plan, entre
+  onglets et toutes les 30 s sur page visible. Sans onglet Room actif, le joueur
+  peut apparaître absent et l’expiration normale s’applique. Une panne de lecture
+  conserve le raccourci en mémoire locale. Aucun changement Supabase.
+  La création d’une autre Room demande confirmation avant de quitter l’ancienne,
+  une fois la création réussie. Une invitation distincte remplace le raccourci
+  après accès réussi sans faire quitter l’ancienne Room.
 - Leave room quitte personnellement, transfère l’hôte si nécessaire ; dernière
   sortie supprimant la Room. Fermer l’onglet conserve la place jusqu’au retour/expiration.
 - [Library, galerie et notes UX-3A](library/README.md) sur `/library`. Liste des joueurs avec

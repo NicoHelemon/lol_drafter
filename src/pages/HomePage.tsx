@@ -1,3 +1,4 @@
+import ReturnToRoom from '../components/ReturnToRoom';
 import { Brand } from '../components/Visual';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Account } from '../lib/accounts';
@@ -90,6 +91,7 @@ function Header({ account, busy, profile, signOut, joining }: Props) {
     <header className="home-header">
       <div className="home-logo"><Brand size={29} /></div>
       <nav>
+        {!joining && <ReturnToRoom />}
         <a
           href="/guide"
           target="_blank"

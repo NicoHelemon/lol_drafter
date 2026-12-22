@@ -35,7 +35,13 @@ async function mock(page:Page,{ready=true,legacy=false,signedIn=false,invitation
   else if(path.endsWith('/user_profiles'))result=[state.profile];
   else if(path.endsWith('/statistics_current'))result=[];
   else if(path.endsWith('/room_members'))result=[{user_id:member,last_seen:new Date().toISOString()}];
-  else if(path.endsWith('/rooms'))result=state.room?[state.room]:[];
+  else if(path.endsWith('/rooms')){
+   const room=state.room;
+   if(!room)result=[];
+   else if(url.searchParams.get('select')==='id,name,slug,phase:state->>phase')
+    result=[{id:room.id,slug:room.slug,name:room.name,phase:room.state.phase}];
+   else result=[room];
+  }
   else if(path.endsWith('/role_swap_requests')||path.endsWith('/pick_swap_requests'))result=[];
   else if(path.endsWith('/rpc/account_login_allowed'))result=state.room===null;
   else if(path.endsWith('/rpc/my_account_login'))result={login_name:state.loginName,has_password:state.hasPassword};
@@ -202,8 +208,8 @@ test('Copy invitation survives returning from home, recovers a lost token and pr
  });
  const copied=()=>page.evaluate(()=>(window as unknown as {copiedInvitations:string[]}).copiedInvitations);
  await page.goto('/');await page.getByRole('button',{name:/Create room/}).click();const button=page.getByRole('button',{name:'Copy invitation',exact:true});await button.click();await expect.poll(copied).toHaveLength(1);const original=(await copied())[0];expect(original).toContain('#'+server.invitationToken);expect(server.invitationIssues).toBe(0);
- await page.goto('/');await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();await button.click();await expect.poll(copied).toEqual([original]);expect(server.invitationIssues).toBe(0);
- await page.evaluate(()=>localStorage.removeItem('draftroom-invitation:22222222-2222-4222-8222-222222222222:account-room'));await page.goto('/');await expect(button).toBeVisible();const before=structuredClone(server.room);await button.click();await expect.poll(()=>server.invitationIssues).toBe(1);await expect.poll(copied).toHaveLength(1);expect((await copied())[0]).toContain('#'+'b'.repeat(72));expect(server.room).toEqual(before);
+ await page.goto('/');await page.getByRole('link',{name:'Return to room'}).click();await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();await button.click();await expect.poll(copied).toEqual([original]);expect(server.invitationIssues).toBe(0);
+ await page.evaluate(()=>localStorage.removeItem('draftroom-invitation:22222222-2222-4222-8222-222222222222:account-room'));await page.goto('/');await page.getByRole('link',{name:'Return to room'}).click();await expect(button).toBeVisible();const before=structuredClone(server.room);await button.click();await expect.poll(()=>server.invitationIssues).toBe(1);await expect.poll(copied).toHaveLength(1);expect((await copied())[0]).toContain('#'+'b'.repeat(72));expect(server.room).toEqual(before);
  await page.reload();await expect(button).toBeVisible();await page.evaluate(()=>(window as unknown as {denyInvitationCopy:boolean}).denyInvitationCopy=true);await button.click();const manual=page.getByRole('dialog',{name:'Copy invitation link'});await expect(manual).toBeVisible();await expect(manual.getByLabel('Invitation link',{exact:true})).toHaveValue(new URL('/rooms/account-room/setup#'+'b'.repeat(72),page.url()).href);expect(server.invitationIssues).toBe(1);
  await manual.getByRole('button',{name:'Close invitation link'}).click();await page.getByRole('button',{name:'Leave room',exact:true}).click(); await decide(page, 'Leave room');await expect(page.getByRole('button',{name:/Create room/})).toBeVisible();expect(await page.evaluate(()=>localStorage.getItem('draftroom-invitation:22222222-2222-4222-8222-222222222222:account-room'))).toBeNull();
 });
@@ -498,3 +504,77 @@ test('guide practice uses real picks, candidates and history without touching th
  expect(await storage()).toEqual(before)
  expect(requests).toEqual([])
 })
+
+test('a member can browse while the host starts the draft and loses the shortcut on expiry', async ({page}) => {
+  const server = await mock(page, {signedIn:true, invitation:true, alreadyMember:true});
+  await page.goto(invitedUrl);
+  await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();
+  await page.getByRole('link',{name:'Draftroom',exact:true}).click();
+  const shortcut = page.getByRole('link',{name:'Return to room'});
+  await expect(shortcut).toHaveAttribute('href','/rooms/invited-room/setup');
+  const mutations: string[] = [];
+  page.on('request', r => {
+    if (/rpc\/(heartbeat|join_room|leave_room)$/.test(r.url())) mutations.push(r.url());
+  });
+  server.room!.state.phase='live';
+  server.room!.version++;
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(shortcut).toHaveAttribute('href','/rooms/invited-room/draft');
+  await expect(page).toHaveURL('/');
+  expect(mutations).toEqual([]);
+  await shortcut.click();
+  await expect(page.getByRole('heading',{name:'Draft board'})).toBeVisible();
+  expect(server.joins).toBe(0);
+  await page.getByRole('link',{name:'Draftroom',exact:true}).click();
+  await expect(shortcut).toBeVisible();
+  server.room=null;
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(shortcut).toHaveCount(0);
+  expect(await page.evaluate(()=>localStorage.getItem('draftroom-current'))).toBeNull();
+});
+
+test('failed room creation preserves membership and a successful replacement leaves only the old room', async ({page}) => {
+  const server = await mock(page, {signedIn:true, invitation:true, alreadyMember:true});
+  const previous = server.room!;
+  previous.id = '55555555-5555-4555-8555-555555555555';
+  const departures: string[] = [];
+  await page.route('**/rpc/leave_room', async route => {
+    departures.push(route.request().postDataJSON().room_id);
+    await route.fulfill({json:null});
+  });
+  await page.goto(invitedUrl);
+  await expect(page.getByRole('region',{name:'Room preparation'})).toBeVisible();
+  await page.getByRole('link',{name:'Draftroom',exact:true}).click();
+  const shortcut = page.getByRole('link',{name:'Return to room'});
+  await expect(shortcut).toBeVisible();
+  await page.route('**/rpc/create_room', route => route.fulfill({status:400,json:{message:'Creation failed'}}), {times:1});
+  const create = page.getByRole('button',{name:/Create room/});
+  await create.click();
+  await decide(page, 'Leave and create room');
+  await expect(page.getByRole('alert')).toContainText('Creation failed');
+  await expect(shortcut).toHaveAttribute('href','/rooms/invited-room/setup');
+  expect(departures).toEqual([]);
+  await create.click();
+  await decide(page, 'Leave and create room');
+  await expect(page).toHaveURL(/\/rooms\/account-room\/setup/);
+  expect(departures).toEqual([previous.id]);
+});
+
+test('an unavailable membership check keeps the shortcut recoverable without opening the room', async ({ page }) => {
+  await mock(page, { signedIn: true, alreadyMember: true });
+  await page.addInitScript(() => localStorage.setItem('draftroom-current', 'invited-room'));
+  let offline = true;
+  await page.route('**/rest/v1/rooms?*', route =>
+    offline ? route.fulfill({ status: 500, json: { message: 'Unavailable' } }) : route.fallback(),
+  );
+  const failed = page.waitForResponse(r => r.url().includes('/rest/v1/rooms?') && r.status() === 500);
+  await page.goto('/');
+  await failed;
+  const shortcut = page.getByRole('link', { name: 'Return to room' });
+  await expect(shortcut).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('draftroom-current'))).toBe('invited-room');
+  offline = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(shortcut).toHaveAttribute('href', '/rooms/invited-room/setup');
+  await expect(page).toHaveURL('/');
+});
