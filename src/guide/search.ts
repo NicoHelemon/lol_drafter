@@ -1,3 +1,4 @@
+import { videos } from './videos';
 import { live } from './live';
 import { analysis } from './analysis';
 import { library } from './library';
@@ -21,14 +22,22 @@ export function current(id: string) {
   return lookup.get(id) ?? lookup.get(legacy[id]) ?? articles[0];
 }
 
+const stop = new Set('a an the i my our how do does is are can to in for of we you at from'.split(' '));
+const singular = new Map(
+  'ban champion pick player role pool friend team draft room candidate composition score swap matchup library profile result'
+    .split(' ')
+    .map((word) => [word === 'library' ? 'libraries' : word + 's', word]),
+);
 function normalize(text: string) {
   return text
     .toLowerCase()
     .replace(/[’']/g, '')
-    .replace(/[^a-z0-9+]+/g, ' ')
-    .trim();
+    .split(/[^a-z0-9+]+/)
+    .filter((word) => word && !stop.has(word))
+    .map((word) => singular.get(word) ?? word)
+    .join(' ');
 }
-// Highest weight first. A query may span fields, but every term must match.
+// Keep field boundaries for phrase matches. Prefer names and titles over matches in long explanations.
 const index = articles.map((item) => ({
   item,
   fields: [
@@ -39,6 +48,7 @@ const index = articles.map((item) => ({
     item.answer,
     [
       ...(item.steps ?? []),
+      ...(item.video ? videos[item.video].steps.map(([, text]) => text) : []),
       ...(item.sections?.flat() ?? []),
       ...(item.details?.flat() ?? []),
       item.note,
@@ -55,14 +65,18 @@ export function search(query: string) {
       for (const word of terms) {
         const best = Math.max(
           ...fields.map((f, i) =>
-            f.includes(word) ? (6 - i) * ((' ' + f + ' ').includes(' ' + word + ' ') ? 2 : 1) : 0,
+            (' ' + f + ' ').includes(' ' + word + ' ') ? 2 * (fields.length - i) : f.includes(word) ? 1 : 0,
           ),
         );
         if (!best) return { item, score: 0 };
         score += best;
       }
       if (fields[0].startsWith(q)) score += 8;
-      score += Math.max(...fields.map((f, i) => (f.includes(q) ? (6 - i) * 5 : 0)));
+      score += Math.max(
+        ...fields.map((f, i) =>
+          f === q ? 60 : (' ' + f + ' ').includes(' ' + q + ' ') ? (fields.length - i) * 5 : 0,
+        ),
+      );
       return { item, score };
     })
     .filter((r) => r.score > 0)

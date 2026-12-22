@@ -1,3 +1,4 @@
+import { videos } from '../../src/guide/videos';
 import { articles } from '../../src/guide/search';
 import { createGuestRoom } from './create-room';
 import { test, expect } from '@playwright/test';
@@ -11,7 +12,7 @@ test('guide opens beside home, lobby and draft without changing the active room'
     if (r.url().includes('/guide/') && !r.url().includes('/src/')) media.push(r.url());
   });
   await page.goto('/');
-  async function openGuide() {
+  async function openGuide(id = '') {
     const url = page.url(),
       before = await page.evaluate(() => ({
         room: localStorage.getItem('draftroom-demo'),
@@ -23,9 +24,9 @@ test('guide opens beside home, lobby and draft without changing the active room'
       .getByRole('link', { name: /^User guide/ })
       .click();
     const guide = await popup;
-    await expect(guide).toHaveURL(/\/guide$/);
-    await expect(guide.getByRole('heading', { level: 1 })).toHaveText(
-      'How do I pick a champion outside the pool?',
+    await expect(guide).toHaveURL(new RegExp('/guide' + (id ? '#' + id : '') + '$'));
+    await expect(guide.locator('h1')).toHaveText(
+      id ? articles.find((item) => item.id === id)!.title : 'Overview',
     );
     await expect(page).toHaveURL(url);
     expect(
@@ -39,10 +40,10 @@ test('guide opens beside home, lobby and draft without changing the active room'
   await openGuide();
   await createGuestRoom(page, 'Guide check');
   await expect(page.getByRole('heading', { name: 'Ally team', exact: true })).toBeVisible();
-  await openGuide();
+  await openGuide('room');
   await page.getByRole('button', { name: 'Start draft' }).click();
   await expect(page.getByRole('heading', { name: 'Draft board', exact: true })).toBeVisible();
-  await openGuide();
+  await openGuide('pick');
   expect(media).toEqual([]);
 });
 
@@ -106,6 +107,7 @@ test('every article fits mobile and every screenshot loads and enlarges', async 
     }, item.id);
     await expect(page.locator('h1')).toHaveText(item.title);
     if (item.image) {
+      if (item.video) await page.locator('summary').first().click();
       const image = page.locator('.shot img');
       await image.scrollIntoViewIfNeeded();
       await image.evaluate((el: HTMLImageElement) => el.decode());
@@ -128,6 +130,10 @@ test('video waits for a gesture, seeks directly to steps and leaves with the art
     if (/\.(webm|mp4)$/.test(r.url())) loads.push(r.url());
   });
   await page.goto('/guide');
+  await expect(page.locator('h1')).toHaveText('Overview');
+  await expect(page.locator('.overview small')).toHaveCount(6);
+  await expect(page.locator('video')).toHaveCount(0);
+  await page.locator('.overview [href="#pick"]').click();
   const video = page.locator('video');
   await expect(video).toBeVisible();
   expect(loads).toEqual([]);
@@ -151,7 +157,7 @@ test('the guide loads no media in other workspaces and fits the review viewports
   await page.goto('/analysis');
   await page.getByText('Draft analysis', { exact: true }).first().waitFor();
   expect(loads).toEqual([]);
-  await page.goto('/guide#pick');
+  await page.goto('/guide#draft');
   await page.getByRole('button', { name: 'Live draft' }).click();
   await page.keyboard.press('/');
   await page.getByRole('combobox').fill('ksante');
@@ -168,6 +174,43 @@ test('the guide loads no media in other workspaces and fits the review viewports
   ]) {
     await page.setViewportSize({ width, height });
     await expect(page.getByRole('button', { name: 'Play video' })).toBeInViewport();
+    await page.locator('.guide-title').click();
+    await expect(page.locator('.overview')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.goBack();
+    await expect(page.locator('video')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+test('each guide video seeks independently on touch and only the portrait offers practice', async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true });
+  try {
+    await page.goto('/guide');
+    for (const a of articles) {
+      if (!a.video) continue;
+      const clip = videos[a.video];
+      await page.locator('.overview [href="#' + a.id + '"]').tap();
+      const video = page.locator('video');
+      await expect(video).toHaveAttribute('preload', 'none');
+      await expect(video).toHaveAttribute('aria-label', clip.description);
+      await expect(page.locator('a[href="#practice"]')).toHaveCount(clip.practice ? 1 : 0);
+      const steps = page.locator('button.step');
+      await expect(steps).toHaveCount(clip.steps.length);
+      for (let i = clip.steps.length - 1; i >= 0; i--) {
+        await steps.nth(i).tap();
+        await expect(steps.nth(i)).toHaveAttribute('aria-current', 'step');
+        await video.evaluate((v: HTMLVideoElement) => v.pause());
+        const result = await video.evaluate((v: HTMLVideoElement) => [v.currentTime, v.duration]);
+        expect(result[0]).toBeGreaterThanOrEqual(clip.steps[i][0] - 0.05);
+        expect(result[1]).toBeCloseTo(clip.duration, 1);
+      }
+      await page.locator('.guide-title').tap();
+    }
+  } finally {
+    await page.close();
   }
 });

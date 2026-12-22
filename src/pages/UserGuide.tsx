@@ -5,13 +5,51 @@ import { Search } from '../guide/GuideSearch';
 import { categories, type Category } from '../guide/model';
 import { chapters, groups, current, lookup } from '../guide/search';
 import './guide.css';
+import { videos, timestamp } from '../guide/videos';
 
 const Practice = lazy(() => import('../guide/Practice'));
+const highlights: Record<Category, string[]> = {
+  draft: ['room', 'pick', 'moves', 'swaps', 'screenshot'],
+  analyze: ['analysis', 'find', 'compare', 'insights'],
+  lib: ['players', 'shared', 'imports', 'profile'],
+  trend: ['scores', 'individual', 'data', 'worst'],
+};
+function Overview() {
+  return (
+    <div className="overview">
+      {chapters.map((category) => (
+        <section key={category}>
+          <h2>
+            <Icon name={category} size={18} />
+            {categories[category]}
+          </h2>
+          {highlights[category].map((id) => {
+            const a = lookup.get(id)!;
+            return (
+              <a key={id} href={'#' + id}>
+                <span>{a.title}</span>
+                {a.video && (
+                  <small>
+                    <Icon name="play" size={13} />
+                    <span className="sr-only">Video </span>
+                    {timestamp(videos[a.video].duration)}
+                  </small>
+                )}
+              </a>
+            );
+          })}
+        </section>
+      ))}
+    </div>
+  );
+}
 const hash = () => location.hash.slice(1);
 export default function UserGuide() {
   const [route, setRoute] = useState(hash);
+  const home = !route || route === 'overview';
   const item = current(route);
-  const [expanded, expand] = useState<Category | null>(item.category),
+  const category = home ? null : item.category;
+  const [expanded, expand] = useState<Category | null>(category),
     [drawer, show] = useState(false);
   const title = useRef<HTMLHeadingElement>(null),
     contents = useRef<HTMLButtonElement>(null);
@@ -22,15 +60,16 @@ export default function UserGuide() {
     return () => window.removeEventListener('hashchange', change);
   }, []);
   useLayoutEffect(() => {
-    document.title = (route === 'practice' ? 'Practice' : item.name) + ' | User guide | Draftroom';
-    expand(item.category);
+    document.title =
+      (route === 'practice' ? 'Practice' : home ? 'Overview' : item.name) + ' | User guide | Draftroom';
+    expand(category);
     show(false);
     window.scrollTo(0, 0);
     if (last.current !== route) title.current?.focus({ preventScroll: true });
     last.current = route;
   }, [route, item]);
   useLayoutEffect(() => {
-    if (expanded === item.category) {
+    if (expanded === category) {
       const link = document.querySelector<HTMLElement>('.manual [aria-current="page"]');
       const nav = document.getElementById('contents');
       if (link && nav && link.offsetHeight) {
@@ -39,12 +78,12 @@ export default function UserGuide() {
           nav.scrollTop += top - nav.clientHeight / 2;
       }
     }
-  }, [item, expanded, drawer]);
+  }, [category, item, expanded, drawer]);
   function navigate(id: string) {
     location.hash = id;
     show(false);
     if (route === id) {
-      expand(item.category);
+      expand(category);
       title.current?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
@@ -80,7 +119,7 @@ export default function UserGuide() {
             </span>
           </a>
           <i />
-          <a className="guide-title" href="#pick">
+          <a className="guide-title" href="#overview">
             User guide
           </a>
           <div className="fill" />
@@ -109,6 +148,15 @@ export default function UserGuide() {
           <Icon name="down" />
         </button>
         <nav id="contents" className={'side' + (drawer ? ' show' : '')} aria-label="Guide chapters">
+          <a
+            href="#overview"
+            className="group home"
+            aria-current={home ? 'page' : undefined}
+            onClick={() => show(false)}
+          >
+            <Icon name="overview" size={18} />
+            Overview
+          </a>
           {chapters.map((category) => (
             <div key={category}>
               <button
@@ -126,7 +174,7 @@ export default function UserGuide() {
                   {groups[category].map((a) => (
                     <a
                       key={a.id}
-                      aria-current={item.id === a.id ? 'page' : undefined}
+                      aria-current={!home && item.id === a.id ? 'page' : undefined}
                       href={'#' + a.id}
                       onClick={(e) => {
                         if (route === a.id && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
@@ -149,28 +197,37 @@ export default function UserGuide() {
             </div>
           ))}
         </nav>
-        <article key={item.id}>
-          <div className="crumb">
-            <Icon name={item.category} />
-            {categories[item.category]}
-            <Icon name="right" size={14} />
-            <span>{item.name}</span>
-          </div>
-          <h1 tabIndex={-1} ref={title}>
-            {item.title}
-          </h1>
-          <Body item={item} />
-          <section className="related">
-            <h2>Related questions</h2>
-            {item.related.map((id) => (
-              <a key={id} href={'#' + id}>
-                {lookup.get(id)?.title}
-                <span className="fill" />
-                <Icon name="right" size={15} />
-              </a>
-            ))}
-          </section>
-        </article>
+        {home ? (
+          <article key="overview">
+            <h1 tabIndex={-1} ref={title}>
+              Overview
+            </h1>
+            <Overview />
+          </article>
+        ) : (
+          <article key={item.id}>
+            <div className="crumb">
+              <Icon name={item.category} />
+              {categories[item.category]}
+              <Icon name="right" size={14} />
+              <span>{item.name}</span>
+            </div>
+            <h1 tabIndex={-1} ref={title}>
+              {item.title}
+            </h1>
+            <Body item={item} />
+            <section className="related">
+              <h2>Related questions</h2>
+              {item.related.map((id) => (
+                <a key={id} href={'#' + id}>
+                  {lookup.get(id)?.title}
+                  <span className="fill" />
+                  <Icon name="right" size={15} />
+                </a>
+              ))}
+            </section>
+          </article>
+        )}
       </main>
     </div>
   );

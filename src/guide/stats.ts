@@ -7,9 +7,11 @@ export const stats: Article[] = [
     answer:
       'The **Draft index** is the allied team score minus the enemy team score. The bar names the side ahead and shows the size of its lead.',
     image: 'index',
-    steps: [
-      'Both teams can have positive scores. Here the allies have **+0.04** and the enemies **+0.24**.',
-      'The index is **−0.20**. The board shows **Enemy advantage +0.20**. Small differences can round to even.',
+    sections: [
+      [
+        'Reading the bar',
+        'Here the allies have **+0.04** and the enemies **+0.24**. The index is **−0.20**, displayed as **Enemy advantage +0.20**. A small lead can round to even.',
+      ],
     ],
     note: 'A lead of 0.20 describes champion interactions. It cannot tell you how likely you are to win.',
     details: [
@@ -18,7 +20,8 @@ export const stats: Article[] = [
         'Add the five individual scores and divide by 5. Empty slots contribute zero. Each synergy counts for both teammates and each matchup affects the two teams in opposite directions. The bar stops at one point on either side, but the number can go further.',
       ],
     ],
-    keywords: 'draft index team score advantage bar middle difference lead win rate probability chance',
+    keywords:
+      'draft score draft index team score advantage bar middle difference lead win rate probability chance',
     related: ['individual', 'data', 'distribution'],
   },
   {
@@ -26,7 +29,7 @@ export const stats: Article[] = [
     name: 'Champion scores',
     title: 'Why does a champion rank higher than another?',
     answer:
-      'Each score combines synergies with teammates and matchups against all revealed opponents. A strong lane matchup can be outweighed by weak interactions elsewhere.',
+      'Each score combines synergies with revealed teammates and matchups against revealed opponents. A strong lane matchup can be outweighed by weak interactions elsewhere.',
     image: 'grid',
     steps: [
       'Hover or focus a candidate to inspect the interactions by role. Check which pairs have data.',
@@ -69,7 +72,7 @@ export const stats: Article[] = [
       ],
       [
         'Combining directions',
-        'For allies, average the two adjusted values. Against opponents, subtract the reverse value from the forward value and divide by two. Reversing the matchup reverses the sign. The index has no calibrated conversion into a match win probability.',
+        'For allies, average both adjusted values. Each teammate gets the same synergy. Against opponents, subtract the reverse value from the forward value and divide by two. Reversing the matchup reverses the sign. The index has no calibrated conversion into a match win probability.',
       ],
     ],
     keywords:
@@ -79,9 +82,9 @@ export const stats: Article[] = [
   {
     id: 'missing',
     name: 'Missing interactions',
-    title: 'What does Provisional mean?',
+    title: 'Why is the score provisional?',
     answer:
-      'Some picks or interaction directions are missing. Open a team’s pick count for coverage and inspect individual portraits before trusting a small lead.',
+      'Some picks or interaction directions are missing. Check the coverage beside each team score and inspect individual portraits before relying on a small lead.',
     sections: [
       [
         'One direction available',
@@ -101,7 +104,7 @@ export const stats: Article[] = [
     name: 'Unknown roles and weights',
     title: 'How are unknown champions chosen?',
     answer:
-      'An unknown role uses champions with at least 5,000 games in that role. Champions with more games there receive more weight. Candidates you add yourself start with equal weights and no popularity cutoff.',
+      'In Draft analysis, an anonymous role with no candidates uses champions with at least 5,000 games in that role. Champions with more games there receive more weight. Candidates you add yourself start with equal weights and no popularity cutoff.',
     sections: [
       [
         'Remove impossible choices',
@@ -127,7 +130,7 @@ export const stats: Article[] = [
     name: 'Exact or Monte Carlo',
     title: 'How many drafts does Analyze evaluate?',
     answer:
-      'Small configurations use every legal outcome with its weight. Larger ones use **100,000** accepted Monte Carlo draws. Check **Calculation details** for the method and sample size.',
+      'For small configurations, **Analyze** evaluates every legal outcome with its weight. Larger ones use **100,000** accepted Monte Carlo draws. Check **Calculation details** for the method and sample size.',
     sections: [
       [
         'Repeat a simulation',
@@ -157,12 +160,17 @@ export const stats: Article[] = [
     name: 'Reading the distribution',
     title: 'How often do the allies have an advantage?',
     answer:
-      '**Favorable drafts** counts the probability of a strictly positive index. Ties are excluded from the favorable share. A value of 60% means allies lead in 60% of modeled drafts.',
+      '**Favorable drafts** is the share of all modeled drafts with a strictly positive index. Ties count in the total and contribute nothing to the favorable share. A value of 60% means allies lead in 60% of modeled drafts.',
     image: 'distribution',
-    steps: [
-      '**Expected advantage** is the weighted mean index. A few large gains can raise it even if most drafts are unfavorable.',
-      'Read the bars as probability in each score range. **Middle 80%** runs from the 10th to the 90th percentile.',
-      'A larger **Standard deviation** means more spread around the mean. Check the low end separately.',
+    sections: [
+      [
+        'Center and spread',
+        '**Expected advantage** is the weighted mean index. A few large gains can raise it even if most drafts are unfavorable. **Standard deviation** measures the spread around the mean.',
+      ],
+      [
+        'Reading the bars',
+        'Each bar shows the probability in a score range. **Middle 80%** runs from the 10th to the 90th percentile.',
+      ],
     ],
     details: [
       [
@@ -180,7 +188,7 @@ export const stats: Article[] = [
     name: 'Worst 10% average',
     title: 'How should I read Worst 10% average?',
     answer:
-      'It is the mean index in the least favorable 10% of the distribution. For lineups with similar expected advantage, a higher value suggests a less severe downside.',
+      'It is the mean index across the least favorable 10% of modeled outcomes, weighted by their probability. For lineups with similar expected advantage, a higher value suggests a less severe downside.',
     sections: [
       [
         'Compare two lineups',
@@ -205,7 +213,7 @@ export const stats: Article[] = [
     name: 'Ranking and diversity',
     title: 'How are the best compositions ranked?',
     answer:
-      'Search compares the expected allied advantage of each considered lineup against compatible enemy drafts. It can shortlist candidates, so a better lineup can be missed.',
+      '**Find best compositions** ranks lineups by mean allied advantage against compatible enemy drafts. A shortlisted search can miss a better lineup.',
     sections: [
       [
         'Diversity',

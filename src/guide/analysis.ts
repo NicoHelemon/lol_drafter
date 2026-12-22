@@ -5,7 +5,7 @@ export const analysis: Article[] = [
     name: 'Picks and possibilities',
     title: 'How do I test a draft with unknown picks?',
     answer:
-      'Leave unknown roles empty. Add candidates for players you know and select any champions already decided. **Analyze** evaluates the legal outcomes, even with ten unknown roles.',
+      'Leave unknown roles empty and unassigned. Add candidates for players you know and select any champions already decided. **Analyze** evaluates the legal outcomes, even with ten unknown roles.',
     image: 'analysis',
     steps: [
       'Use **+** and **Apply**, or choose **Import player** or **Import team**. Add bans to exclude champions on both sides.',
@@ -22,14 +22,10 @@ export const analysis: Article[] = [
     name: 'Best compositions',
     title: 'When should I use Find best compositions?',
     answer:
-      'Use it to rank allied lineups by expected advantage. Give all five allied roles explicit options and leave more than one legal lineup. Unknown enemies are allowed.',
+      'Use **Find best compositions** to rank allied lineups by expected advantage. Give all five allied roles explicit options and leave more than one legal lineup. Unknown enemies are allowed.',
     image: 'ranking',
-    steps: [
-      'Fix any picks you need to keep. Run **Find best compositions**.',
-      'Use **View details** to inspect a lineup without changing your board. Compare its worst outcomes with the leader’s.',
-      'Choose **Select composition** to fix the five allied picks while keeping your pools.',
-    ],
-    note: 'Sorting a column reorders the returned recommendations. To search a new configuration, run the search again.',
+    video: 'find',
+    note: 'Sorting only reorders the returned lineups. Run the search again after changing your pools.',
     keywords:
       'find best compositions rank ranking optimization optimise optimize lineup shortlist recommendations team',
     related: ['ranking', 'analysis', 'worst'],
@@ -38,13 +34,16 @@ export const analysis: Article[] = [
     id: 'compare',
     name: 'Compare a ban',
     title: 'How can I check whether a ban helps?',
-    answer: 'Run **Analyze** and choose **Set as reference** before changing the bans.',
-    steps: [
-      'Check **Enemy threats** and **Suggested bans** for a champion to test.',
-      'Add one ban. Wait for the updated results and open **Compare**.',
-      'Compare **Expected advantage** and **Worst 10% average**. Use **Restore reference** to try a different ban from the same starting point.',
+    answer:
+      'Save the initial analysis with **Set as reference**. Change one ban and use **Compare** to see how the mean and the worst outcomes shift.',
+    video: 'compare',
+    sections: [
+      [
+        'Try another ban',
+        'Use **Restore reference** to recover the original setup, seed and results. Reloading the data clears the reference.',
+      ],
     ],
-    note: 'A ban can cost your team a valuable pick. The temporary reference keeps the setup, seed and results. Reloading the data clears it.',
+    note: 'Changes use unrounded values. A ban excludes the champion from both teams. A higher index does not measure a change in win probability.',
     keywords: 'compare ban difference reference restore comparison before after baseline',
     related: ['bans', 'insights', 'worst'],
   },
@@ -57,7 +56,7 @@ export const analysis: Article[] = [
     sections: [
       [
         'Read the columns',
-        '**Impact** is the mean index with this champion in this role minus the overall mean. **Appearance** is the share of legal scenarios containing that pick. An impact can reflect other picks that tend to appear alongside it.',
+        '**Impact** is the mean index with this champion in this role minus the overall mean. **Appearance** is the probability of that pick under the current pool weights and restrictions. An impact can reflect other picks that tend to appear alongside it.',
       ],
       [
         'Find recurring problems',
@@ -86,11 +85,11 @@ export const analysis: Article[] = [
     sections: [
       [
         'Compare the estimates',
-        'The **Ban score** uses the smaller gain. **After ban** uses the gain from removing the champion globally. All roles count together.',
+        'The **Ban score** is the smaller of the two gains. **After ban** is the estimated mean index once the champion is excluded from both teams. All roles count together.',
       ],
       [
         'Try the change',
-        '**Ban** adds the exclusion to both sides and updates the active analysis. A previous composition ranking needs a new search. A fresh sample can differ from the estimate.',
+        '**Ban** adds the exclusion to both sides and updates the active analysis. A previous composition ranking needs a new search. A new simulation can differ from the estimate.',
       ],
     ],
     details: [
@@ -107,7 +106,7 @@ export const analysis: Article[] = [
     name: 'Updating results',
     title: 'When do results update?',
     answer:
-      'After the first **Analyze**, valid board edits trigger a new analysis. Importing a team, resetting everything or reloading the data ends automatic updates. Run **Analyze** again.',
+      'After **Analyze**, valid edits to picks, pools or bans trigger a new analysis. Importing a team, resetting everything or reloading the data ends automatic updates. Run **Analyze** again.',
     sections: [
       [
         'Keep the pools',

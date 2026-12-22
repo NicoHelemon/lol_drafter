@@ -534,7 +534,7 @@ export default function App() {
           <span className="session-user" data-hint={me?.name}>{me?.name}</span>
           {host&&<b className="host-badge">HOST</b>}
           {readOnly&&<span className="watching" data-hint="Take a free role to participate">Observing</span>}
-          <GuideLink/>
+          <GuideLink article={live?'pick':'room'}/>
           <button className="leave-room" data-hint="Leave this room while others continue drafting" disabled={busy} onClick={() => void exitRoom()}>
                 <Icon name="leave"/> <span className="compact-label">Leave room</span>
               </button>

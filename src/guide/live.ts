@@ -6,21 +6,16 @@ export const live: Article[] = [
     title: 'How do I pick a champion outside the pool?',
     answer: 'Click the **large portrait** beside the role and select a champion. The pool stays unchanged.',
     video: 'portrait',
-    steps: [
-      'Click the empty **Support** portrait on the enemy side.',
-      'Type `ksante`. You can omit spaces and punctuation.',
-      'Select **K’Sante** under **Other roles**. The pick stays in Support.',
-    ],
-    note: 'If the champion is already visible, click the small portrait to pick immediately.',
+    note: 'Click any available small portrait to pick a visible candidate or suggestion directly.',
     keywords: 'pick direct outside champion pool lock in choose off role flex ksante',
     related: ['pool', 'undo', 'modes'],
   },
   {
     id: 'room',
     name: 'Create or join a room',
-    title: 'Can I run a draft for five players on my own?',
+    title: 'How do I create or join a room?',
     answer:
-      'Yes. As host you can stay in Observers and enter picks for both teams. Guests can join without an account.',
+      'Open an invitation link to join as a guest, or create a room to host a draft. You can run both teams yourself from Observers.',
     image: 'lobby',
     steps: [
       'Select **Create room** and enter a display name if prompted.',
@@ -34,12 +29,12 @@ export const live: Article[] = [
   {
     id: 'pool',
     name: 'Candidate pools',
-    title: 'How do I add candidates without picking them?',
+    title: 'How do I add a champion to a pool?',
     answer:
       'Use **+** at the outer edge of the row. A check marks each candidate in the pool. The large portrait shows the pick.',
     image: 'catalogue',
     steps: [
-      'Select a champion to add them. Select a checked champion to remove them. Room changes apply immediately.',
+      'Select champions to add them. Select a checked portrait to remove it. Everyone in the room sees each change immediately.',
       'Choose **Done**. Hover over **+N** to see more options, or click it to keep the grid open.',
       'During the draft, select a small available portrait when you want to commit a pick.',
     ],
@@ -50,25 +45,27 @@ export const live: Article[] = [
   {
     id: 'undo',
     name: 'Replace or undo a pick',
-    title: 'How do I correct a pick?',
+    title: 'How do I change or remove a pick?',
     answer:
       'Click the selected large portrait to replace it. In **Open draft**, use **×** to remove it. In a guided draft the host can undo a completed turn.',
     sections: [
       [
         'Shared history',
-        '**History** lists recent events. The host can use **Undo** (Ctrl + Z) and **Redo** (Ctrl + Y) for up to 60 draft changes. A new pick after Undo discards the redo path.',
+        '**History** lists recent events. The host can use **Undo** (Ctrl + Z) and **Redo** (Ctrl + Y) for up to 60 draft changes. A new pick after Undo clears Redo.',
       ],
       [
         'What changes together?',
         'Undo restores picks, bans and turn progress for everyone. Candidate lists stay as edited. Reassigning occupied roles or moving picks between roles can clear the undo history.',
       ],
     ],
-    keywords: 'undo redo history mistake correct replace remove clear pick rollback shortcuts keyboard',
+    keywords:
+      'undo redo history mistake correct replace remove champion clear pick change pick rollback shortcuts keyboard',
     related: ['pick', 'moves', 'reset'],
   },
   {
     id: 'moves',
-    name: 'Roles and swaps',
+    name: 'Swap champions or players',
+    video: 'moves',
     title: 'How do I move a champion without moving the player?',
     answer:
       'Drag the **champion portrait** to another role on the same team. If both slots have picks, the champions trade places.',
@@ -79,35 +76,66 @@ export const live: Article[] = [
       ],
       [
         'Consent',
-        'Switching roles with another participant requires their approval. For a champion trade between two occupied allied seats, both players must agree. The request expires after five seconds.',
+        'Two seated allies must both agree to a champion trade. Requesting your own trade counts as your approval. A role exchange needs the other player’s approval. Both requests expire after five seconds.',
       ],
     ],
-    note: 'Move requests can expire if someone changes a pick. Check the board before trying again.',
+    note: 'Changing one of the affected picks can invalidate a pending request.',
     keywords: 'swap exchange switch drag drop champion player move role trade consent permission approve',
     related: ['swaps', 'roles', 'undo'],
   },
   {
     id: 'modes',
-    name: 'Draft modes and bans',
+    name: 'Draft modes',
     title: 'Which draft mode should I use?',
     answer:
-      'Choose **Open** for free entry, **Ranked** for grouped bans or **Tournament** for alternating ban and pick phases. Only the host can change the mode in the lobby.',
-    image: 'board',
-    steps: [
-      'In **Open**, select a ban slot. Keep choosing champions for that side until all five slots are full, or choose **Done**.',
-      'In **Ranked**, enter both sets of bans before picking. Use **Skip remaining bans** to advance early as host.',
-      'In **Tournament**, follow the active side. Each side bans three champions before the first picks and two more later. The host can use **No ban**.',
+      'The host chooses the mode in the lobby. Ranked and Tournament follow a turn order without a timer.',
+    sections: [
+      [
+        'Open',
+        'Enter, replace or remove picks and bans in any order. This mode also supports screenshot import.',
+      ],
+      [
+        'Ranked',
+        'Enter both teams’ bans before the picks. Opponents start unknown. Enemy profiles and pools prepared in the lobby are saved for Open and Tournament.',
+      ],
+      [
+        'Tournament',
+        'Follow the active side. Each team bans three champions before the first picks and two more later. Both teams can have prepared pools.',
+      ],
     ],
-    note: 'Ranked starts with unknown opponents. Prepared enemy players and pools return in Open or Tournament. Both guided modes advance as choices are completed, without a timer.',
-    keywords: 'ban bans pick order open ranked tournament turns phase skip locked',
-    related: ['reset', 'undo', 'room'],
+    keywords: 'ban order pick order open ranked tournament turns phase locked',
+    related: ['ban', 'reset', 'room'],
+  },
+  {
+    id: 'ban',
+    name: 'Ban a champion',
+    title: 'How do I ban a champion in a room?',
+    answer:
+      'Select a **+** in the team’s ban row above the picks, then choose an available champion. The host and seated players can enter bans.',
+    image: 'board',
+    sections: [
+      [
+        'Open',
+        'Keep choosing champions for the same team until all five slots are full or select **Done**. Use **×** on a ban to remove it.',
+      ],
+      [
+        'Ranked',
+        'Fill the ban slots for both sides. The host can choose **Skip remaining bans** to start picking early.',
+      ],
+      [
+        'Tournament',
+        'Select the active ban slot on the indicated side. The host can choose **No ban** to pass that turn.',
+      ],
+    ],
+    keywords: 'ban champion add enter remove skip lock exclude',
+    related: ['modes', 'undo', 'compare'],
   },
   {
     id: 'reset',
     name: 'Start another game',
     title: 'What stays when I reset a draft?',
     answer:
-      '**Reset draft** clears picks, bans and turn progress. The room keeps its participants, roles and candidate pools, including enemy candidates entered during Ranked.',
+      'The host can use **Reset draft** to clear picks, bans and turn progress. **Undo** can restore the previous draft. The room keeps its participants, roles and candidate pools, including enemy candidates entered during Ranked.',
     sections: [
       [
         'Change sides or mode',
@@ -126,13 +154,14 @@ export const live: Article[] = [
   {
     id: 'screenshot',
     name: 'Screenshot import',
+    video: 'screenshot',
     title: 'Can I paste a screenshot of champion select?',
     answer:
       'In **Open draft**, the host can paste a screenshot with Ctrl + V outside a text field. You can also drop the image on the board or use **Import screenshot**.',
     sections: [
       [
         'Before importing',
-        'Crop to the game client. Recognition runs on your device. Compatible picks, bans and existing role assignments stay in place.',
+        'Recognition runs on your device. Crop to the game client and keep the pick and ban rows visible. Existing selections stay in place.',
       ],
       [
         'After importing',
@@ -149,10 +178,15 @@ export const live: Article[] = [
     answer:
       'The host can pick for either team. A seated player can pick for their own role, for allied roles without a human and for enemies, subject to the current turn.',
     image: 'participants',
-    steps: [
-      'Up to ten people can join. Five can hold allied roles. Other participants observe and can inspect scores.',
-      'Use **Join** in the lobby or select a free role on the draft board. Taking a seat occupied by an imported player replaces that entry.',
-      'Open **Participants** to manage seats or become an observer. The host can transfer control to another participant.',
+    sections: [
+      [
+        'Taking a seat',
+        'Up to ten people can join. Five can hold allied roles. Use **Join** in the lobby or take a free role on the board. Taking an imported player’s seat replaces that entry.',
+      ],
+      [
+        'Observers',
+        'Open **Participants** to manage seats or become an observer. The host can transfer control to another participant.',
+      ],
     ],
     note: 'An observer without host permissions cannot commit a pick or ban. Participants can edit candidate lists together during a draft.',
     keywords: 'permissions host spectator observer participants join transfer seats access guest',
@@ -165,10 +199,15 @@ export const live: Article[] = [
     answer:
       'Search by name to include matches outside the active role filter. Select the highlighted role again to browse all champions. Filtering never changes the destination role.',
     image: 'search',
-    steps: [
-      'Type a few letters. Matches outside the role appear under **Other roles**.',
-      'Sort alphabetically or by popularity. The percentage describes pick frequency in the displayed context.',
-      'Check for **Banned** or **Picked** before trying to select a champion.',
+    sections: [
+      [
+        'Search and sorting',
+        'Type a few letters. Off-role matches appear under **Other roles**. Sort by name or popularity to browse the list.',
+      ],
+      [
+        'Unavailable champions',
+        'Check for **Picked** or **Banned**. A champion can appear only once in a draft.',
+      ],
     ],
     note: 'The role filter normally includes champions who play at least 5% of their own games there. This differs from their share of all picks in that role.',
     keywords: 'catalog catalogues search filter alphabetical popularity sort other roles missing champion',
@@ -179,10 +218,10 @@ export const live: Article[] = [
     name: 'Best fits and fallbacks',
     title: 'Why do I see champions I never added?',
     answer:
-      '**Show best fits** in **Draft settings** adds up to three high-scoring options. Popular fallbacks fill gaps when fewer than five options are available. Neither edits your saved pool.',
+      '**Show best fits** in **Draft settings** adds up to three high-scoring options. Popular fallbacks fill gaps when fewer than five options are available. Your candidate pool stays unchanged.',
     image: 'grid',
     steps: [
-      'Check the symbols against the legend below the board. Hover or focus a portrait to see the interactions behind its score.',
+      'Use the legend below the board to distinguish the two symbols. Hover or focus a portrait to see the interactions behind its score.',
       'Turn off **Show best fits** to hide those suggestions on your device. Popular fallbacks can still appear.',
     ],
     details: [
@@ -197,7 +236,8 @@ export const live: Article[] = [
   {
     id: 'swaps',
     name: 'Suggested swaps',
-    title: 'What do the green arrows do?',
+    video: 'swaps',
+    title: 'What do the green swap arrows do?',
     answer:
       'Hover or focus the arrows to see the best eligible reassignment for that team. The gain is measured from that team’s perspective.',
     sections: [
@@ -213,7 +253,7 @@ export const live: Article[] = [
     details: [
       [
         'When arrows appear',
-        'Only occupied roles are compared. A new assignment needs an explicit candidate or at least 5% role share and 5,000 games there. Changed interactions need coverage. Arrows require an unrounded gain of at least +0.020. Equal gains favor fewer moves.',
+        'Only roles with picks are compared. A new assignment needs an explicit candidate or at least 5% role share and 5,000 games there. Changed interactions need coverage. Arrows require an unrounded gain of at least +0.020. Equal gains favor fewer moves.',
       ],
     ],
     keywords: 'green arrows suggested swaps trade gain improvement alternatives pareto',
