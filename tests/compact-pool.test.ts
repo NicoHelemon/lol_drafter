@@ -21,3 +21,14 @@ it('shows unavailable members last and never duplicates the pick',()=>{
  expect(rows.map(r=>r.option.id)).toEqual(['164','122']);
  expect(rows[1].option.blocked).toBe(true);
 });
+
+it('reserves one counter track independently of board pool length', () => {
+  // Six 48px portraits, six 6px gaps and a 38px counter.
+  expect(poolCapacity(362, 48, 6, 38)).toBe(6);
+  expect(poolCapacity(361.9, 48, 6, 38)).toBe(5);
+  expect(poolCapacity(470, 48, 6, 38)).toBe(8);
+  expect(poolCapacity(30, 48, 6, 38)).toBe(0);
+  // Library cards can still show six portraits without the counter.
+  expect(poolCapacity(320, 48, 6, 38, 6)).toBe(6);
+  expect(poolCapacity(320, 48, 6, 38)).toBe(5);
+});

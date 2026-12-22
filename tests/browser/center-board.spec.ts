@@ -11,11 +11,11 @@ const desktops = [
   [800, 720],
 ];
 
-async function prepare(page: Page) {
+async function prepare(page: Page, sizes = [40, 4, 5, 15, 0]) {
   const state = initialState('local-player', 'Coach', 'ranked');
   state.openDraft = true;
   state.side = 'red';
-  const pools = [40, 4, 5, 15, 0].map((n, i) => champions.slice(i * 10, i * 10 + n).map((c) => c.id));
+  const pools = sizes.map((n, i) => champions.slice(i * 10, i * 10 + n).map((c) => c.id));
   state.players.push(
     ...ROLES.map((role, i) => ({
       id: 'guest-' + i,
@@ -25,8 +25,15 @@ async function prepare(page: Page) {
       rank: 'Diamond III',
     })),
   );
-  state.rolePools = { enemy: { Top: pools[0], Jungle: pools[1], Mid: pools[2] } };
-  const room = { id: 'center', slug: 'center', version: 0, host_id: 'local-player', name: 'Friday Five', state };
+  state.rolePools = { enemy: Object.fromEntries(ROLES.map((role, i) => [role, pools[i]])) };
+  const room = {
+    id: 'center',
+    slug: 'center',
+    version: 0,
+    host_id: 'local-player',
+    name: 'Friday Five',
+    state,
+  };
   await page.goto('/');
   await page.evaluate((room) => {
     localStorage.setItem('draftroom-current', room.slug);
@@ -36,7 +43,9 @@ async function prepare(page: Page) {
   await expect(page.locator('.board-row')).toHaveCount(5);
 }
 
-test('center axis, mirrored pool order and header survive the lobby to draft transition', async ({ page }) => {
+test('center axis, mirrored pool order and header survive the lobby to draft transition', async ({
+  page,
+}) => {
   await prepare(page);
   const header = page.locator('header');
   const geometry = async () => {
@@ -54,20 +63,31 @@ test('center axis, mirrored pool order and header survive the lobby to draft tra
       for (const team of ['ally', 'enemy']) {
         const cell = row.locator('.draft-cell.' + team);
         await expect(cell.locator('.pool-more')).toBeVisible();
-        const jungle = page.locator('.board-row').nth(1).locator('.draft-cell.' + team);
+        const jungle = page
+          .locator('.board-row')
+          .nth(1)
+          .locator('.draft-cell.' + team);
+        // The first portrait stays in the same column even without a counter.
+        await expect
+          .poll(() =>
+            cell.evaluate((node) => {
+              const add = node.querySelector('.board-add')!.getBoundingClientRect();
+              const more = node.querySelector('.pool-more')!.getBoundingClientRect();
+              const gap = Math.max(add.left - more.right, more.left - add.right);
+              return Math.abs(gap - parseFloat(getComputedStyle(node).columnGap));
+            }),
+          )
+          .toBeLessThan(0.1);
+        await expect
+          .poll(async () => {
+            const first = await cell.locator('.pool-option').first().boundingBox();
+            const short = await jungle.locator('.pool-option').first().boundingBox();
+            return Math.abs(first!.x - short!.x);
+          })
+          .toBeLessThan(0.1);
         if (await jungle.locator('.lobby-seat').count()) {
-          await expect(jungle.locator('.pool-option')).toHaveCount(4);
-        }
-        // Both a short pool and a crowded strip ending in +N sit against the outer add button.
-        for (const strip of [cell, jungle]) {
-          await expect.poll(() => strip.evaluate((node) => {
-            const add = node.querySelector('.board-add')!.getBoundingClientRect();
-            const last = node.querySelector('.pool-more') ?? node.querySelector('.pool-option:last-child');
-            if (!last) return Infinity;
-            const end = last.getBoundingClientRect();
-            const gap = Math.max(add.left - end.right, end.left - add.right);
-            return Math.abs(gap - parseFloat(getComputedStyle(node).columnGap));
-          })).toBeLessThan(0.1);
+          const capacity = await cell.locator('.pool-option').count();
+          await expect(jungle.locator('.pool-option')).toHaveCount(Math.min(4, capacity));
         }
         // ResizeObserver reconciles capacity after the viewport has resized.
         // Wait for both the counter and the first two options to fit their strip.
@@ -130,5 +150,59 @@ test('touch controls keep both teams and the personal setting reachable', async 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   } finally {
     await page.close();
+  }
+});
+
+test('five to nine candidates share six slots and a fixed overflow column on both boards', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1880, height: 984 });
+  await prepare(page, [9, 7, 5, 6, 8]);
+  for (const phase of ['lobby', 'draft']) {
+    if (phase === 'draft') {
+      await page.getByRole('button', { name: /Start draft/ }).click();
+      await expect(page.locator('.empty-pick')).toHaveCount(10);
+    }
+    for (const team of ['ally', 'enemy']) {
+      const cells = page.locator('.draft-cell.' + team);
+      await expect
+        .poll(() =>
+          cells.evaluateAll((rows) =>
+            rows.map((row) => [
+              row.querySelectorAll('.pool-option').length,
+              row.querySelector('.pool-more')?.textContent ?? '',
+            ]),
+          ),
+        )
+        .toEqual([
+          [6, '+3'],
+          [6, '+1'],
+          [5, ''],
+          [6, ''],
+          [6, '+2'],
+        ]);
+      const columns = await cells.evaluateAll((rows) =>
+        rows.map((row) => [
+          row.querySelector('.board-add')!.getBoundingClientRect().x,
+          row.querySelector('.pool-more')?.getBoundingClientRect().x,
+          ...Array.from(
+            row.querySelectorAll('.pool-option'),
+            (portrait) => portrait.getBoundingClientRect().x,
+          ),
+        ]),
+      );
+      for (const row of columns) {
+        row.forEach((x, i) => {
+          if (x != null) expect(x).toBeCloseTo(columns[0][i]!, 1);
+        });
+      }
+      const jungle = cells.nth(1);
+      const more = jungle.locator('.pool-more');
+      await more.focus();
+      await page.keyboard.press('Enter');
+      await expect(jungle.locator('.pool-grid > div')).toHaveCount(7);
+      await page.keyboard.press('Escape');
+      await expect(more).toBeFocused();
+    }
   }
 });
