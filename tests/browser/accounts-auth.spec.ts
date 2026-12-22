@@ -559,3 +559,22 @@ test('failed room creation preserves membership and a successful replacement lea
   await expect(page).toHaveURL(/\/rooms\/account-room\/setup/);
   expect(departures).toEqual([previous.id]);
 });
+
+test('an unavailable membership check keeps the shortcut recoverable without opening the room', async ({ page }) => {
+  await mock(page, { signedIn: true, alreadyMember: true });
+  await page.addInitScript(() => localStorage.setItem('draftroom-current', 'invited-room'));
+  let offline = true;
+  await page.route('**/rest/v1/rooms?*', route =>
+    offline ? route.fulfill({ status: 500, json: { message: 'Unavailable' } }) : route.fallback(),
+  );
+  const failed = page.waitForResponse(r => r.url().includes('/rest/v1/rooms?') && r.status() === 500);
+  await page.goto('/');
+  await failed;
+  const shortcut = page.getByRole('link', { name: 'Return to room' });
+  await expect(shortcut).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('draftroom-current'))).toBe('invited-room');
+  offline = false;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(shortcut).toHaveAttribute('href', '/rooms/invited-room/setup');
+  await expect(page).toHaveURL('/');
+});
