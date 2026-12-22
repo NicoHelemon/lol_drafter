@@ -129,7 +129,9 @@
 .compact .identity-pick {font-size:clamp(14px,1.2vw,21px);letter-spacing:-.4px;color:var(--text);margin:1px 0}
 .compact .primary-pick:has(.tile-selected)+.board-seat {padding-bottom:clamp(17px,1.35vw,22px)}
 .compact .pick-pending-label {position:absolute;bottom:1px;left:10px;font-size:10px}
-.compact .draft-options {display:flex;flex:1;min-width:0;justify-content:flex-end;align-items:center;gap:var(--spacing);flex-wrap:nowrap;position:relative}
+/* Fill from the identity outwards. The final track stays next to + even on short rows. */
+.compact .draft-options {display:grid;flex:1;min-width:0;justify-content:end;align-items:center;gap:var(--spacing);position:relative}
+.compact .draft-options>.pool-more {grid-area:1/-2}
 .compact .pool-measure {position:absolute;width:var(--tile);height:var(--counter);visibility:hidden;pointer-events:none}
 .compact .pool-option {position:relative;flex:none}
 .compact .pool-option[data-divider]:before {content:"";position:absolute;right:calc(100% + var(--spacing)/2);width:1px;background:#59708e;top:0;bottom:0}
@@ -352,9 +354,10 @@ body:has(.app.compact) .contribution-tooltip.side-red {--ally:#ff989a;--enemy:#8
 .compact .primary-pick .tile-score {font-size:clamp(12px,1vw,16px)}
 .compact .draft-cell .save-personal {display:inline-grid;place-items:center;height:20px}
 @media(min-width:760px) {
- /* With both ally axes reversed, flex-end anchors both strips at the outer +.
-    The first recommendation stays on the pick side of each group. */
- .compact .draft-cell.ally,.compact .ally .draft-options,.compact .ally .seat-player {flex-direction:row-reverse}
+ .compact .draft-cell.ally,.compact .ally .seat-player {flex-direction:row-reverse}
+ /* Mirror grid placement only. Scores, +N and the expanded pool stay left to right. */
+ .compact .ally .draft-options {direction:rtl}
+ .compact .ally .draft-options>* {direction:ltr}
  .compact .ally .board-seat {text-align:right}
  .compact .ally .primary-pick .tile-score {left:auto;right:calc(100% + var(--space));text-align:right}
  .compact .ally .pool-option[data-divider]:before {right:auto;left:calc(100% + var(--spacing)/2)}

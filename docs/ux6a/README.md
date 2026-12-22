@@ -38,6 +38,10 @@ Autres formats de draft — [1920 × 1080](full1920.webp), [1280 × 650](full128
 
 ## UX-6A bis — Comparaison avec la variante C
 
+> Ces mesures décrivent la version UX-6A bis. Depuis la mise en place de la
+> grille commune, les portraits commencent sur la même colonne intérieure.
+> À 800 × 720, quatre candidats donnent trois portraits et un compteur `+1` dans le lobby et la draft.
+
 Mesures Chromium en pixels CSS sur les deux équipes. On mesure horizontalement du bord du bouton `+` au bord de l’élément voisin, portrait ou compteur `+N`. Les colonnes « avant » correspondent à `ef8d0ae`. Le lobby présente quatre candidats Jungle par équipe. En draft, les candidats dépendent aussi des picks et des recommandations.
 
 | Jungle | Avant, alliés | Avant, adversaires | Après, deux équipes | Prototype C |

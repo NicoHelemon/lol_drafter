@@ -18,11 +18,11 @@ export function arrangePool(options: Option[], explicit: string[], bestFits: str
   }));
 }
 
-// Reserve the counter only when the complete row doesn't fit. Its fixed
-// measured width is independent of the number of hidden champions.
-export function poolCapacity(width: number, size: number, gap: number, counter: number, count: number) {
-  const fit = (space: number) => Math.max(0, Math.floor((space + gap) / (size + gap)));
-  return fit(width) >= count ? count : fit(width - counter - gap);
+// Board rows share the same geometry regardless of pool length. Only standalone
+// Library previews pass a count to reclaim the counter slot when everything fits.
+export function poolCapacity(width: number, size: number, gap: number, counter: number, count?: number) {
+  if (count !== undefined && count * (size + gap) <= width + gap) return count;
+  return Math.max(0, Math.floor((width - counter) / (size + gap)));
 }
 
 export default function CompactPool({
@@ -57,7 +57,7 @@ export function PoolStrip<T extends { id: string; blocked?: boolean }>({
   const row = useRef<HTMLDivElement>(null);
   const [limit, setLimit] = useState(0);
   const { open, close, trigger, grid } = usePoolExpansion();
-  const hidden = items.length - limit;
+  const hidden = Math.max(0, items.length - limit);
   const previous = useRef(open);
   useEffect(() => {
     if (previous.current && !open) onClose?.();
@@ -69,16 +69,20 @@ export function PoolStrip<T extends { id: string; blocked?: boolean }>({
     function resize() {
       const gap = parseFloat(getComputedStyle(node).columnGap);
       const { width, height } = measure.getBoundingClientRect();
-      setLimit(poolCapacity(node.getBoundingClientRect().width, width, gap, height, items.length));
+      setLimit(poolCapacity(node.getBoundingClientRect().width, width, gap, height));
     }
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(node);
     observer.observe(measure);
     return () => observer.disconnect();
-  }, [items.length]);
+  }, []);
   return (
-    <div className="draft-options" ref={row}>
+    <div
+      className="draft-options"
+      ref={row}
+      style={{ gridTemplateColumns: limit ? `repeat(${limit}, var(--tile)) var(--counter)` : 'var(--counter)' }}
+    >
       <i className="pool-measure" aria-hidden="true" />
       {items.slice(0, limit).map(({ option, source }, i) => (
         <div
