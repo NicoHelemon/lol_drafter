@@ -1,8 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { initialState } from '../../src/data/provider';
 import type { Pair, Role, Team } from '../../src/domain/types';
 
-function mirror(team: Team, side: 'blue' | 'red') {
+function mirror(team: Team, side: 'blue' | 'red', xinWithTop = .68) {
   const s = initialState('local-player', 'Nico', 'tournament');
   s.phase = 'live';
   s.openDraft = true;
@@ -26,7 +26,7 @@ function mirror(team: Team, side: 'blue' | 'red') {
   }
   interact(teammates[0], teammates[1], 'with', -1.305);
   for (const [id, values] of Object.entries({
-    '28': [-.45,-.13,-.57,-.245], '5': [.68,.17,.34,1.24], '64': [.13,-.08,-.45,.31],
+    '28': [-.45,-.13,-.57,-.245], '5': [xinWithTop,.17,.34,1.24], '64': [.13,-.08,-.45,.31],
   })) {
     const jungler = pick('Jungle', id);
     teammates.forEach((p,i) => interact(jungler, p, 'with', values[i]));
@@ -43,6 +43,22 @@ async function open(page: Page, room: ReturnType<typeof mirror>) {
   }, room);
   await page.goto('/rooms/inspection/draft');
   await expect(page.locator('.draft-cell')).toHaveCount(10);
+}
+
+async function checkAlignment(tip: Locator) {
+  const centers = await tip.locator('.advantage-preview').evaluate(el => {
+    const row = (selector: string) => Array.from(el.querySelectorAll(selector), item => {
+      const box = item.getBoundingClientRect();
+      return box.x + box.width / 2;
+    });
+    return [row('.preview-champion, .replacement-caption .preview-arrow'),
+            row('.advantage-comparison b, .advantage-comparison .preview-arrow')];
+  });
+  expect(centers[0]).toHaveLength(3);
+  for (let i = 0; i < 3; i++) expect(Math.abs(centers[0][i] - centers[1][i])).toBeLessThan(1);
+  expect(await tip.locator('.advantage-comparison b, .preview-delta').evaluateAll(
+    values => values.every(el => el.scrollWidth <= el.clientWidth)
+  )).toBe(true);
 }
 
 for (const team of ['ally','enemy'] as const) {
@@ -64,11 +80,15 @@ for (const team of ['ally','enemy'] as const) {
       expect(card.y).toBeGreaterThan(header.y + header.height);
       expect(card.y + card.height).toBeLessThanOrEqual(page.viewportSize()!.height);
       await expect(tip.locator('.coverage-note')).toHaveCount(0);
-      await expect(tip.locator('.contribution-columns span')).toHaveText(ally ? ['With','Against'] : ['Against','With']);
+      await expect(tip.locator('.contribution-columns span')).toHaveText(
+        ally ? ['Ally team / With','Enemy team / Against'] : ['Ally team / Against','Enemy team / With']
+      );
       await expect(tip.locator('.contribution-footer')).toContainText('4 / 9 pairs');
       await expect(tip.locator('.replacement-caption')).toHaveText('Evelynn → Xin Zhao');
       const values = tip.locator('.advantage-comparison b');
       await expect(values).toHaveText([current,next]);
+      await expect(tip.locator('.preview-delta')).toHaveText(ally ? '(+0.17)' : '(−0.17)');
+      await checkAlignment(tip);
       await expect(values).toHaveClass(ally ? [opposite,side] : [side,opposite]);
       await expect(bar.locator('.advantage-label b')).toHaveText(current);
       await expect(bar).toHaveClass('team-advantage '+(ally ? opposite : side));
@@ -80,6 +100,22 @@ for (const team of ['ally','enemy'] as const) {
   }
 }
 
+test('adding a champion uses the raw allied difference, including near zero', async ({page}) => {
+  // With no jungler the current value is −0.058. The first preview gives +0.046,
+  // so the change is +0.104, even though the two displayed numbers differ by 0.11.
+  for (const [xinWithTop, next, delta] of [[.59, '+0.05', '(+0.10)'], [-1.8, '−0.06', '(+0.00)']] as const) {
+    const room = mirror('ally','blue',xinWithTop);
+    room.state.picks.ally = room.state.picks.ally.filter(p => p.role !== 'Jungle');
+    await open(page, room);
+    await page.getByRole('button', {name:'Pick Xin Zhao Jungle ally', exact:true}).focus();
+    const preview = page.locator('.advantage-preview');
+    await expect(preview.locator('.replacement-caption')).toHaveText('Add Xin Zhao to Jungle');
+    await expect(preview.locator('.portrait')).toHaveCount(1);
+    await expect(preview.locator('b')).toHaveText(['−0.06',next]);
+    await expect(preview.locator('.preview-delta')).toHaveText(delta);
+  }
+});
+
 test('a missing calibration keeps both preview values unavailable', async ({page}) => {
   const room = mirror('ally','blue');
   delete room.state.shrinkage;
@@ -90,6 +126,7 @@ test('a missing calibration keeps both preview values unavailable', async ({page
   const tip = page.locator('.contribution-tooltip');
   await expect(tip.locator('.individual-score b')).toHaveText('N/A');
   await expect(tip.locator('.advantage-comparison b')).toHaveText(['N/A','N/A']);
+  await expect(tip.locator('.preview-delta')).toHaveCount(0);
   await expect(tip.locator('.coverage-note')).toContainText('Calibration unavailable');
   await expect(page.locator('.advantage-label b')).toHaveText('N/A');
 });
@@ -133,7 +170,7 @@ test('long names and missing pairs fit beside the expanded pool, even on a narro
   s.picks.ally.find(p => p.role === 'Jungle')!.championId = '20';
   s.players[0].role = 'Jungle';
   s.players[0].pool = ['136','888','4','64','59','113','54','120','5','60','106','254'];
-  for (const viewport of [{width:1366,height:768},{width:800,height:720}]) {
+  for (const viewport of [{width:1920,height:1080},{width:1366,height:768},{width:800,height:720}]) {
     await page.setViewportSize(viewport);
     await open(page, room);
     const summary = page.locator('.ally .team-summary');
@@ -144,6 +181,10 @@ test('long names and missing pairs fit beside the expanded pool, even on a narro
     const tip = page.locator('.contribution-tooltip');
     await grid.locator('[data-champion="136"]').hover();
     await expect(tip.locator('.replacement-caption')).toHaveText('Nunu & Willump → Aurelion Sol');
+    const name = tip.locator('.preview-champion span').first();
+    await expect(name).toHaveCSS('text-overflow','ellipsis');
+    expect(await name.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+    await checkAlignment(tip);
     await expect(tip.locator('.coverage-note')).toContainText('N/A');
     await expect(tip.locator('.contribution-footer')).toContainText('0 / 9 pairs');
     const g = (await grid.boundingBox())!;

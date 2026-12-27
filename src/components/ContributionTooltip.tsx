@@ -38,6 +38,10 @@ export default function ContributionTooltip({
     () => selected ? null : candidateImpact(champion, role, team, state, pairIndex),
     [selected, champion, role, team, state, pairIndex],
   );
+  // Both values are allied. advantageChange would reverse the sign for an enemy pick.
+  const delta = impact && impact.advantageBefore !== null && impact.advantageAfter !== null
+    ? impact.advantageAfter - impact.advantageBefore
+    : null;
   const heading = (side: Team) => side === team ? 'With' : 'Against';
 
   function cell(rowRole: Role, side: Team) {
@@ -85,7 +89,10 @@ export default function ContributionTooltip({
         </div>
       </div>
       <div className="contribution-matrix">
-        <div className="contribution-columns"><span>{heading('ally')}</span><span>{heading('enemy')}</span></div>
+        <div className="contribution-columns">
+          <span>Ally team / {heading('ally')}</span>
+          <span>Enemy team / {heading('enemy')}</span>
+        </div>
         {ROLES.map(rowRole => (
           <div className="contribution-row" key={rowRole}>
             {cell(rowRole, 'ally')}
@@ -116,19 +123,24 @@ export default function ContributionTooltip({
           <div className="replacement-caption">
             {replaced ? (
               <>
-                <Portrait id={replaced.championId} />
-                <span>{names[replaced.championId]}</span> → <Portrait id={champion} />
-                <strong>{names[champion]}</strong>
+                <span className="preview-champion">
+                  <Portrait id={replaced.championId} /><span>{names[replaced.championId]}</span>
+                </span>{' '}
+                <span className="preview-arrow">→</span>{' '}
+                <strong className="preview-champion">
+                  <Portrait id={champion} /><span>{names[champion]}</span>
+                </strong>
               </>
             ) : (
-              <><Portrait id={champion} /> Add {names[champion]} to {roleName(role)}</>
+              <span className="preview-add"><Portrait id={champion} /> Add {names[champion]} to {roleName(role)}</span>
             )}
           </div>
           <div className="advantage-comparison">
-            Draft advantage
-            <span>
-              <AdvantageValue value={impact.advantageBefore} side={state.side} /> → <AdvantageValue value={impact.advantageAfter} side={state.side} />
-            </span>
+            <span>Draft advantage</span>
+            <AdvantageValue value={impact.advantageBefore} side={state.side} />
+            <span className="preview-arrow">→</span>
+            <AdvantageValue value={impact.advantageAfter} side={state.side} />
+            {delta !== null && <small className="preview-delta">({scoreLabel(delta).replace('-', '−')})</small>}
           </div>
         </div>
       )}

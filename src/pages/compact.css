@@ -311,18 +311,29 @@ body:has(.app.compact) .contribution-tooltip.side-red {
 .contribution-tooltip .contribution-footer span {font-size:12px}
 .contribution-tooltip .coverage-note {margin-top:5px;font-size:11px;color:var(--muted)}
 .contribution-tooltip .fit-explanation {display:block;margin:7px 0 0;padding:5px 8px;font-size:11px}
-.advantage-preview {padding:11px var(--inset) 13px;background:#122032;border-top:1px solid var(--line)}
-.advantage-preview .replacement-caption {
- display:flex;align-items:center;gap:7px;overflow-wrap:anywhere;color:#d8e3f0;font-size:13px;font-weight:400;margin:0 0 7px;
+.advantage-preview {
+ display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:center;gap:7px 5px;
+ padding:11px var(--inset) 13px;background:#122032;border-top:1px solid var(--line);
 }
+.advantage-preview .replacement-caption,.advantage-comparison {display:contents}
 .advantage-preview .portrait {width:21px;height:21px}
-.advantage-comparison {display:flex;align-items:center;justify-content:space-between;gap:6px}
-.advantage-comparison span {display:flex;align-items:center;gap:8px;color:#98aec4;white-space:nowrap}
-.advantage-comparison b {font-size:15px}
+.preview-champion,.preview-add {display:flex;align-items:center;gap:5px;color:#d8e3f0}
+.preview-add {grid-column:1/-1}
+.preview-champion:first-child {grid-column:2}
+.preview-champion {min-width:0;justify-content:center}
+.preview-champion>span:not(.portrait) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.preview-arrow {color:#98aec4}
+.advantage-comparison>span:first-child {grid-column:1}
+.advantage-comparison b {justify-self:center;font-size:15px;white-space:nowrap}
+.preview-delta {font-size:12px;color:var(--muted);white-space:nowrap}
 .advantage-comparison .blue {color:var(--blue)}
 .advantage-comparison .red {color:var(--red)}
 @media(max-width:899px) {
  body:has(.app.compact) .contribution-tooltip {width:334px;--inset:12px}
+ .advantage-preview {font-size:12px;column-gap:3px}
+ .preview-champion {gap:3px}
+ .advantage-preview .portrait {width:18px;height:18px}
+ .preview-delta {font-size:11px}
  .contribution-tooltip .contribution-heading {gap:8px}
  .contribution-tooltip .contribution-heading .portrait {width:40px;height:40px}
  .champion-caption strong {font-size:15px}
