@@ -7,6 +7,7 @@ import SuggestedSwaps from '../components/SuggestedSwaps';
 import {rolePool,toggleRoleCandidate} from '../domain/rolePools';
 import {draftCandidates} from '../domain/automaticCandidates';
 import {teamAdvantage} from '../domain/teamScore';
+import {MetricHelp} from '../components/AnalysisHelp';
 import TeamAdvantage from '../components/TeamAdvantage';
 import {canPick,canBan,isRankedEnemy} from '../domain/progression';
 import {canSelectPick,canRequestPickMove} from '../domain/pickPermissions';
@@ -121,7 +122,7 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
       </div>
       <p className={roleDrag||dragged?'draft-move-hint':'sr-only'} id="pick-move-help" role="status">{readOnly?'Hover champions to inspect scores.':roleDrag ? 'Choose a role. You keep your champion; another player must accept an exchange.' : dragged
         ? `Move ${names[dragged.championId]}: choose another ${dragged.team === 'ally' ? 'allied' : 'opponent'} role. Escape to cancel.`
-        : 'Drag your role panel to change roles with your champion. Drag portraits to move champions only. Hover candidates to compare team scores.'}</p>
+        : 'Drag your role panel to change roles with your champion. Drag portraits to move champions only. Hover candidates to preview draft advantage.'}</p>
       {roleDrag&&<button className="observe-drop" onDragOver={e=>{if(e.dataTransfer.types.includes('application/x-draftroom-role'))e.preventDefault();}}
        onDrop={e=>{if(!busy&&e.dataTransfer.getData('application/x-draftroom-role')===myRole){e.preventDefault();setRoleDrag(null);onObserve();}}}>Drop here to join observers</button>}
       <SuggestedSwaps state={state} base={pairIndex} version={version} canMove={canMove} onMove={onMove}>
@@ -194,7 +195,18 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
       </div>
       </SuggestedSwaps>
       <div className="candidate-settings">
-       <small role="status">{state.statisticsLoading?'Updating scores…':state.suggestionsLoading?'Updating suggestions…':<span className="suggestion-legend"><span><b aria-hidden="true">★</b> Best fit</span><span><b aria-hidden="true" className="popular">✦</b> Popular fallback</span></span>}</small>
+       {state.statisticsLoading || state.suggestionsLoading ? (
+         <small role="status">{state.statisticsLoading ? 'Updating scores…' : 'Updating suggestions…'}</small>
+       ) : (
+         <div className="suggestion-legend">
+           <MetricHelp text="One of the top three eligible champions for this role based on revealed picks. Requires at least 5% role share, 5,000 games in the role and data for every revealed interaction.">
+             <b aria-hidden="true">★</b> Best fit
+           </MetricHelp>
+           <MetricHelp text="A popular champion for this role, shown to complete the list when fewer than five options are available.">
+             <b aria-hidden="true" className="popular">✦</b> Popular fallback
+           </MetricHelp>
+         </div>
+       )}
        <BoardPopover label={<><Icon name="info" size={14}/> Score details</>}><StatisticsNote state={state}/></BoardPopover>
       </div>
     </section>

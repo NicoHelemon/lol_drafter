@@ -67,3 +67,15 @@ it('compares fixed-denominator team scores with zero contributions for missing d
  expect(teamAdvantage(s).value).toBeCloseTo(2/45);expect(teamAdvantage(s)).toMatchObject({enemy:{value:0}});
  s.picks={ally:[],enemy:[]};expect(teamAdvantage(s).value).toBe(0);
 });
+
+it('keeps both raw preview values in the allied perspective even for enemy decisions',()=>{
+ const s=state();
+ const preview=candidateImpact('164','Top','enemy',s)!;
+ const after={...s,picks:{...s.picks,enemy:[{role:'Top' as const,championId:'164'}]}};
+ expect(preview.advantageBefore).toBe(teamAdvantage(s).value);
+ expect(preview.advantageAfter).toBe(teamAdvantage(after).value);
+ expect(preview.advantageChange).toBeCloseTo(preview.advantageBefore!-preview.advantageAfter!);
+ expect(candidateImpact('164','Top','enemy',{...s,statisticsLoading:true})).toMatchObject({
+  advantageBefore:null,advantageAfter:null,advantageChange:null,
+ });
+});

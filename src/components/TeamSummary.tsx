@@ -1,7 +1,6 @@
 import { isRankedEnemy } from '../domain/progression';
 import type { State, Team } from '../domain/types';
 import { teamScore } from '../domain/teamScore';
-import { scoreLabel, scoreTone } from './roomScore';
 import { Icon } from './Visual';
 import BoardPopover from './BoardPopover';
 
@@ -21,15 +20,14 @@ export default function TeamSummary({
     <div
       className={'team-summary ' + side}
       role="group"
-      aria-label={`${ally ? 'Ally team' : 'Enemy team'} score`}
+      aria-label={`${ally ? 'Allies' : 'Enemies'}, ${side} side`}
     >
       <div className="score-title" data-hint={name}>
         <Icon name="team" />
         <b>{name || (ally ? 'Allies' : 'Enemies')}</b>
         <span>{name ? (ally ? 'Allies' : 'Enemies') : side === 'blue' ? 'Blue Side' : 'Red Side'}</span>
       </div>
-      <div className="score-total">
-        <strong className={scoreTone(result.value)}>{scoreLabel(result.value)}</strong>
+      <div className="pick-count">
         <BoardPopover
           className="coverage"
           title="Score coverage"

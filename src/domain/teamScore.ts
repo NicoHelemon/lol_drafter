@@ -25,9 +25,10 @@ export function candidateImpact(id:string,role:Role,team:Team,state:State,index?
  if(unavailable(state).has(id)&&selected?.championId!==id) return null;
  const next:State={...state,picks:{...state.picks,[team]:[...state.picks[team].filter(p=>p.role!==role),{championId:id,role}]}};
  index??=indexPairs(state.dataset.pairs);
- const before=teamScore(team,state,index),after=teamScore(team,next,index);
- const advantageBefore=teamAdvantage(state,index).value,advantageAfter=teamAdvantage(next,index).value;
+ const current=teamAdvantage(state,index),preview=teamAdvantage(next,index);
+ const before=current[team],after=preview[team];
+ const advantageBefore=current.value,advantageAfter=preview.value;
  // Positive always means improvement for the candidate's own team.
  const advantageChange=advantageBefore===null||advantageAfter===null?null:(team==='ally'?1:-1)*(advantageAfter-advantageBefore);
- return {before,after,change:before.value===null || after.value===null ? null : after.value-before.value,advantageChange};
+ return {before,after,change:before.value===null || after.value===null ? null : after.value-before.value,advantageBefore,advantageAfter,advantageChange};
 }
