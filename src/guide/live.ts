@@ -227,13 +227,13 @@ export const live: Article[] = [
       'Your available pool comes first. Suggested picks fill the remaining space without joining your pool. The selected champion stays separate.',
     image: 'grid',
     steps: [
-      'Hover or focus a portrait to see **Pool** or **Suggested**. Each group is sorted by impact when projections are available.',
+      'Hover or focus a portrait to see **Pool** or **Suggested**. Each group is sorted by **Individual score** before rounding.',
       '**Prioritize fit** in **Draft settings** balances strong picks and likely picks. Switch it off to select suggestions by frequency alone on this device.',
     ],
     details: [
       [
         'How projections choose suggestions',
-        'A champion needs at least 5,000 games in the role, at least 5% of their games there and at least one usable direction for every revealed pair. A legal draft must remain possible. The strongest and most likely options get priority, then frequent options with positive impact against the general role average.',
+        'A champion needs at least 5,000 games in the role, at least 5% of their games there and at least one usable direction for every revealed pair. A legal draft must remain possible. The best pick for the team’s expected advantage and the most likely pick get priority. Remaining options are weighted by frequency and their positive effect on team advantage compared with typical picks for the role. The best pick for the team can differ from the highest individual score.',
       ],
     ],
     keywords: 'best fit fits star stars recommendation popular fallback filler default suggestions',

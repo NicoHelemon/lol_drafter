@@ -21,7 +21,7 @@ export const stats: Article[] = [
       ],
       [
         'How the final team score works',
-        'Add the five individual scores and divide by 5. Empty slots contribute zero. Each synergy counts for both teammates and each matchup affects the two teams in opposite directions. The bar stops at one point on either side, but the number can go further.',
+        'Average the five individual scores for each team. For open roles, weight each possible champion by their probability in legal drafts. Each synergy counts for both teammates and each matchup affects the two teams in opposite directions. The bar stops at one point on either side, but the number can go further.',
       ],
     ],
     keywords:
@@ -33,16 +33,20 @@ export const stats: Article[] = [
     name: 'Champion scores',
     title: 'Why does a champion rank higher than another?',
     answer:
-      '**Pick impact** compares a pick to the average for its reopened role, keeping the other roles unchanged. With **Revealed picks only**, **Individual score** shows the known interactions instead. A positive score for an enemy champion favors the enemy. A strong lane matchup can be outweighed by weak interactions elsewhere.',
+      '**Individual score** averages a champion’s interactions with the other nine picks. It includes expected interactions for open roles. The matrix shows only revealed interactions. In **Revealed picks only** mode, the score uses those known interactions divided by nine. A positive score for an enemy champion favors the enemy. A strong lane matchup can be outweighed by weak interactions elsewhere.',
     image: 'grid',
     steps: [
       'Hover or focus a candidate. Allies stay on the left and enemies on the right. **With** and **Against** follow the champion’s team. The counter shows known pairs out of nine.',
-      'For an available candidate, compare **Draft advantage** before and after the pick. The change in parentheses always uses the allied perspective. Previewing a pick leaves the bar unchanged.',
+      'For an available candidate, compare **Draft advantage** before and after the pick. The change in parentheses is mint when it favors allies and red when it favors enemies. Previewing a pick leaves the bar unchanged.',
     ],
     details: [
       [
         'Individual score and advantage',
-        'Add up to four synergies and five matchups. Always divide by 9, even early in the draft. With the other nine picks fixed, a same-role replacement worth 0.50 more in Individual score changes Draft advantage by 2/5 × 0.50 before rounding. That means +0.20 for an allied replacement or −0.20 for an enemy replacement.',
+        'The score assumes this champion takes the role, even if they are outside your pool. Their own pool does not change their score. Picking them can change the options for other roles, so the preview compares both drafts directly. With the other nine picks fixed, a same-role replacement worth 0.50 more in Individual score changes Draft advantage by 2/5 × 0.50 before rounding. That means +0.20 for an allied replacement or −0.20 for an enemy replacement.',
+      ],
+      [
+        'Excellent fit and Poor fit',
+        'With projections, at least 20 eligible champions must have a score for the role. Each counts once, including an eligible current pick. Excellent fit requires a score at or above the 95th percentile, at least 0.50 above the median and positive after rounding. Poor fit requires a score at or below the 5th percentile, at least 0.50 below the median and negative after rounding.',
       ],
       [
         'Counting a complete draft',

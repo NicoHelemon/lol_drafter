@@ -201,7 +201,7 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
        {'pending' in view ? <small role="status">Updating projections…</small> :
         view.reason ? <small role="status" className="projection-status">{view.reason} Revealed picks only.</small> : null}
        {(state.statisticsLoading||state.suggestionsLoading)&&<small role="status">{state.statisticsLoading?'Updating scores…':'Updating suggestions…'}</small>}
-       <BoardPopover label={<><Icon name="info" size={14}/> Score details</>}>{view.projection&&<p>Pick impact compares a pick with the average for its reopened role, from the picking team's perspective. Suggested picks fill spare places without changing your pool. Swaps use revealed picks only.</p>}<StatisticsNote state={state}/></BoardPopover>
+       <BoardPopover label={<><Icon name="info" size={14}/> Score details</>}>{view.projection&&<p>Individual score includes expected interactions with future picks. The matrix shows revealed interactions only. Positive scores favor the champion’s team. Suggested picks fill spare places without changing your pool. Swaps use revealed picks only.</p>}<StatisticsNote state={state}/></BoardPopover>
       </div>
     </section>
   </section>;

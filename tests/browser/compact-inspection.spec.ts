@@ -48,11 +48,12 @@ async function open(page: Page, room: ReturnType<typeof mirror>) {
 const white = 'rgb(237, 243, 250)';
 const muted = 'rgb(159, 177, 200)';
 
-async function checkPreviewColors(panel: Locator) {
+async function checkPreviewColors(panel: Locator, tone: 'positive' | 'negative' | 'neutral') {
   const values = panel.locator('.advantage-comparison b');
   await expect(values.first()).toHaveCSS('color', white);
   await expect(values.last()).toHaveCSS('color', white);
-  await expect(panel.locator('.preview-delta')).toHaveCSS('color', 'rgb(180, 195, 213)');
+  const colors = {positive: 'rgb(100, 219, 186)', negative: 'rgb(255, 145, 150)', neutral: 'rgb(213, 225, 237)'};
+  await expect(panel.locator('.preview-delta')).toHaveCSS('color', colors[tone]);
 }
 
 async function checkAlignment(tip: Locator) {
@@ -123,7 +124,7 @@ for (const team of ['ally','enemy'] as const) {
       await expect(values).toHaveText([current,next]);
       await expect(tip.locator('.preview-delta')).toHaveText(ally ? '(+0.17)' : '(−0.17)');
       await checkAlignment(tip);
-      await checkPreviewColors(tip);
+      await checkPreviewColors(tip, ally ? 'positive' : 'negative');
       await expect(bar.locator('.advantage-label b')).toHaveText(current);
       await expect(bar.locator('.advantage-label b')).toHaveCSS('color', white);
       await target.press('Enter');
@@ -147,7 +148,7 @@ test('adding a champion uses the raw allied difference, including near zero', as
     await expect(preview.locator('.portrait')).toHaveCount(1);
     await expect(preview.locator('b')).toHaveText(['−0.06',next]);
     await expect(preview.locator('.preview-delta')).toHaveText(delta);
-    await checkPreviewColors(preview);
+    await checkPreviewColors(preview, delta === '(+0.00)' ? 'neutral' : 'positive');
   }
 });
 

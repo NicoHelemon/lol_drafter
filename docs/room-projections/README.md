@@ -9,8 +9,11 @@ The captures use a simulated shared Room and the 18 December statistics in a pro
 - [1920 × 1080, allied addition](tip-1920.webp)
 - [390 × 844, full scrolling board](board-390.webp)
 - [390 × 844, touch explanation](bar-390.webp)
+- [390 × 844, touch inspection of Garen](tip-390.webp)
 
-## Browser timings
+## Original preview timings (2e11801)
+
+See [PR #30](https://github.com/NicoHelemon/lol_drafter/pull/30) for the paired comparison with projected Individual score.
 
 Milliseconds, median / interpolated p95. Headless Chromium on shared Linux, simulated desktop and touch viewports. No actual phone, network latency or remote synchronization measurement. The local backend serves the real compressed artifact (~3.4 MB) and metadata. Routine Room RPCs and shard responses are simulated. No bandwidth or CPU throttling. Results include UI scheduling, the worker and two animation frames after the expected state appears in the DOM.
 
@@ -25,6 +28,6 @@ Each row starts with zero picks. Overlapping pools give both teams the same eigh
 
 ## Failure and interaction checks
 
-The bar uses the allied perspective. A positive enemy pick impact can coincide with a negative change in allied advantage. The two values on a replacement card are independently rounded. Swaps still compare revealed interactions only. The practice board has no production snapshot and illustrates the fallback.
+The bar uses the allied perspective. Graves scores +0.60 for the enemy team and reduces allied advantage by 0.15. Garen scores −0.71 for the enemy team and increases allied advantage by 0.29. Both previews use the collective difference before rounding. The two values on a replacement card are independently rounded. Swaps still compare revealed interactions only. The practice board has no production snapshot and illustrates the fallback.
 
 The browser suite uses a small generated artifact and mocked shared Room. Compare two widths with different local preferences, keyboard selection, touch replacement, an exhausted pool and recovery, a response deliberately replayed after a later ban, and missing artifact fallback. Only the shared choices are saved. The board preserves the original direct-pick checks.

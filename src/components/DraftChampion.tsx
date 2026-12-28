@@ -60,7 +60,7 @@ export default function DraftChampion({
   dragging?: boolean;
 }) {
   const estimate=slot?.values[id]
-  const value=view.reason?result.value:estimate?.impact??null
+  const value=view.reason?result.value:estimate?.individual??null
   const pressed=useRef<number|null>(null)
   const label = value===null&&!view.reason?'—':scoreLabel(value),
     tooltipId = useId(),
@@ -159,7 +159,7 @@ export default function DraftChampion({
         disabled={busy || blocked || pickDisabled}
         aria-description={[
           selected && !pickDisabled ? 'Replace ' + names[id] : '',
-          view.projection ? 'Pick impact ' + (value===null?'unavailable':label) : '',
+          view.projection ? 'Individual score ' + (value===null?'unavailable':label) : '',
           view.projection && !selected ? (automatic?'Suggested':'Pool') : '',
         ].filter(Boolean).join('. ') || undefined}
         aria-haspopup={selected && !pickDisabled ? 'dialog' : undefined}

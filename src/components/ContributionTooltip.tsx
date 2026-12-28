@@ -37,15 +37,15 @@ export default function ContributionTooltip({
   const replaced = state.picks[team].find(p => p.role === role);
   const selected = replaced?.championId === champion;
   const estimate=slot?.values[champion];
-  const value=view.reason?result.value:estimate?.impact??null;
+  const value=view.reason?result.value:estimate?.individual??null;
   const historical = useMemo(
     () => selected || !view.reason ? null : candidateImpact(champion, role, team, state, pairIndex),
     [selected, champion, role, team, state, pairIndex,view.reason],
   );
   const impact=historical??(!selected&&view.projection&&estimate?.after!=null?
     {advantageBefore:view.projection.mean,advantageAfter:estimate.after}:null)
-  const note=blocked?'Already picked or banned.':estimate?.after===null?'No legal continuation with this pick.':
-    slot?.reference===null?'No eligible reference for this role.':slot?.personal&&estimate?.probability===1?'Only available pick in pool':null
+  const note = blocked ? 'Already picked or banned.' :
+    estimate?.after === null ? 'No legal continuation with this pick.' : null;
   // Both values are allied. advantageChange would reverse the sign for an enemy pick.
   const delta = impact && impact.advantageBefore !== null && impact.advantageAfter !== null
     ? impact.advantageAfter - impact.advantageBefore
@@ -91,9 +91,8 @@ export default function ContributionTooltip({
           </div>
         </div>
         <div className="individual-score">
-          <small>{view.reason?'Individual score':'Pick impact'}</small>
-          <span className="pick-value">{slot&&<small>{slot.personal?'vs. pool average':'vs. role average'}</small>}
-          <b className={scoreTone(value)}>{value===null&&!view.reason?'—':scoreLabel(value)}</b></span>
+          <small>Individual score</small>
+          <b className={scoreTone(value)}>{value===null&&!view.reason?'—':scoreLabel(value)}</b>
         </div>
       </div>
       <div className="contribution-matrix">
@@ -123,8 +122,8 @@ export default function ContributionTooltip({
         {fit && (
           <div className={`fit-explanation fit-${fit.kind}`}>
             <strong>{fit.kind === 'positive' ? 'Excellent fit' : 'Poor fit'}{!slot&&fit.provisional && ' (Provisional)'}</strong>
-            {' '}{slot?`Among the ${fit.kind==='positive'?'strongest':'weakest'} picks for ${roleName(role)}.`:
-              <>{Math.abs(fit.gap).toFixed(2)} {fit.kind === 'positive' ? 'above' : 'below'} the typical available {roleName(role)} option.</>}
+            {slot ? (fit.kind === 'positive' ? ' · Top 5% for this role' : ' · Bottom 5% for this role') :
+              <>{' '}{Math.abs(fit.gap).toFixed(2)} {fit.kind === 'positive' ? 'above' : 'below'} the typical available {roleName(role)} option.</>}
           </div>
         )}
       </div>
@@ -150,7 +149,7 @@ export default function ContributionTooltip({
             <AdvantageValue value={impact.advantageBefore} side={state.side} />
             <span className="preview-arrow">→</span>
             <AdvantageValue value={impact.advantageAfter} side={state.side} />
-            {delta !== null && <small className="preview-delta">({scoreLabel(delta).replace('-', '−')})</small>}
+            {delta !== null && <small className={`preview-delta ${scoreTone(delta)}`}>({scoreLabel(delta).replace('-', '−')})</small>}
           </div>
         </div>
       )}

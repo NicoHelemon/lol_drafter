@@ -123,14 +123,17 @@ test('two widths and preferences share one draft, never the local suggestions',a
   const target=row(page).getByRole('button',{name:'Pick Darius Top enemy'})
   await target.focus()
   const tip=page.locator('.contribution-tooltip')
-  await expect(tip).toContainText('Pick impact')
-  await expect(tip).toContainText('vs. role average')
+  await expect(tip.locator('.individual-score small')).toHaveText('Individual score')
+  await expect(tip.locator('.individual-score b')).toHaveText('+2.50')
+  await expect(target).toHaveAccessibleDescription(/Individual score \+2.50/)
+  await expect(tip.locator('.preview-delta')).toHaveCSS('color','rgb(255, 145, 150)')
   await expect(tip).toContainText('Suggested')
   await expect(tip).toContainText('Revealed interactions')
   await expect(tip.locator('.individual-score b')).toHaveClass('positive')
   const after=await tip.locator('.advantage-comparison b').last().innerText()
   await page.keyboard.press('Enter')
   await expect(page.locator('.advantage-label > b')).toHaveText(after)
+  await expect(row(page).locator('.tile-selected .tile-score')).toContainText('+2.50')
   await small.evaluate(()=>window.dispatchEvent(new Event('online')))
   await expect(row(small).locator('.tile-selected')).toHaveAttribute('data-champion','122')
   await expect(small.locator('.advantage-label > b')).toHaveText(after)
@@ -163,7 +166,8 @@ test('a legal pick can exhaust a different pool, with uniform recovery after rem
  await top.locator('.remove-pick').click()
  await expect(board).toHaveAttribute('data-evaluation','expected')
  await top.getByRole('button',{name:'Pick Camille Top enemy'}).focus()
- await expect(page.locator('.contribution-tooltip')).toContainText('Only available pick in pool')
+ await expect(page.locator('.contribution-tooltip .individual-score b')).toHaveText('-5.00')
+ await expect(page.locator('.contribution-tooltip .preview-delta')).toHaveText('(+0.00)')
 })
 
 test('an older worker reply cannot replace a newer position or move the focused pick', async({page})=>{
@@ -200,8 +204,27 @@ test('an older worker reply cannot replace a newer position or move the focused 
  await page.evaluate(()=>window.dispatchEvent(new Event('online')))
  await expect(page.locator('html')).toHaveAttribute('data-held','released')
  await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
- await expect(page.locator('.contribution-tooltip')).toContainText('Only available pick in pool')
+ await expect(page.locator('.contribution-tooltip .individual-score b')).toHaveText('-5.00')
+ await expect(page.locator('.contribution-tooltip .preview-delta')).toHaveText('(+0.00)')
  await expect(pick).toBeFocused()
  expect((await pick.boundingBox())!.x).toBeCloseTo(x,0)
- await expect(cell.locator('[data-champion="164"] .tile-score')).toContainText('+0.00')
+ await expect(cell.locator('[data-champion="164"] .tile-score')).toContainText('-5.00')
+})
+
+test('projected fit labels use the full eligible catalogue even for a two-champion pool',async({page})=>{
+ const {server,source}=projectedRoom()
+ for(const championId of ['1','3','7','8','9','10','11','12','13','15','16','18']){
+  source.keys.push(championId+':Top')
+  source.catalogue.entries.push({role:'Top',championId,games:8000,lanePercent:80,pickPercent:1})
+ }
+ server.room.state.rolePools!.enemy!.Top=['164','122']
+ await connect(page,server,host,source)
+ await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
+ const top=page.getByRole('region',{name:'Top enemy picks'})
+ const tip=page.locator('.contribution-tooltip')
+ for(const [name,description] of [['Darius','Excellent fit · Top 5% for this role'],['Camille','Poor fit · Bottom 5% for this role']]){
+  await top.getByRole('button',{name:'Pick '+name+' Top enemy'}).focus()
+  await expect(tip.locator('.fit-explanation')).toHaveText(description)
+  await expect(tip.locator('.individual-score small')).toHaveCount(1)
+ }
 })
