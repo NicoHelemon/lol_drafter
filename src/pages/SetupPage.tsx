@@ -71,7 +71,7 @@ function TeamHeading({ team, props, waiting }: { team: Team; props: Props; waiti
   return (
     <div className={'lobby-team ' + team} data-side={blue ? 'blue' : 'red'}>
       <div className="team-caption">
-        <h3 aria-label={ally ? 'Ally team' : 'Enemy team'}><Icon name="team" />{ally ? 'Allies' : 'Enemies'}</h3>
+        <h3 aria-label={ally ? 'Ally team' : 'Enemy team'}>{ally ? 'Allies' : 'Enemies'}</h3>
         {waiting && (
           <svg className="ranked-lock" role="img" aria-label={lockHint} viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5">
             <title>{lockHint}</title>

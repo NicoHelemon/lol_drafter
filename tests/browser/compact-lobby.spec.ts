@@ -39,6 +39,8 @@ async function lobby(page: Page) {
 
 test('all six mode and side combinations preserve preparation and keep rows in place', async ({ page }) => {
   await lobby(page);
+  await expect(page.locator('.team-caption h3')).toHaveText(['Allies', 'Enemies']);
+  await expect(page.locator('.team-caption h3 svg')).toHaveCount(0);
   const first = page.locator('.board-row').first(),
     enemy = first.locator('.enemy');
   const before = await current(page);
