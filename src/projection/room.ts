@@ -14,6 +14,7 @@ export interface Job {
 }
 export interface Estimate {
   after: number | null;
+  individual: number | null;
   impact: number | null;
   probability: number;
   fit?: ExceptionalFit;
@@ -76,7 +77,8 @@ export function alternatives(
   prioritize: boolean,
 ) {
   const compare = (a: string, b: string) =>
-    (slot.values[b]?.impact ?? -Infinity) - (slot.values[a]?.impact ?? -Infinity) || Number(a) - Number(b);
+    (slot.values[b]?.individual ?? -Infinity) - (slot.values[a]?.individual ?? -Infinity) ||
+    Number(a) - Number(b);
   const own = pool.filter((id) => id !== selected && !used.has(id)).sort(compare);
   const blocked = pool.filter((id) => id !== selected && used.has(id));
   const missing = (prioritize ? slot.hybrid : slot.frequent).filter(

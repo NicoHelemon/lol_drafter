@@ -8,7 +8,7 @@ import { WEIGHTS } from '../domain/weights';
 import { checkedMoments } from './moments';
 import type { Lineup, Slot, Outcome, Estimate } from './room';
 
-export const PREVIEW_FIT_GAP = 0.2;
+export const PREVIEW_FIT_GAP = 0.5;
 const numeric = (a: string, b: string) => Number(a) - Number(b);
 
 // Compile once per immutable snapshot. AnalysisCorpus returns the same
@@ -41,7 +41,17 @@ export function compile(corpus: AnalysisCorpus) {
         ((r < 5 ? 1 : -1) * pair.value * weight) / (INDIVIDUAL_DENOMINATOR * TEAM_DENOMINATOR);
       covered[a * E + b] = covered[b * E + a] = pair.directions;
     }
-  return { ids, C, E, general, catalogue, K, covered };
+  // Nine fixed partners: reproduce the historical sum (opponents first)
+  // without a round trip through the collective normalisation.
+  function finalScore(a: number, partners: number[]) {
+    let sum = 0;
+    for (const b of partners) {
+      const rel = a < n === b < n ? 'with' : 'vs';
+      sum += corpus.interaction(a % n, b % n, rel).value ?? 0;
+    }
+    return sum / INDIVIDUAL_DENOMINATOR;
+  }
+  return { ids, C, E, general, catalogue, K, covered, finalScore };
 }
 
 // A reference may be empty even when the current draft has a legal completion.
@@ -70,13 +80,14 @@ export function project(data: ReturnType<typeof compile>, lineup: Lineup): Outco
   }
   const calc = checkedMoments(w, rows.flat(), K, C);
   if (!calc) return { reason: 'Picks, bans and pools leave no legal draft.' };
-  const { mu, mass, forced } = calc;
+  const { mu, mass, forced, incidentMean } = calc;
   let known = 0;
   for (const [i, a] of picks.entries()) for (const b of picks.slice(i + 1)) known += K[a * E + b];
   const mean = picks.length === 10 ? known : mu;
   const slots = rows.map((row, r): Slot => {
     const sign = r < 5 ? 1 : -1,
       others = picks.filter((b) => Math.floor(b / C) !== r);
+    const partners = others.length === 9 && r < 5 ? [...others.slice(4), ...others.slice(0, 4)] : others;
     const legal = row.filter((a) => Number.isFinite(forced[a]));
     function average(weights: Float64Array) {
       let z = 0,
@@ -95,6 +106,13 @@ export function project(data: ReturnType<typeof compile>, lineup: Lineup): Outco
       const ok = Number.isFinite(forced[a]);
       values[ids[a % C]] = {
         after: ok ? forced[a] : null,
+        // Each pair in K counts both players with identical unit weights.
+        // Undo the factor 2/5 and orient the incident score to the picker.
+        individual: !ok
+          ? null
+          : partners.length === 9
+            ? data.finalScore(a, partners)
+            : sign * incidentMean[a] * (TEAM_DENOMINATOR / 2),
         impact: !ok || reference === null ? null : sign * (forced[a] - reference),
         probability: z && ok ? (base[a] * mass[a]) / z : 0,
       };
@@ -107,13 +125,13 @@ export function project(data: ReturnType<typeof compile>, lineup: Lineup): Outco
           p = (general[a] * mass[a]) / g.z;
         return { a, id, score, p, t: p * Math.max(0, score) };
       });
-    if (eligible.length >= 20 && reference !== null) {
-      const sorted = eligible.map((e) => values[e.id].impact!).sort((a, b) => a - b);
+    if (eligible.length >= 20) {
+      const sorted = eligible.map((e) => values[e.id].individual!).sort((a, b) => a - b);
       const low = quantile(sorted, 0.05),
         median = quantile(sorted, 0.5),
         high = quantile(sorted, 0.95);
       for (const { a, id } of eligible) {
-        const v = values[id].impact!,
+        const v = values[id].individual!,
           gap = v - median;
         const kind =
           v >= high && gap >= PREVIEW_FIT_GAP
@@ -137,5 +155,16 @@ export function project(data: ReturnType<typeof compile>, lineup: Lineup): Outco
     const hybrid = best ? [...new Set([best.id, frequent[0], ...ranked.map((e) => e.id)])] : [];
     return { reference, personal: pools[r].length > 0, values, frequent, hybrid };
   });
+  // Fixed slots have a point mass on their pick, not their reopened pool.
+  // Open slots use the joint distribution conditioned on global uniqueness.
+  let total = 0;
+  for (const [r, slot] of slots.entries()) {
+    const id = fixed[r];
+    const expected = id
+      ? slot.values[id].individual!
+      : Object.values(slot.values).reduce((sum, v) => sum + v.probability * (v.individual ?? 0), 0);
+    total += (r < 5 ? 1 : -1) * expected;
+  }
+  if (!(Math.abs(total / TEAM_DENOMINATOR - mean) < 1e-8)) throw Error('Inconsistent individual scores');
   return { projection: { mean, known, slots } };
 }
