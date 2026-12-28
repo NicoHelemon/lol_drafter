@@ -9,6 +9,14 @@ export function useProjection(state: State): View {
     return job && { job, key: revision(state, job) };
   }, [state]);
   const key = input?.key;
+  const loading = !input && !!state.statisticsLoading;
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    setTimedOut(false);
+    if (!loading) return;
+    const timer = window.setTimeout(() => setTimedOut(true), 15000);
+    return () => clearTimeout(timer);
+  }, [loading, state.dataset.snapshotId]);
   const worker = useRef<Worker | null>(null);
   const sequence = useRef(0);
   const [answer, setAnswer] = useState<{ key: string; value: Outcome }>();
@@ -23,9 +31,13 @@ export function useProjection(state: State): View {
   useEffect(() => {
     if (!input || !key) return;
     const id = ++sequence.current;
+    // A worker that never responds (including stalled storage) must not leave
+    // the board waiting indefinitely. Only the current revision may retry.
+    const watchdog = window.setTimeout(fail, 20000);
     let retryTimer: number | undefined;
     function finish(value: Outcome) {
       if (id !== sequence.current) return;
+      clearTimeout(watchdog);
       setAnswer({ key: key!, value });
       if (value.reason?.includes('unavailable'))
         retryTimer = window.setTimeout(() => setRetry((n) => n + 1), 30000);
@@ -55,11 +67,12 @@ export function useProjection(state: State): View {
       ++sequence.current;
       clearTimeout(timer);
       clearTimeout(retryTimer);
+      clearTimeout(watchdog);
     };
     // The revision covers every input. Incidental hydration and presence updates must not restart the worker.
   }, [key, retry]);
   if (!input)
-    return state.statisticsLoading
+    return loading && !timedOut
       ? { pending: true }
       : { reason: state.dataset.fictional ? 'Fictional data.' : 'Projection data unavailable.' };
   return answer && answer.key === key ? answer.value : { pending: true };

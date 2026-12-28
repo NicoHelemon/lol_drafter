@@ -157,7 +157,11 @@ export default function DraftChampion({
         aria-pressed={toggle ? selected : undefined}
         aria-describedby={open ? tooltipId : undefined}
         disabled={busy || blocked || pickDisabled}
-        aria-description={selected && !pickDisabled ? 'Replace ' + names[id] : undefined}
+        aria-description={[
+          selected && !pickDisabled ? 'Replace ' + names[id] : '',
+          view.projection ? 'Pick impact ' + (value===null?'unavailable':label) : '',
+          view.projection && !selected ? (automatic?'Suggested':'Pool') : '',
+        ].filter(Boolean).join('. ') || undefined}
         aria-haspopup={selected && !pickDisabled ? 'dialog' : undefined}
         onClick={(e) => {
           const stale=pressed.current!==null&&pressed.current!==version

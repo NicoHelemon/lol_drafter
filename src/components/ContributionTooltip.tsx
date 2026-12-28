@@ -36,8 +36,8 @@ export default function ContributionTooltip({
   const panel = useHintPosition(anchor, 'inspection');
   const replaced = state.picks[team].find(p => p.role === role);
   const selected = replaced?.championId === champion;
-  const estimate=slot?.values[champion]
-  const value=view.reason?result.value:estimate?.impact??null
+  const estimate=slot?.values[champion];
+  const value=view.reason?result.value:estimate?.impact??null;
   const historical = useMemo(
     () => selected || !view.reason ? null : candidateImpact(champion, role, team, state, pairIndex),
     [selected, champion, role, team, state, pairIndex,view.reason],
