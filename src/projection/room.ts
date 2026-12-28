@@ -1,0 +1,87 @@
+import { rolePoolEntries } from '../domain/rolePools';
+import { type State } from '../domain/types';
+import type { AnalysisContext } from '../analysis/model';
+import type { ExceptionalFit } from '../domain/exceptionalPicks';
+
+export interface Lineup {
+  fixed: (string | null)[];
+  pools: string[][];
+  bans: string[];
+}
+export interface Job {
+  context: AnalysisContext;
+  lineup: Lineup;
+}
+export interface Estimate {
+  after: number | null;
+  impact: number | null;
+  probability: number;
+  fit?: ExceptionalFit;
+}
+export interface Slot {
+  values: Record<string, Estimate>;
+  reference: number | null;
+  personal: boolean;
+  hybrid: string[];
+  frequent: string[];
+}
+export interface Projection {
+  mean: number;
+  known: number;
+  slots: Slot[];
+}
+export type Outcome = { projection: Projection; reason?: never } | { reason: string; projection?: never };
+export interface Request {
+  id: number;
+  job: Job;
+}
+export type Reply = Outcome & { id: number };
+
+export function roomLineup(s: State): Lineup {
+  const rows = rolePoolEntries(s);
+  return {
+    fixed: rows.map(({ team, role }) => s.picks[team].find((p) => p.role === role)?.championId ?? null),
+    pools: rows.map((p) => [...p.pool].sort()),
+    bans: [...s.bans.ally, ...s.bans.enemy].filter((id): id is string => !!id).sort(),
+  };
+}
+
+// Keep suggested choices and identifying information out of the payload.
+export function roomJob(s: State): Job | undefined {
+  if (!s.dataset.snapshotId || !s.shrinkage || !s.roleCatalogue) return;
+  return {
+    context: { metadata: { ...s.dataset, pairs: [] }, model: s.shrinkage, catalogue: s.roleCatalogue },
+    lineup: roomLineup(s),
+  };
+}
+export function revision(s: State, job: Job) {
+  return JSON.stringify([
+    job,
+    s.side,
+    s.openDraft,
+    s.draftMode,
+    s.draftStep,
+    s.players.map((p) => [p.id, p.role]),
+    Object.values(s.lineups ?? {}).map((team) => Object.entries(team).map(([role, p]) => [role, p?.id])),
+  ]);
+}
+
+// Capacity and preference are local display inputs, never worker hypotheses.
+export function alternatives(
+  slot: Slot,
+  pool: string[],
+  selected: string | undefined,
+  used: Set<string>,
+  capacity: number,
+  prioritize: boolean,
+) {
+  const compare = (a: string, b: string) =>
+    (slot.values[b]?.impact ?? -Infinity) - (slot.values[a]?.impact ?? -Infinity) || Number(a) - Number(b);
+  const own = pool.filter((id) => id !== selected && !used.has(id)).sort(compare);
+  const blocked = pool.filter((id) => id !== selected && used.has(id));
+  const missing = (prioritize ? slot.hybrid : slot.frequent).filter(
+    (id) => id !== selected && !pool.includes(id) && !used.has(id),
+  );
+  const suggested = missing.slice(0, Math.max(0, capacity - own.length)).sort(compare);
+  return { own, blocked, suggested };
+}

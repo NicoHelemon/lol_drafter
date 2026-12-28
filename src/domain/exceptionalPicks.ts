@@ -7,7 +7,7 @@ import type {Pair,Role,State,Team} from './types';
 export function referenceContextKey(state:State){
  return `${state.dataset.snapshotId??'inline'}/${[...new Set(Object.values(state.picks).flat().map(p=>`${p.championId}:${p.role}`))].sort().join('|')}`;
 }
-function quantile(sorted:number[],q:number){const at=(sorted.length-1)*q,lo=Math.floor(at);return sorted[lo]+(sorted[Math.ceil(at)]-sorted[lo])*(at-lo);}
+export function quantile(sorted:number[],q:number){const at=(sorted.length-1)*q,lo=Math.floor(at);return sorted[lo]+(sorted[Math.ceil(at)]-sorted[lo])*(at-lo);}
 export interface FitReference {median:number;high:number;low:number;minimum:number;total:number;count:number}
 export interface ExceptionalFit {kind:'positive'|'negative';provisional:boolean;gap:number;total:number}
 export function fitReference(role:Role,team:Team,state:State,index?:Map<string,Pair>):FitReference|undefined {
