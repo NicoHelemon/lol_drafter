@@ -101,7 +101,8 @@ export function moments(w: Float64Array, requetes: number[], K: Float64Array, C:
   let T = 0;
   for (let m = 0; m < N; m++) T += q[m] * z[F ^ m];
   const mass = new Float64Array(E),
-    forced = new Float64Array(E).fill(NaN);
+    forced = new Float64Array(E).fill(NaN),
+    incidentMean = new Float64Array(E).fill(NaN);
   for (let i = 0; i < requetes.length; i++) {
     const a = requetes[i],
       c = a % C,
@@ -113,7 +114,9 @@ export function moments(w: Float64Array, requetes: number[], K: Float64Array, C:
     if (den <= 0) continue; // See checkedMoments for legal support and numerical recovery.
     let num = 0;
     for (let u = S; u; u = (u - 1) & S) num += G[g + (S ^ u)] * (q[u] - incident[g + u]);
-    // Interactions du choix imposé avec les neuf autres postes
+    // Keep the incident moment separately, without changing the addition
+    // order of the collective numerator or subtracting nearly equal totals.
+    let local = 0;
     for (let j = 0; j < acts.length; j++) {
       const b = acts[j],
         d = b % C,
@@ -132,11 +135,14 @@ export function moments(w: Float64Array, requetes: number[], K: Float64Array, C:
         const u = vlist[jj];
         pair += H[x * N + u] * G[y * N + (mask ^ u)];
       }
-      num += pair * w[b] * K[a * E + b];
+      const term = pair * w[b] * K[a * E + b];
+      num += term;
+      local += term;
     }
     forced[a] = num / den;
+    incidentMean[a] = local / den;
   }
-  return { Z: z[F], mu: z[F] > 0 ? T / z[F] : NaN, mass, forced };
+  return { Z: z[F], mu: z[F] > 0 ? T / z[F] : NaN, mass, forced, incidentMean };
 }
 
 // Recovery without inverse polynomials. Fix one edge a at a time and propagate
@@ -155,7 +161,8 @@ function direct(w: Float64Array, K: Float64Array, C: number, force?: number) {
   const z = new Float64Array(N),
     v = new Float64Array(N);
   let mass = 0,
-    sum = 0;
+    sum = 0,
+    local = 0;
   for (const group of rows)
     for (const a of group) {
       const mask = F ^ bit[Math.floor(a / C)];
@@ -175,10 +182,12 @@ function direct(w: Float64Array, K: Float64Array, C: number, force?: number) {
       }
       if (a < C) mass += weights[a] * z[mask];
       sum += weights[a] * v[mask];
+      // Only this traversal counts each pair touching the forced pick once.
+      if (a === force) local = v[mask];
     }
   const mu = sum / (2 * mass);
   if (!(mass > 0) || !Number.isFinite(mu)) throw Error('Unstable projection');
-  return { mass, mu };
+  return { mass, mu, incidentMean: local / mass };
 }
 
 // A small coefficient is not proof of infeasibility. Test a distinct-champion
@@ -205,7 +214,7 @@ export function checkedMoments(w: Float64Array, queries: number[], K: Float64Arr
   }
   if (!legal()) return null;
   const result = moments(w, queries, K, C);
-  const { mass, forced } = result;
+  const { mass, forced, incidentMean } = result;
   // Bound cancellation relative to a row-normalised partition, not to game counts.
   const fragile = 1e-7;
   if (result.Z < fragile || !Number.isFinite(result.mu)) {
@@ -216,14 +225,16 @@ export function checkedMoments(w: Float64Array, queries: number[], K: Float64Arr
   function recover(a: number) {
     if (!legal(a)) {
       mass[a] = 0;
-      forced[a] = NaN;
+      forced[a] = incidentMean[a] = NaN;
       return;
     }
     const stable = direct(w, K, C, a);
     mass[a] = stable.mass;
     forced[a] = stable.mu;
+    incidentMean[a] = stable.incidentMean;
   }
-  for (const a of queries) if (mass[a] < fragile || !Number.isFinite(forced[a])) recover(a);
+  for (const a of queries)
+    if (mass[a] < fragile || !Number.isFinite(forced[a]) || !Number.isFinite(incidentMean[a])) recover(a);
   // Every current row must marginalise to the same partition and expectation.
   for (const [r, row] of rows.entries()) {
     const edges = row.map((c) => r * C + c);
