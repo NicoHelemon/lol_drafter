@@ -7,10 +7,10 @@ import { roleName } from '../domain/roles';
 import type { Pair, State, Team, Role } from '../domain/types';
 import { names, Portrait } from './Champions';
 import { RoleIcon } from './RoleIcon';
+import { swapAdvantage } from './roomScore';
 import './suggestedSwaps.css';
 
 const teams = ['ally', 'enemy'] as const;
-const signed = (v: number) => Number(v.toFixed(3)) === 0 ? '0.000' : (v > 0 ? '+' : '') + v.toFixed(3);
 type Load = { key: string; fragments: Pair[][] | null };
 
 function useSwaps(state: State, base: Map<string, Pair>) {
@@ -58,7 +58,8 @@ function useSwaps(state: State, base: Map<string, Pair>) {
     retry:() => { setLoaded(undefined); setRetry(n=>n+1); } };
 }
 
-function Recommendation({row,team}:{row:Swap;team:Team}) {
+function Recommendation({row}:{row:Swap}) {
+  const advantage = swapAdvantage(row);
   const {highlight} = useContext(SwapContext)!;
   return <li className="swap-row" tabIndex={-1} data-swap-key={row.key}
     onMouseEnter={()=>highlight(row)} onMouseLeave={()=>highlight(null)}>
@@ -70,8 +71,10 @@ function Recommendation({row,team}:{row:Swap;team:Team}) {
         <span><Portrait id={proposed.championId}/>{names[proposed.championId]}</span>
       </div>)}</div>
     <div className="swap-impact">
-      <strong>{team === 'ally' ? 'Gain' : 'Enemy gain'} {signed(row.gain)}</strong>
-      <span>Draft index {signed(row.before)} → {signed(row.after)}</span>
+      <span className="swap-comparison">
+        <b>Draft advantage</b> {advantage.before} → {advantage.after} <strong>({advantage.delta})</strong>
+      </span>
+      <span className="swap-change">{advantage.short}</span>
     </div>
   </li>;
 }
@@ -90,7 +93,11 @@ export default function SuggestedSwaps({state,base,children,version,canMove,onMo
   const label = results && detailsLabel(results.ally.all,results.enemy.all);
   const open = !!label && opened === identity;
   const trigger=useRef<HTMLButtonElement>(null);
-  useBoardPopover(open,()=>{highlight(null);setOpened(undefined);},trigger,panel,'viewport-end');
+  useBoardPopover(open,()=>{
+    // Focusing a portrait arrow dismisses the panel and starts its own preview.
+    if (!document.activeElement?.matches('.swap-indicator')) highlight(null);
+    setOpened(undefined);
+  },trigger,panel,'viewport-end');
   const current = results?.[team];
   const full = expanded === identity;
   const rows = full ? current?.all : current?.frontier;
@@ -137,12 +144,16 @@ export default function SuggestedSwaps({state,base,children,version,canMove,onMo
       </div>
       {status(team) && <p role="status">{status(team)}</p>}
       {!!rows?.length && current && <>
-        <ol>{rows.map(row=><Recommendation key={row.key} row={row} team={team}/>)}</ol>
+        <ol>{rows.map(row=><Recommendation key={row.key} row={row}/>)}</ol>
         <div className="swap-footer">
           {current.all.length > current.frontier.length &&
             <button className="small-button" onClick={()=>setExpanded(full?'':identity)}>{full?'Show less':'Show all'}</button>}
-          <small>{full?'All improvements, highest gain first.':'Only swaps that beat every simpler option are shown.'}
-            {team==='enemy' && ' A lower draft index favors the enemy.'}</small>
+          <small>
+            {full
+              ? team === 'ally' ? 'Largest increase first.' : 'Largest decrease first.'
+              : 'Fewest moves first. Each swap improves on every simpler option for this team.'}
+            {team === 'enemy' && ' A lower draft advantage favors the enemy.'}
+          </small>
         </div>
       </>}
       {!!current?.skipped && current.evaluated>0 && <small>Some swaps lack interaction data and were excluded.</small>}

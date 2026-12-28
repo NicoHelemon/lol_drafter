@@ -224,7 +224,12 @@ test('standalone analysis samples the weighted legal distribution, draws a histo
   const details = await diagnostics(page);
   expect(details).toContain('3 legal enemy compositions');
   await expect(button(page, 'Favorable drafts')).toHaveAttribute('aria-description', /not a win probability/);
-  await expect(results.getByRole('img', { name: /Distribution of draft advantage/ })).toBeVisible();
+  const histogram = results.getByRole('img', { name: /Distribution of draft advantage/ });
+  await expect(histogram).toBeVisible();
+  await expect(histogram).toHaveAccessibleDescription(/Each bin spans 0\.025 points/);
+  await expect(results.locator('.legend')).toContainText('Expected advantage');
+  await expect(button(page, 'Favorable drafts')).toHaveAttribute('aria-description', /strictly positive/);
+  await expect(button(page, 'Expected advantage')).toHaveAttribute('aria-description', /Weighted average of Draft advantage/);
   expect(await results.locator('[data-bin]').count()).toBeGreaterThan(1);
   const mean = Number(await results.locator('.analysis-metrics>div').first().locator('strong').innerText());
   expect(mean).toBeCloseTo(-0.2, 1);

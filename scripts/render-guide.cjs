@@ -65,7 +65,7 @@ const films = {
         'Hover over the green arrows.',
         [267, 52, 908],
       ],
-      [3, 'green', [403, 44, 536], [582, 222], [582, 222], '', 'Check the new roles and the gain.'],
+      [3, 'green', [403, 44, 536], [582, 222], [582, 222], '', 'Check the new roles and the change in draft advantage.'],
       [6, 'green', [403, 44, 536], [582, 222], [582, 222], 'click', 'Click to swap Jayce and Akali.'],
       [
         8,

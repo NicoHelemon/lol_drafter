@@ -193,6 +193,7 @@ export default function DraftChampion({
           pairIndex={pairIndex}
           fit={fit}
           bestFit={bestFit}
+          automatic={automatic}
           anchor={anchor.current}
         />
       )}

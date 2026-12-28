@@ -9,13 +9,13 @@ import { MetricHelp, CoverageWarning } from '../AnalysisHelp';
 import { names } from '../Champions';
 
 const labels = [
-  ['mean', 'Expected advantage', 'Average draft index across legal scenarios. Positive values favor allies.'],
+  ['mean', 'Expected advantage', 'Weighted average of Draft advantage across legal scenarios. Positive values favor allies.'],
   [
     'worst10Average',
     'Worst 10% average',
     'Average advantage in the least favorable 10% of scenarios, including partial probability at the boundary.',
   ],
-  ['favorable', 'Favorable drafts', 'Share of scenarios with a positive index. This is not a win probability.'],
+  ['favorable', 'Favorable drafts', 'Share of scenarios where Draft advantage is strictly positive. This is not a win probability.'],
 ] as const;
 export function capture(frame: Frame, answer: Answer, snapshot: string) {
   const { mean, worst10Average, favorable, N, method } = answer.result;

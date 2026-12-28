@@ -43,7 +43,7 @@ export const analysis: Article[] = [
         'Use **Restore reference** to recover the original setup, seed and results. Reloading the data clears the reference.',
       ],
     ],
-    note: 'Changes use unrounded values. A ban excludes the champion from both teams. A higher index does not measure a change in win probability.',
+    note: 'Changes use unrounded values. A ban excludes the champion from both teams. A higher Expected advantage does not predict a change in win probability.',
     keywords: 'compare ban difference reference restore comparison before after baseline',
     related: ['bans', 'insights', 'worst'],
   },
@@ -56,7 +56,7 @@ export const analysis: Article[] = [
     sections: [
       [
         'Read the columns',
-        '**Impact** is the mean index with this champion in this role minus the overall mean. **Appearance** is the probability of that pick under the current pool weights and restrictions. An impact can reflect other picks that tend to appear alongside it.',
+        '**Impact** is the Expected advantage with this champion in this role minus the overall Expected advantage. **Appearance** is the probability of that pick under the current pool weights and restrictions. An impact can reflect other picks that tend to appear alongside it.',
       ],
       [
         'Find recurring problems',
@@ -85,7 +85,7 @@ export const analysis: Article[] = [
     sections: [
       [
         'Compare the estimates',
-        'The **Ban score** is the smaller of the two gains. **After ban** is the estimated mean index once the champion is excluded from both teams. All roles count together.',
+        'The **Ban score** is the smaller of the two gains. **After ban** estimates **Expected advantage** once the champion is excluded from both teams. All roles count together.',
       ],
       [
         'Try the change',

@@ -1,3 +1,4 @@
+import { swapAdvantage } from '../src/components/roomScore';
 import {detailsLabel,suggestedMove} from '../src/domain/swapActions';
 import {expect,it} from 'vitest';
 import {swapFixture,synergy} from './fixtures/swaps';
@@ -152,4 +153,14 @@ it('uses an allowed drag direction only for a current pair of champions',()=>{
   expect(suggestedMove(s,'ally',pair,(_,from)=>from===b.role)).toEqual({from:b.role,to:a.role,consent:true});
   s.picks.ally=s.picks.ally.filter(p=>p.role!==a.role);
   expect(suggestedMove(s,'ally',pair,()=>true)).toBeNull();
+});
+
+it('displays unrounded allied changes independently of team gain and normalizes negative zero',()=>{
+  expect(swapAdvantage({before:0.1,after:-0.2})).toEqual({
+    before:'+0.100',after:'−0.200',delta:'−0.300',short:'Change in draft advantage −0.300',
+  });
+  expect(swapAdvantage({before:0.1004,after:-0.2004}).delta).toBe('−0.301');
+  expect(swapAdvantage({before:-0.0001,after:-0.0002})).toMatchObject({
+    before:'0.000',after:'0.000',delta:'0.000',
+  });
 });

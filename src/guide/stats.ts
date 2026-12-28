@@ -5,12 +5,12 @@ export const stats: Article[] = [
     name: 'Draft advantage',
     title: 'What does the number between the teams mean?',
     answer:
-      'The **Draft index** is the allied team score minus the enemy team score. The bar names the side ahead and shows the size of its lead.',
+      '**Draft advantage** is the allied team score minus the enemy team score. Positive values favor allies on the left. Negative values favor enemies on the right, even when allies play red side.',
     image: 'index',
     sections: [
       [
         'Reading the bar',
-        'Here the allies have **+0.04** and the enemies **+0.24**. The index is **−0.20**, displayed as **Enemy advantage +0.20**. A small lead can round to even.',
+        'With an allied score of **+0.04** and an enemy score of **+0.24**, the bar reads **Draft advantage −0.20**. Its color follows the leading team. A small lead can round to **0.00**.',
       ],
     ],
     note: 'A lead of 0.20 describes champion interactions. It cannot tell you how likely you are to win.',
@@ -21,7 +21,7 @@ export const stats: Article[] = [
       ],
     ],
     keywords:
-      'draft score draft index team score advantage bar middle difference lead win rate probability chance',
+      'draft score draft advantage team score advantage bar middle difference lead win rate probability chance',
     related: ['individual', 'data', 'distribution'],
   },
   {
@@ -29,20 +29,20 @@ export const stats: Article[] = [
     name: 'Champion scores',
     title: 'Why does a champion rank higher than another?',
     answer:
-      'Each score combines synergies with revealed teammates and matchups against revealed opponents. A strong lane matchup can be outweighed by weak interactions elsewhere.',
+      '**Individual score** combines synergies and matchups from the champion’s perspective. A positive score for an enemy champion favors the enemy. A strong lane matchup can be outweighed by weak interactions elsewhere.',
     image: 'grid',
     steps: [
-      'Hover or focus a candidate to inspect the interactions by role. Check which pairs have data.',
-      'Compare picks for the same role in the same draft. Look at the change in advantage to see how a replacement affects both teams.',
+      'Hover or focus a candidate. Allies stay on the left and enemies on the right. **With** and **Against** follow the champion’s team. The counter shows known pairs out of nine.',
+      'For an available candidate, compare **Draft advantage** before and after the pick. The change in parentheses always uses the allied perspective. Previewing a pick leaves the bar unchanged.',
     ],
     details: [
       [
         'Individual score and advantage',
-        'Add up to four synergies and five matchups. Always divide by 9, even early in the draft. With other picks unchanged, a replacement worth 0.50 more in individual score improves that side’s advantage by 2/5 × 0.50 = 0.20 before rounding. The team score alone can change by a different amount.',
+        'Add up to four synergies and five matchups. Always divide by 9, even early in the draft. With other picks unchanged, a same-role replacement worth 0.50 more in Individual score changes Draft advantage by 2/5 × 0.50 before rounding. That means +0.20 for an allied replacement or −0.20 for an enemy replacement.',
       ],
       [
         'Counting a complete draft',
-        'There are 10 pairs of allies, 25 opposing pairs and 10 pairs of enemies. Add allied synergies and allied matchup values, subtract enemy synergies and multiply by 2/45 to get the index.',
+        'There are 10 pairs of allies, 25 opposing pairs and 10 pairs of enemies. Add allied synergies and allied matchup values, subtract enemy synergies and multiply by 2/45 to get Draft advantage.',
       ],
     ],
     keywords:
@@ -52,7 +52,7 @@ export const stats: Article[] = [
   {
     id: 'data',
     name: 'Data and win rates',
-    title: 'Can I read the Draft index as a win rate?',
+    title: 'Is Draft advantage a win rate?',
     answer:
       'No. Draftroom measures how the selected champions have interacted in recorded games. It does not model your team’s skill, champion mastery or execution.',
     sections: [
@@ -72,7 +72,7 @@ export const stats: Article[] = [
       ],
       [
         'Combining directions',
-        'For allies, average both adjusted values. Each teammate gets the same synergy. Against opponents, subtract the reverse value from the forward value and divide by two. Reversing the matchup reverses the sign. The index has no calibrated conversion into a match win probability.',
+        'For allies, average both adjusted values. Each teammate gets the same synergy. Against opponents, subtract the reverse value from the forward value and divide by two. Reversing the matchup reverses the sign. Draft advantage has no calibrated conversion into a match win probability.',
       ],
     ],
     keywords:
@@ -83,16 +83,17 @@ export const stats: Article[] = [
     id: 'missing',
     name: 'Missing interactions',
     title: 'Why is the score provisional?',
+    image: 'coverage',
     answer:
-      'Some picks or interaction directions are missing. Check the coverage beside each team score and inspect individual portraits before relying on a small lead.',
+      'Some picks or interaction directions are missing. Select the pick counter under either team name, such as **4/5 picks**, to see how many picks, pairs and directions are covered.',
     sections: [
       [
         'One direction available',
-        'A missing direction contributes zero. The pair is still divided by two, so the single estimate contributes half its adjusted value.',
+        'A dot marks a partially covered pair. A missing direction contributes zero. The pair is still divided by two, so the single estimate contributes half its adjusted value.',
       ],
       [
         'Neither direction available',
-        'The pair remains unknown and adds nothing to the score. A measured zero counts as known. Missing calibration makes adjusted scores unavailable.',
+        'A dash marks an empty slot. **N/A** marks missing data for a revealed pair. A measured zero counts as known. Missing calibration makes adjusted scores unavailable.',
       ],
     ],
     note: 'An off-role pick can have less evidence behind it. Check coverage even when all ten champions are selected.',
@@ -148,7 +149,7 @@ export const stats: Article[] = [
       ],
       [
         'Why identical teams balance exactly',
-        'When both sides have identical role options with proportional weights, swapping teams negates the index. In simulation each draw and its mirror split one weight. This gives a zero mean, equal favorable and unfavorable shares, opposite pick impacts and no suggested bans. The independent draw count stays at 100,000.',
+        'When both sides have identical role options with proportional weights, swapping teams reverses the sign of Draft advantage. In simulation each draw and its mirror split one weight. This gives a zero mean, equal favorable and unfavorable shares, opposite pick impacts and no suggested bans. The independent draw count stays at 100,000.',
       ],
     ],
     keywords:
@@ -160,22 +161,22 @@ export const stats: Article[] = [
     name: 'Reading the distribution',
     title: 'How often do the allies have an advantage?',
     answer:
-      '**Favorable drafts** is the share of all modeled drafts with a strictly positive index. Ties count in the total and contribute nothing to the favorable share. A value of 60% means allies lead in 60% of modeled drafts.',
+      '**Favorable drafts** is the share of modeled drafts where **Draft advantage** is strictly positive. Ties count in the total and contribute nothing to the favorable share. A value of 60% means allies lead in 60% of modeled drafts.',
     image: 'distribution',
     sections: [
       [
         'Center and spread',
-        '**Expected advantage** is the weighted mean index. A few large gains can raise it even if most drafts are unfavorable. **Standard deviation** measures the spread around the mean.',
+        '**Expected advantage** is the weighted mean of **Draft advantage** across scenarios. A few large gains can raise it even if most drafts are unfavorable. **Standard deviation** measures the spread around the mean.',
       ],
       [
         'Reading the bars',
-        'Each bar shows the probability in a score range. **Middle 80%** runs from the 10th to the 90th percentile.',
+        'Each bar covers a range of Draft advantage. Its height shows the probability of that range. Green favors allies, red favors enemies and gray marks exact ties. **Middle 80%** runs from the 10th to the 90th percentile.',
       ],
     ],
     details: [
       [
         'Precision and ties',
-        'The engine uses unrounded scores for the mean, population standard deviation and tail statistics. Histogram bins are 0.025 index points wide. Quantiles are score thresholds. Ties can place more than 80% of the weight between the two displayed bounds.',
+        'The engine uses unrounded scores for the mean, population standard deviation and tail statistics. Histogram bins are 0.025 points wide. Quantiles are score thresholds. Ties can place more than 80% of the weight between the two displayed bounds.',
       ],
     ],
     note: 'A favorable draft is a positive model score. It does not guarantee a win.',
@@ -188,7 +189,7 @@ export const stats: Article[] = [
     name: 'Worst 10% average',
     title: 'How should I read Worst 10% average?',
     answer:
-      'It is the mean index across the least favorable 10% of modeled outcomes, weighted by their probability. For lineups with similar expected advantage, a higher value suggests a less severe downside.',
+      'It is the mean Draft advantage across the least favorable 10% of modeled outcomes, weighted by their probability. For lineups with similar expected advantage, a higher value suggests a less severe downside.',
     sections: [
       [
         'Compare two lineups',
@@ -202,7 +203,7 @@ export const stats: Article[] = [
     details: [
       [
         'Averages and thresholds',
-        'Start at the lowest index and accumulate exactly 10% of probability. If 6% scores −0.50 and the next 8% scores −0.20, take only 4% from that second group. The tail mean is −0.38. The 10th percentile is −0.20.',
+        'Start at the lowest Draft advantage and accumulate exactly 10% of probability. If 6% scores −0.50 and the next 8% scores −0.20, take only 4% from that second group. The tail mean is −0.38. The 10th percentile is −0.20.',
       ],
     ],
     keywords: 'worst 10% average worst ten percent downside risk robustness tail quantile percentile',

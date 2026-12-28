@@ -31,41 +31,6 @@ body:has(.app.compact) .contribution-tooltip,
 .dr-hint.analysis-tooltip {
   padding: 10px 12px;
 }
-body:has(.app.compact) .contribution-tooltip .individual-score {
-  white-space: nowrap;
-  text-align: right;
-}
-.contribution-tooltip .contribution-cell b {
-  min-width: 4ch;
-}
-.contribution-tooltip .contribution-cell:first-child b {
-  text-align: right;
-}
-.contribution-tooltip .contribution-cell:last-child b {
-  text-align: left;
-}
-body:has(.app.compact) .contribution-tooltip .contribution-footer {
-  line-height: 1.4;
-}
-.contribution-tooltip .best-fit-explanation {
-  margin: 9px 0 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-  padding: 7px 0 0;
-  line-height: 1.4;
-}
-.contribution-tooltip .fit-explanation {
-  margin: 8px 0 0;
-}
-@media (max-height: 680px), (max-width: 480px) {
-  body:has(.app.compact) .contribution-tooltip {
-    padding: 9px 11px;
-  }
-  .contribution-tooltip :is(.best-fit-explanation, .fit-explanation) {
-    font-size: 11px;
-    line-height: 1.3;
-  }
-}
 body:has(dialog[open]) {
   overflow: hidden;
 }

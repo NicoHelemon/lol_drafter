@@ -91,7 +91,7 @@ test('optional swap shards fail separately, retry and never publish stale result
  await connect(page,server,guest,true);
  const markers=page.locator('.swap-indicator');
  await expect(page.locator('.swap-retry')).toContainText('Could not load');
- await expect(page.locator('.advantage-label')).toContainText('Even');
+ await expect(page.locator('.advantage-label')).toContainText('Draft advantage 0.00');
  await page.getByRole('button',{name:'Retry'}).click();
  await expect(markers).toHaveCount(0);
  await expect.poll(()=>attempts).toBe(2);

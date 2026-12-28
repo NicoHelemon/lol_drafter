@@ -32,13 +32,13 @@ const clips = {
   },
   swaps: {
     title: 'Jayce and Akali',
-    description: 'Preview a gain of +0.280 and swap two allied picks in unoccupied seats.',
+    description: 'Preview a +0.280 change in draft advantage and swap two allied champions in unoccupied seats.',
     duration: 13,
     steps: [
       [0, 'Hover over the green arrows on Jayce.'],
-      [3, 'Check the new roles and the **Ally gain**.'],
+      [3, 'Check the new roles and **Change in draft advantage** (+0.280).'],
       [6, 'Select the arrows to swap. Neither role has a human player here.'],
-      [8, 'Check Akali in Top and Jayce in Mid.'],
+      [8, 'Check Akali in Top, Jayce in Mid and **Draft advantage** (+0.17).'],
     ],
   },
   screenshot: {
