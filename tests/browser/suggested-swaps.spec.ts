@@ -64,7 +64,9 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   await marker.hover();
   await expect(linked).toHaveCount(5);
   await expect(page.getByRole('tooltip')).toHaveCount(1);
-  await expect(page.getByRole('tooltip')).toContainText('Ally gain');
+  const change = 'Change in draft advantage +0.222';
+  await expect(page.getByRole('tooltip')).toContainText(change);
+  await expect(marker).toHaveAccessibleName(/Allied swaps, Change in draft advantage \+0\.222/);
   await expect(panel.locator('.swap-toggle')).toHaveAttribute('aria-expanded','false');
   await page.locator('.tile-selected .champion-choice').first().hover({force:true});
   await expect(linked).toHaveCount(0);
@@ -84,31 +86,42 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   await expect(rows).toHaveCount(4);
   await expect(panel).toContainText("Provisional");
   await expect(rows.last().locator('.swap-moves>div')).toHaveCount(5);
-  const comparison = rows.first().locator('.swap-impact span');
+  const comparison = rows.first().locator('.swap-comparison');
   const enemyHint = 'A lower draft advantage favors the enemy.';
-  await expect(comparison).toHaveText(/^Draft advantage [+-]?\d+\.\d{3} → [+-]?\d+\.\d{3}$/);
+  await expect(comparison).toHaveText('Draft advantage 0.000 → +0.089 (+0.089)');
   await expect(panel).not.toContainText(enemyHint);
   const content = panel.locator('.swap-content');
   for(const viewport of [{width:1366,height:768},{width:390,height:900}]){
     await page.setViewportSize(viewport);
     expect(await content.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+    await expect(rows.last().locator('.swap-impact')).toHaveText(
+      viewport.width === 1366 ? 'Draft advantage 0.000 → +0.222 (+0.222)' : change, {useInnerText:true});
     if(mode==='open')await content.screenshot({path:'test-results/swaps-'+viewport.width+'.png'});
   }
   await panel.getByRole('button',{name:'Show all'}).click();
   await expect(rows).toHaveCount(119);
+  await expect(panel).toContainText('Largest increase first.');
+  await expect(rows.first().locator('.swap-change')).toHaveText(change);
   await panel.getByRole('button',{name:'Show less'}).click();
   await expect(rows).toHaveCount(4);
   if(mode==='open')await panel.getByRole('button',{name:'Enemy swaps'}).click();
   else {
-    await page.getByRole('button',{name:/View suggested swap.*Enemy gain/}).first().click();
+    const enemy = page.getByRole('button',{name:/View suggested swap.*Enemy swaps, Change in draft advantage −0.222/}).first();
+    await enemy.focus();
+    await expect(page.getByRole('tooltip')).toContainText('Change in draft advantage −0.222');
+    await enemy.press('Enter');
     await expect(panel.getByRole('button',{name:'Enemy swaps'})).toHaveAttribute('aria-pressed','true');
     await expect(rows.last()).toBeFocused();
   }
   if(mode==='open')await expect(panel).toContainText('Select at least two');
   else {
-    await expect(rows.first()).toContainText('Enemy gain +');
-    await expect(comparison).toContainText('Draft advantage');
+    await expect(rows.first().locator('.swap-change')).toHaveText('Change in draft advantage −0.089');
     await expect(panel).toContainText(enemyHint);
+    await page.setViewportSize({width:1366,height:768});
+    await panel.getByRole('button',{name:'Show all'}).click();
+    await expect(panel).toContainText('Largest decrease first.');
+    await expect(comparison).toBeVisible();
+    await expect(comparison).toHaveText('Draft advantage 0.000 → −0.222 (−0.222)');
   }
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!))).toEqual(room);
   if(mode==='open'){
@@ -147,6 +160,7 @@ test.describe('touch indicators',()=>{
     await page.goto('/rooms/touch/draft');
     await page.locator('.swap-indicator').first().tap();
     await expect(page.getByRole('button',{name:'Swap champions'})).toBeVisible();
+    await expect(page.locator('.swap-confirm')).toContainText('Change in draft advantage +0.022');
     await page.evaluate(()=>{
       const latest=JSON.parse(localStorage.getItem('draftroom-demo')!);
       latest.version++;
@@ -165,7 +179,7 @@ test.describe('touch indicators',()=>{
     const room={id:'tiny',slug:'tiny',name:'Threshold',state,version:0,host_id:'local-player'};
     await page.goto('/');
     for(const delta of [1.79,1.8]){
-      // The two values both display as +0.020, but only the second reaches 0.020.
+      // The two values both display as −0.020, but only the second reaches 0.020.
       state.dataset.pairs.find(p=>p.delta2)!.delta2=delta;
       await page.evaluate(r=>{
         localStorage.setItem('draftroom-demo',JSON.stringify(r));
@@ -182,7 +196,7 @@ test.describe('touch indicators',()=>{
       await expect(markers).toHaveCount(2);
       await markers.first().tap();
       const confirm=page.getByRole('dialog',{name:'Swap Renekton and Lee Sin'});
-      await expect(confirm).toContainText('Enemy gain +0.020');
+      await expect(confirm).toContainText('Change in draft advantage −0.020');
       await expect(confirm).toContainText('immediately');
       expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!))).toEqual(room);
       await confirm.getByRole('button',{name:'Cancel'}).tap();

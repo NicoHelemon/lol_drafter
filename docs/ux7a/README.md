@@ -72,7 +72,7 @@ The entries below use the exact navigation labels. Each leads to a question with
 
 - **Draft advantage** — What does the number between the teams mean? (`/guide#scores`)
 - **Champion scores** — Why does a champion rank higher than another? (`/guide#individual`)
-- **Data and win rates** — Can I read the Draft index as a win rate? (`/guide#data`)
+- **Data and win rates** — Is Draft advantage a win rate? (`/guide#data`)
 - **Missing interactions** — What does Provisional mean? (`/guide#missing`)
 - **Unknown roles and weights** — How are unknown champions chosen? (`/guide#population`)
 - **Exact or Monte Carlo** — How many drafts does Analyze evaluate? (`/guide#simulation`)

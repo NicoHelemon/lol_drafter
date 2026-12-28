@@ -81,8 +81,8 @@ export default function CalculationDetails({ answer, context }: { answer: Answer
           </p>
           {!fixed && (
             <p>
-              Favorable {percent(stats.favorable)} / Neutral {percent(stats.neutral)} / Unfavorable{' '}
-              {percent(stats.unfavorable)}. These are draft outcomes, not win probabilities.
+              Favorable drafts {percent(stats.favorable)} / Neutral {percent(stats.neutral)} / Unfavorable{' '}
+              {percent(stats.unfavorable)}. Only a strictly positive Draft advantage counts as favorable. These shares do not predict win probability.
             </p>
           )}
           <p>
@@ -144,7 +144,7 @@ export default function CalculationDetails({ answer, context }: { answer: Answer
             </table>
           </div>
           <p>
-            Unknown interactions contribute zero to the index. They remain distinct from observed neutral
+            Unknown interactions contribute zero to Draft advantage. They remain distinct from observed neutral
             interactions.
           </p>
         </details>

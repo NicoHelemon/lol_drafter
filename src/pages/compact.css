@@ -207,6 +207,7 @@
  .compact .enemy .bans {align-self:end}
  .compact .draft-evaluation {grid-area:2/1/3/3}
  .compact .swap-panel,.compact .swap-retry {position:static;transform:none}
+ .compact .swap-content {container-type:inline-size}
  .compact .compact-rows {min-height:auto;grid-template-rows:repeat(5,auto)}
  .compact .integrated-board .board-row {grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr)}
  .compact .board-row .draft-role-handle {font-size:10px}
@@ -480,10 +481,11 @@ body:has(.app.compact) .contribution-tooltip.side-red {
 }
 @container (max-width:565px) {
  .compact .swap-content ol:has(li + li) {display:block}
- .compact .swap-content ol .swap-row {grid-template-columns:1fr}
- .compact .swap-content ol .swap-impact {display:flex;flex-wrap:wrap;justify-content:space-between}
+ .compact .swap-content ol .swap-row, .compact .swap-content ol:has(li:only-child) .swap-row {grid-template-columns:1fr}
 }
 @container (max-width:360px) {
+ .compact .swap-impact .swap-comparison {display:none}
+ .compact .swap-impact .swap-change {display:inline}
  .compact .swap-moves span {gap:3px;font-size:11px}
  .compact .swap-moves .portrait {width:20px;height:20px}
 }

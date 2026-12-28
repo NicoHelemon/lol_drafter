@@ -14,7 +14,7 @@ import {
 const definitions = {
   mean: 'Average allied draft advantage. Rank follows this value. Sorting only reorders the displayed recommendations.',
   worst10Average: 'Average advantage across the least favorable 10% of drafts.',
-  favorable: 'Share of drafts with a positive index. This is not a win probability.',
+  favorable: 'Share of scenarios where Draft advantage is strictly positive. This is not a win probability.',
   standardDeviation: 'Spread of draft advantage across scenarios.',
 };
 const percent = (v: number) => `${(v * 100).toFixed(1)}%`;
@@ -149,7 +149,7 @@ export default function CompositionRecommendations({
                   <b>{scoreLabel(row.mean)}</b>
                 </td>
                 <td data-label="Worst 10%">{scoreLabel(row.worst10Average)}</td>
-                <td data-label="Favorable">{percent(row.favorable)}</td>
+                <td data-label="Favorable drafts">{percent(row.favorable)}</td>
                 <td data-label="Std. dev.">{row.standardDeviation.toFixed(3)}</td>
                 <td>
                   <div className="rowacts">
@@ -254,9 +254,9 @@ export default function CompositionRecommendations({
                 </table>
               </div>
               <p>
-                Unknown interactions contribute zero to the index and remain distinct from known neutral
-                interactions. Coverage counts pairs with at least one known direction. Favorable drafts are
-                positive-index outcomes, not game win probabilities.
+                Unknown interactions contribute zero to Draft advantage and remain distinct from known neutral
+                interactions. Coverage counts pairs with at least one known direction. Favorable drafts measure the
+                share of scenarios with strictly positive Draft advantage. This is not a win probability.
               </p>
               <ul>
                 {result.stages.map((s, i) => (

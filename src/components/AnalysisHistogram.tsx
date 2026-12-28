@@ -28,7 +28,7 @@ export default function AnalysisHistogram({ result }: { result: SimulationResult
   const markers = [
     { name: 'Q10', value: result.q10, color: '#93b3eda1' },
     { name: 'Q90', value: result.q90, color: '#93b3eda1' },
-    { name: 'Mean', value: result.mean, color: '#f2ce87' },
+    { name: 'Expected advantage', value: result.mean, color: '#f2ce87' },
     { name: 'Zero', value: 0, color: '#dae5ef9c' },
   ];
   // Wider strokes behind coincident markers keep each reference visible at its actual position.
@@ -50,12 +50,12 @@ export default function AnalysisHistogram({ result }: { result: SimulationResult
     <section className="card distribution">
       <div className="sectionhead">
         <h3>
-          <MetricHelp text="Bar height shows the probability of a draft index in this interval. Red bars favor enemies, green bars favor allies and grey indicates an exact tie.">
+          <MetricHelp text="Bar height shows the probability that Draft advantage falls in this interval. Red bars favor enemies, green bars favor allies and grey indicates an exact tie.">
             Draft distribution
           </MetricHelp>
         </h3>
         <small className="legend">
-          <i /> Mean {scoreLabel(result.mean)}
+          <i /> Expected advantage {scoreLabel(result.mean)}
         </small>
       </div>
       <figure className="analysis-histogram">
@@ -65,12 +65,13 @@ export default function AnalysisHistogram({ result }: { result: SimulationResult
             role="img"
             data-domain-min={lo / D}
             data-domain-max={hi / D}
-            aria-labelledby={`${id}-title ${id}-description`}
+            aria-labelledby={`${id}-title`}
+            aria-describedby={`${id}-description`}
           >
             <title id={`${id}-title`}>Distribution of draft advantage</title>
             <desc id={`${id}-description`}>
-              Each bin spans {HISTOGRAM_WIDTH} draft-index point. Bar heights show probability mass. Negative
-              scores favor the enemy; positive scores favor your allies. Mean {scoreLabel(result.mean)}, Q10{' '}
+              Each bin spans {HISTOGRAM_WIDTH} points. Bar heights show probability mass. Negative
+              values favor enemies. Positive values favor allies. Expected advantage {scoreLabel(result.mean)}, Q10{' '}
               {scoreLabel(result.q10)}, Q90 {scoreLabel(result.q90)}.
             </desc>
             <defs>
@@ -183,7 +184,7 @@ export default function AnalysisHistogram({ result }: { result: SimulationResult
           </div>
           <div>
             <small>
-              <MetricHelp text="The spread of draft advantage across scenarios, in draft-index points.">
+              <MetricHelp text="The spread of Draft advantage across scenarios, in points.">
                 Std. deviation
               </MetricHelp>
             </small>

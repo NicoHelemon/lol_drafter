@@ -99,3 +99,11 @@ test('each video has two encodings, a cover and increasing chapter offsets insid
   }
   expect(timestamp(73)).toBe('1:13');
 });
+
+test('guide explains allied advantage, champion perspective and pick coverage', () => {
+  expect(JSON.stringify(articles)).not.toMatch(/draft[ -]index/i);
+  expect(current('scores').sections?.[0][1]).toContain('Draft advantage −0.20');
+  expect(current('individual').answer).toContain('Individual score');
+  expect(current('missing').image).toBe('coverage');
+  expect(JSON.stringify(current('swaps'))).toContain('+0.100 → −0.200 (−0.300)');
+});

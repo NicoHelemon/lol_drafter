@@ -245,7 +245,7 @@ export const live: Article[] = [
     video: 'swaps',
     title: 'What do the green swap arrows do?',
     answer:
-      'Hover or focus the arrows to see the best eligible reassignment for that team. The gain is measured from that team’s perspective.',
+      'Hover or focus the arrows to see the best eligible swap. **Change in draft advantage** always uses the allied perspective. A positive change favors allies and a negative change favors enemies.',
     sections: [
       [
         'Two champions',
@@ -253,13 +253,17 @@ export const live: Article[] = [
       ],
       [
         'More choices',
-        '**View alternatives** or **View swaps** opens the details when there are competing options or a complex move. A cycle of three or more champions is advisory. **Show all** reveals gains beyond the initial trade-offs.',
+        '**View alternatives** or **View swaps** opens the details when there are competing options or a complex move. A cycle of three or more champions is advisory. Use **Allied swaps** or **Enemy swaps** to compare the values before and after each swap. The change in parentheses uses unrounded values.',
       ],
     ],
     details: [
       [
+        'Reading the order',
+        'The initial list shows swaps that improve on every simpler option for that team. **Show all** ranks allied swaps by the largest increase and enemy swaps by the largest decrease. For example, +0.100 → −0.200 (−0.300) favors enemies.',
+      ],
+      [
         'When arrows appear',
-        'Only roles with picks are compared. A new assignment needs an explicit candidate or at least 5% role share and 5,000 games there. Changed interactions need coverage. Arrows require an unrounded gain of at least +0.020. Equal gains favor fewer moves.',
+        'Only roles with picks are compared. A new assignment needs an explicit candidate or at least 5% role share and 5,000 games there. Changed interactions need coverage. Arrows require an improvement of at least 0.020 for the team making the swap, measured before rounding. Equal improvements favor fewer moves.',
       ],
     ],
     keywords: 'green arrows suggested swaps trade gain improvement alternatives pareto',

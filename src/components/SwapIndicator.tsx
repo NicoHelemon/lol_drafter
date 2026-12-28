@@ -4,6 +4,7 @@ import type {Swap} from '../domain/suggestedSwaps';
 import type {Team} from '../domain/types';
 import {roleName} from '../domain/roles';
 import {names} from './Champions';
+import {swapAdvantage} from './roomScore';
 
 import {MIN_HIGHLIGHTED_SWAP_GAIN} from '../domain/swapActions';
 
@@ -46,7 +47,8 @@ function SwapIndicator({row,team,id}:{row:Swap;team:Team;id:string}) {
   const button = useRef<HTMLButtonElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const tipId = useId();
-  const gain = (team === 'ally' ? 'Ally' : 'Enemy') + ' gain +' + row.gain.toFixed(3);
+  const {short: change} = swapAdvantage(row);
+  const description = (team === 'ally' ? 'Allied swaps' : 'Enemy swaps') + ', ' + change;
   function show() { setActive(row); highlight(row); }
   function hide() { setActive(null); if (preview === row) highlight(null); }
 
@@ -69,7 +71,7 @@ function SwapIndicator({row,team,id}:{row:Swap;team:Team;id:string}) {
 
   return <>
     <button type="button" className="swap-indicator" ref={button}
-      aria-label={simple ? title+', '+gain+', '+hint : 'View suggested swap for '+names[id]+', '+gain}
+      aria-label={simple ? title+', '+description+', '+hint : 'View suggested swap for '+names[id]+', '+description}
       aria-controls={simple?undefined:'suggested-swaps'}
       aria-describedby={visible?tipId:undefined}
       onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}
@@ -90,14 +92,14 @@ function SwapIndicator({row,team,id}:{row:Swap;team:Team;id:string}) {
     </button>
     {visible && createPortal(<div className="swap-tip" id={tipId} ref={tip} role="tooltip">
       {simple && <b>{title}</b>}
-      <strong>{gain}</strong>
+      <strong>{change}</strong>
       {row.moves.map(({proposed})=><div key={proposed.role}>{names[proposed.championId]} → {roleName(proposed.role)}</div>)}
       <small>{hint}</small>
     </div>,document.body)}
     {reviewing && createPortal(<dialog className="swap-confirm" ref={dialog} aria-label={title}
       onClose={()=>setReview(null)}>
       <strong>{title}</strong>
-      <p>{gain}</p>
+      <p>{change}</p>
       {row.moves.map(({proposed})=><div key={proposed.role}>{names[proposed.championId]} → {roleName(proposed.role)}</div>)}
       <p>{!move ? 'View only' : move.consent ? 'Both players must agree. Roles stay the same.' :
         'Champions will swap immediately. Roles stay the same.'}</p>

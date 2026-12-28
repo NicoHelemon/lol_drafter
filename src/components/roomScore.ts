@@ -1,3 +1,4 @@
+import type { Swap } from '../domain/suggestedSwaps';
 import type { State } from '../domain/types';
 import {scoreLabel as format} from '../domain/candidates';
 
@@ -20,5 +21,22 @@ export function draftAdvantage(value: number | null, side: State['side']) {
   return {
     label: label.replace('-', '−'),
     color: value > 0 ? side : side === 'blue' ? 'red' : 'blue',
+  };
+}
+
+function signedSwapValue(value: number) {
+  const magnitude = Math.abs(value).toFixed(3);
+  if (magnitude === '0.000') return magnitude;
+  return (value < 0 ? '−' : '+') + magnitude;
+}
+
+// The engine ranks by gain for the moving team. Both tabs display the allied change.
+export function swapAdvantage({ before, after }: Pick<Swap, 'before' | 'after'>) {
+  const delta = signedSwapValue(after - before);
+  return {
+    before: signedSwapValue(before),
+    after: signedSwapValue(after),
+    delta,
+    short: 'Change in draft advantage ' + delta,
   };
 }
