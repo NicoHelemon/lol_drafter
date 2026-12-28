@@ -150,6 +150,21 @@
 .compact .draft-cell .draft-champion-tile:not(.tile-selected) .tile-score {display:block;position:static;margin-top:3px;font-size:clamp(11px,.9vw,14px);text-align:center}
 .compact .draft-champion-tile.fit-positive {--fit:var(--positive)}
 .compact .draft-champion-tile.fit-negative {--fit:var(--negative)}
+/* Keep the score outside the fit signal. Focus and swap previews own the tile outline. */
+.compact .draft-champion-tile[data-fit]:not(:focus-visible,[data-swap-highlight]) {outline:none}
+.compact .draft-champion-tile[data-fit]:not(.tile-selected) .champion-choice::after {
+ content:"";position:absolute;inset:0;border:2px solid var(--fit);border-radius:inherit;pointer-events:none;
+}
+.compact .primary-pick .tile-selected[data-fit]::after {
+ content:"";position:absolute;pointer-events:none;inset-inline:12.5%;top:calc(100% + 2px);height:4px;
+ background:var(--fit);border-radius:1px 1px 4px 4px;
+ box-shadow:0 -2px 10px 3px color-mix(in srgb,var(--fit) 45%,transparent);
+}
+@media(max-width:759px) {
+ .compact .primary-pick .tile-selected[data-fit]::after {
+  top:calc(100% + 1px);height:3px;box-shadow:0 -1px 6px 1px color-mix(in srgb,var(--fit) 45%,transparent);
+ }
+}
 .compact .positive {color:var(--positive)}
 .compact .negative {color:var(--negative)}
 .compact .automatic-mark,.compact .best-fit-mark {

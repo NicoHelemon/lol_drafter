@@ -2,6 +2,14 @@
 
 Captures Chromium du plateau Compact en mode démo local. Les joueurs et les interactions sont fictifs. Les chiffres proviennent du moteur de la Room, avec des données de test choisies pour reproduire les deux cas miroir. Le site utilise les données de la draft en cours.
 
+## Choix exceptionnels
+
+Dans cette Room de test, Malphite et Lee Sin sont des **Poor fits**. Sylas et Viego sont des **Excellent fits**. Les sélections conservent le cadre doré et portent un socle coloré. Pour les candidats, le contour entoure uniquement le portrait.
+
+![En Top, socle rouge sous Malphite et vert menthe sous Sylas. En Jungle, couleurs inversées. Les scores des candidats restent hors du contour.](fits1366.webp)
+
+[1366 × 768](fits1366.webp) / [1920 × 1080](fits1920.webp) / [390 px, page entière](fits390.webp)
+
 ## Evelynn → Xin Zhao
 
 Pendant le survol, la barre centrale indique toujours l’avantage actuel des alliés. La fiche compare la situation avant et après le remplacement. Le score de Xin Zhao (**Individual score**) vaut +0.27 dans les deux camps. Sa contribution se lit de son point de vue. La variation collective entre parenthèses se lit du point de vue allié.
