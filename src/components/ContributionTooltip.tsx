@@ -1,3 +1,5 @@
+import type {View} from '../projection/useProjection'
+import type {Slot} from '../projection/room'
 import { createPortal } from 'react-dom';
 import { useMemo } from 'react';
 import type { CandidateScore } from '../domain/candidates';
@@ -17,7 +19,7 @@ function AdvantageValue({ value, side }: { value: number | null; side: State['si
 }
 
 export default function ContributionTooltip({
-  id, champion, role, team, state, result, pairIndex, fit, bestFit, automatic, anchor,
+  id, champion, role, team, state, result, pairIndex, fit, view, slot, blocked, automatic, anchor,
 }: {
   id: string;
   champion: string;
@@ -27,17 +29,23 @@ export default function ContributionTooltip({
   result: CandidateScore;
   pairIndex?: Map<string, Pair>;
   fit?: ExceptionalFit;
-  bestFit: boolean;
+  view:View;slot?:Slot;blocked:boolean;
   automatic: boolean;
   anchor: HTMLElement;
 }) {
   const panel = useHintPosition(anchor, 'inspection');
   const replaced = state.picks[team].find(p => p.role === role);
   const selected = replaced?.championId === champion;
-  const impact = useMemo(
-    () => selected ? null : candidateImpact(champion, role, team, state, pairIndex),
-    [selected, champion, role, team, state, pairIndex],
+  const estimate=slot?.values[champion]
+  const value=view.reason?result.value:estimate?.impact??null
+  const historical = useMemo(
+    () => selected || !view.reason ? null : candidateImpact(champion, role, team, state, pairIndex),
+    [selected, champion, role, team, state, pairIndex,view.reason],
   );
+  const impact=historical??(!selected&&view.projection&&estimate?.after!=null?
+    {advantageBefore:view.projection.mean,advantageAfter:estimate.after}:null)
+  const note=blocked?'Already picked or banned.':estimate?.after===null?'No legal continuation with this pick.':
+    slot?.reference===null?'No eligible reference for this role.':slot?.personal&&estimate?.probability===1?'Only available pick in pool':null
   // Both values are allied. advantageChange would reverse the sign for an enemy pick.
   const delta = impact && impact.advantageBefore !== null && impact.advantageAfter !== null
     ? impact.advantageAfter - impact.advantageBefore
@@ -79,13 +87,13 @@ export default function ContributionTooltip({
           <strong>{names[champion]}</strong>
           <div>
             {roleName(role)}
-            {bestFit ? <span className="best">★ Best fit</span> :
-              automatic && <span className="popular">✦ Popular fallback</span>}
+            {!selected&&<span>{automatic?'Suggested':'Pool'}</span>}
           </div>
         </div>
         <div className="individual-score">
-          <small>Individual score</small>
-          <b className={scoreTone(result.value)}>{scoreLabel(result.value)}</b>
+          <small>{view.reason?'Individual score':'Pick impact'}</small>
+          <span className="pick-value">{slot&&<small>{slot.personal?'vs. pool average':'vs. role average'}</small>}
+          <b className={scoreTone(value)}>{value===null&&!view.reason?'—':scoreLabel(value)}</b></span>
         </div>
       </div>
       <div className="contribution-matrix">
@@ -101,9 +109,10 @@ export default function ContributionTooltip({
           </div>
         ))}
         <div className="contribution-footer">
-          <span>Sum of interactions ÷ {INDIVIDUAL_DENOMINATOR}</span>
+          <span>{view.reason?'Sum of interactions ÷ '+INDIVIDUAL_DENOMINATOR:'Revealed interactions'}</span>
           <span>{result.known} / {INDIVIDUAL_DENOMINATOR} pairs</span>
         </div>
+        {note&&<div className="coverage-note">{note}</div>}
         {result.complete < result.total && (
           <div className="coverage-note">
             {result.known < result.total && (state.statisticsLoading ? 'Updating scores…' :
@@ -113,8 +122,9 @@ export default function ContributionTooltip({
         )}
         {fit && (
           <div className={`fit-explanation fit-${fit.kind}`}>
-            <strong>{fit.kind === 'positive' ? 'Excellent fit' : 'Poor fit'}{fit.provisional && ' (Provisional)'}</strong>
-            {' '}{Math.abs(fit.gap).toFixed(2)} {fit.kind === 'positive' ? 'above' : 'below'} the typical available {roleName(role)} option.
+            <strong>{fit.kind === 'positive' ? 'Excellent fit' : 'Poor fit'}{!slot&&fit.provisional && ' (Provisional)'}</strong>
+            {' '}{slot?`Among the ${fit.kind==='positive'?'strongest':'weakest'} picks for ${roleName(role)}.`:
+              <>{Math.abs(fit.gap).toFixed(2)} {fit.kind === 'positive' ? 'above' : 'below'} the typical available {roleName(role)} option.</>}
           </div>
         )}
       </div>

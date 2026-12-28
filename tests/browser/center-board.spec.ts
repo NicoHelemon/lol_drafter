@@ -141,7 +141,7 @@ test('touch controls keep both teams and the personal setting reachable', async 
     await prepare(page);
     await page.getByRole('button', { name: /Start draft/ }).tap();
     await page.getByRole('button', { name: 'Draft settings' }).tap();
-    const toggle = page.getByRole('checkbox', { name: 'Show best fits' });
+    const toggle = page.getByRole('checkbox', { name: 'Prioritize fit' });
     await toggle.uncheck();
     await page.getByRole('button', { name: 'Draft settings' }).tap();
     await expect(toggle).toBeHidden();

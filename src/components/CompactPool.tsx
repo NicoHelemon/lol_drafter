@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { usePoolExpansion } from './BoardPopover';
 import { names } from './Champions';
-import type { candidates } from '../domain/candidates';
+import { scoreForTeam, type candidates } from '../domain/candidates';
+import { unavailable } from '../domain/scoring';
+import type { State, Team, Role } from '../domain/types';
+import { alternatives, type Slot } from '../projection/room';
 
 type Option = ReturnType<typeof candidates>[number];
 
-export function arrangePool(options: Option[], explicit: string[], bestFits: string[]) {
+export function arrangePool(options: Option[], explicit: string[]) {
   const own = new Set(explicit);
   const available = options.filter((o) => !o.selected && !o.blocked);
   return [
@@ -14,7 +17,7 @@ export function arrangePool(options: Option[], explicit: string[], bestFits: str
     ...options.filter((o) => o.blocked),
   ].map((option) => ({
     option,
-    source: own.has(option.id) ? 'Pool' : bestFits.includes(option.id) ? 'Best fit' : 'Popular',
+    source: own.has(option.id) ? 'Pool' : 'Suggested',
   }));
 }
 
@@ -27,29 +30,73 @@ export function poolCapacity(width: number, size: number, gap: number, counter: 
 
 export default function CompactPool({
   options,
+  slot,
+  state,
+  team,
+  role,
+  hold,
+  prioritize,
   explicit,
-  bestFits,
   label,
   render,
   onClose,
 }: {
+  slot?: Slot;
+  state: State;
+  team: Team;
+  role: Role;
+  hold: boolean;
+  prioritize: boolean;
   options: Option[];
   explicit: string[];
-  bestFits: string[];
   label: string;
   render: (option: Option, close?: () => void) => ReactNode;
   onClose: () => void;
 }) {
-  return <PoolStrip items={arrangePool(options, explicit, bestFits)} {...{ label, render, onClose }} />;
+  const selected = options.find((o) => o.selected)?.id;
+  const used = unavailable(state);
+  const last = useRef<string[]>([]);
+  const frozen = hold ? last.current : [];
+  function choices(limit: number) {
+    const previous = frozen.filter((id) => id !== selected && !used.has(id));
+    const existing = new Map(options.map((o) => [o.id, o]));
+    const fallback = arrangePool(options, explicit).map((o) => o.option.id);
+    let ids = fallback;
+    if (slot) {
+      const { own, blocked, suggested } = alternatives(slot, explicit, selected, used, limit, prioritize);
+      ids = [...own, ...suggested, ...blocked];
+    }
+    // Keep the inspected order through asynchronous recalculation. Refresh the
+    // actual scores, availability and permissions, never a stale option object.
+    if (previous.length) {
+      const keep = previous.filter((id) => explicit.includes(id) || !slot || slot.values[id]);
+      const ordered = [...new Set([...keep, ...ids])].filter((id) => !used.has(id));
+      ids = ordered
+        .filter((id, i) => i < limit || explicit.includes(id))
+        .concat(ids.filter((id) => used.has(id)));
+    }
+    return ids.map((id) => ({
+      option: existing.get(id) ?? {
+        id,
+        selected: false,
+        blocked: used.has(id),
+        ...scoreForTeam(id, role, team, state),
+      },
+      source: explicit.includes(id) ? 'Pool' : 'Suggested',
+    }));
+  }
+  return <PoolStrip items={choices} order={last} {...{ label, render, onClose }} />;
 }
 
 export function PoolStrip<T extends { id: string; blocked?: boolean }>({
-  items,
+  items: sourceItems,
+  order,
   label,
   render,
   onClose,
 }: {
-  items: { option: T; source?: string }[];
+  items: { option: T; source?: string }[] | ((limit: number) => { option: T; source?: string }[]);
+  order?: { current: string[] };
   label: string;
   render: (option: T, close?: () => void) => ReactNode;
   onClose?: () => void;
@@ -57,6 +104,10 @@ export function PoolStrip<T extends { id: string; blocked?: boolean }>({
   const row = useRef<HTMLDivElement>(null);
   const [limit, setLimit] = useState(0);
   const { open, close, trigger, grid } = usePoolExpansion();
+  const items = typeof sourceItems === 'function' ? sourceItems(limit) : sourceItems;
+  useLayoutEffect(() => {
+    if (order) order.current = items.map((i) => i.option.id);
+  });
   const hidden = Math.max(0, items.length - limit);
   const previous = useRef(open);
   useEffect(() => {
@@ -81,7 +132,9 @@ export function PoolStrip<T extends { id: string; blocked?: boolean }>({
     <div
       className="draft-options"
       ref={row}
-      style={{ gridTemplateColumns: limit ? `repeat(${limit}, var(--tile)) var(--counter)` : 'var(--counter)' }}
+      style={{
+        gridTemplateColumns: limit ? `repeat(${limit}, var(--tile)) var(--counter)` : 'var(--counter)',
+      }}
     >
       <i className="pool-measure" aria-hidden="true" />
       {items.slice(0, limit).map(({ option, source }, i) => (

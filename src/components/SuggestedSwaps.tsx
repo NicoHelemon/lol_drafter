@@ -149,7 +149,7 @@ export default function SuggestedSwaps({state,base,children,version,canMove,onMo
           {current.all.length > current.frontier.length &&
             <button className="small-button" onClick={()=>setExpanded(full?'':identity)}>{full?'Show less':'Show all'}</button>}
           <small>
-            {full
+            Revealed picks only. {full
               ? team === 'ally' ? 'Largest increase first.' : 'Largest decrease first.'
               : 'Fewest moves first. Each swap improves on every simpler option for this team.'}
             {team === 'enemy' && ' A lower draft advantage favors the enemy.'}

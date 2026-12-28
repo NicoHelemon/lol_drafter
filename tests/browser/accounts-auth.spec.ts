@@ -495,7 +495,7 @@ test('guide practice uses real picks, candidates and history without touching th
  await button('Undo').click()
  await expect(prompt).toHaveText('K’Sante picked. Support pool edited.')
  await button('Draft settings').click()
- await page.getByLabel('Show best fits').uncheck()
+ await page.getByLabel('Prioritize fit').uncheck()
  await page.keyboard.press('Escape')
  await button('Reset').click();await expect(vacant).toBeVisible()
  await expect(prompt).toHaveText('Try K’Sante as enemy Support')

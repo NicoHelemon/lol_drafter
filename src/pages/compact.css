@@ -502,3 +502,27 @@ body:has(.app.compact) .contribution-tooltip.side-red {
  .compact .swap-moves span {gap:3px;font-size:11px}
  .compact .swap-moves .portrait {width:20px;height:20px}
 }
+
+/* Keep the projected bar in its existing track. Details are transient. */
+.compact .projection-help {display:flex;align-items:center}
+.compact .projection-help button {display:grid;place-items:center;width:26px;height:26px;margin:-5px -7px;padding:0;border:0;background:none;color:var(--muted)}
+.compact .projection-help .board-flyout {width:min(338px,100vw - 16px);padding:0 14px 10px;font-size:12px;font-weight:400;line-height:1.45;color:var(--muted)}
+.compact .projection-title {display:flex;align-items:center;justify-content:space-between;color:var(--text);padding:12px 14px;margin:0 -14px 10px;background:#19283b;border-bottom:1px solid var(--line);font-size:15px}
+.compact .projection-help p {margin:5px 0 10px}
+.compact .projection-help p:last-child {margin:5px 0 0}
+.compact .projection-part {display:grid;grid-template-columns:1fr 25% 58px;align-items:center;gap:6px;padding:2px 0}
+.compact .projection-part>b {text-align:right}
+.compact .projection-part>i {height:4px;border-radius:4px;position:relative;background:#293b50}
+.compact .projection-part>i:after {content:'';position:absolute;left:50%;top:-3px;width:1px;height:10px;background:#afc1d5}
+.compact .projection-part>i i {position:absolute;height:100%;border-radius:4px;background:#cfdded}
+.compact .projection-count {border-top:1px solid var(--line);margin:7px -14px 0;padding:10px 14px 0}
+.compact .projection-status {font-size:12px;color:var(--muted)}
+.contribution-tooltip .pick-value {display:flex;flex-wrap:wrap-reverse;align-items:center;justify-content:end;gap:0 7px}
+.contribution-tooltip .pick-value small {font-size:11px}
+@media(max-width:510px){
+ .contribution-tooltip .pick-value {flex-direction:column-reverse;align-items:end}
+ .contribution-tooltip .individual-score {flex-shrink:0}
+ .compact .projection-status {max-width:56%;font-size:10px}
+}
+.compact .team-advantage {position:relative}
+.compact .projection-help button::after {content:"";position:absolute;inset:0;z-index:1}

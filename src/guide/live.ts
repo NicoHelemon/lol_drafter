@@ -221,19 +221,19 @@ export const live: Article[] = [
   },
   {
     id: 'fits',
-    name: 'Best fits and fallbacks',
+    name: 'Suggested picks',
     title: 'Why do I see champions I never added?',
     answer:
-      '**Show best fits** in **Draft settings** adds up to three high-scoring options. Popular fallbacks fill gaps when fewer than five options are available. Your candidate pool stays unchanged.',
+      'Your available pool comes first. Suggested picks fill the remaining space without joining your pool. The selected champion stays separate.',
     image: 'grid',
     steps: [
-      'Use the legend below the board to distinguish the two symbols. Hover or focus a portrait to see the interactions behind its score.',
-      'Turn off **Show best fits** to hide those suggestions on your device. Popular fallbacks can still appear.',
+      'Hover or focus a portrait to see **Pool** or **Suggested**. Each group is sorted by impact when projections are available.',
+      '**Prioritize fit** in **Draft settings** balances strong picks and likely picks. Switch it off to select suggestions by frequency alone on this device.',
     ],
     details: [
       [
-        'How a best fit qualifies',
-        'A champion needs at least 5,000 games in the role, at least 5% of their games there and at least one usable direction for every revealed pair. The ranking needs comparable, distinct scores. A best fit may already be a candidate.',
+        'How projections choose suggestions',
+        'A champion needs at least 5,000 games in the role, at least 5% of their games there and at least one usable direction for every revealed pair. A legal draft must remain possible. The strongest and most likely options get priority, then frequent options with positive impact against the general role average.',
       ],
     ],
     keywords: 'best fit fits star stars recommendation popular fallback filler default suggestions',
@@ -245,7 +245,7 @@ export const live: Article[] = [
     video: 'swaps',
     title: 'What do the green swap arrows do?',
     answer:
-      'Hover or focus the arrows to see the best eligible swap. **Change in draft advantage** always uses the allied perspective. A positive change favors allies and a negative change favors enemies.',
+      'Hover or focus the arrows to see the best eligible swap. Swaps use revealed picks only, so their starting value can differ from the projected bar. **Change in draft advantage** always uses the allied perspective. A positive change favors allies and a negative change favors enemies.',
     sections: [
       [
         'Two champions',

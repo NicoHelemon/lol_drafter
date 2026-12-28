@@ -47,7 +47,7 @@ function SwapIndicator({row,team,id}:{row:Swap;team:Team;id:string}) {
   const button = useRef<HTMLButtonElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const tipId = useId();
-  const {short: change} = swapAdvantage(row);
+  const change = swapAdvantage(row).short + ' (revealed picks only)';
   const description = (team === 'ally' ? 'Allied swaps' : 'Enemy swaps') + ', ' + change;
   function show() { setActive(row); highlight(row); }
   function hide() { setActive(null); if (preview === row) highlight(null); }

@@ -166,21 +166,15 @@ test('a missing calibration keeps both preview values unavailable', async ({page
   await expect(page.locator('.advantage-label b')).toHaveText('N/A');
 });
 
-test('legend explains both sources by mouse and keyboard without changing the draft', async ({page}) => {
-  await open(page,mirror('ally','blue'));
-  const tip = page.getByRole('tooltip');
-  const best = page.getByRole('button',{name:'Best fit',exact:true});
-  await best.hover();
-  await expect(tip).toContainText('5% role share, 5,000 games');
-  await page.keyboard.press('Escape');
-  await expect(tip).toHaveCount(0);
-  await best.focus();
-  await expect(tip).toContainText('every revealed interaction');
-  await page.keyboard.press('Tab');
-  await expect(tip).toContainText('fewer than five options');
-  await page.keyboard.press('Escape');
-  await expect(tip).toHaveCount(0);
-});
+test('the bar explains the fallback on focus and the old stars and legend are gone',async({page})=>{
+ await open(page,mirror('ally','blue'))
+ const about=page.getByRole('button',{name:'About draft advantage'})
+ await about.focus()
+ await expect(page.getByRole('tooltip')).toContainText('Revealed picks only')
+ await page.keyboard.press('Escape')
+ await expect(about).toHaveAttribute('aria-expanded','false')
+ await expect(page.locator('.suggestion-legend,.automatic-mark,.best-fit-mark')).toHaveCount(0)
+})
 
 test.describe('touch controls', () => {
   test.use({ hasTouch:true, viewport:{width:390,height:844} });
@@ -197,18 +191,14 @@ test.describe('touch controls', () => {
       await expect(counter).toHaveAttribute('aria-expanded','false');
     }
   });
-  test('tap to read, switch or dismiss', async ({page}) => {
-    await open(page,mirror('enemy','red'));
-    const tip=page.getByRole('tooltip');
-    const popular=page.getByRole('button',{name:'Popular fallback',exact:true});
-    await page.getByRole('button',{name:'Best fit',exact:true}).tap();
-    await expect(tip).toContainText('top three');
-    await popular.tap();
-    await expect(tip).toHaveCount(1);
-    await expect(tip).toContainText('fewer than five');
-    await popular.tap();
-    await expect(tip).toHaveCount(0);
-  });
+  test('tap to read and dismiss the bar explanation',async({page})=>{
+    await open(page,mirror('enemy','red'))
+    const button=page.getByRole('button',{name:'About draft advantage'})
+    await button.tap()
+    await expect(page.getByRole('tooltip')).toContainText('Revealed picks only')
+    await button.tap()
+    await expect(page.getByRole('tooltip')).toHaveCount(0)
+  })
 });
 
 test('long names and missing pairs fit beside the expanded pool, even on a narrow board', async ({page}) => {

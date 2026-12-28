@@ -5,18 +5,22 @@ export const stats: Article[] = [
     name: 'Draft advantage',
     title: 'What does the number between the teams mean?',
     answer:
-      '**Draft advantage** is the allied team score minus the enemy team score. Positive values favor allies on the left. Negative values favor enemies on the right, even when allies play red side.',
+      '**Draft advantage** estimates the final allied lead across legal drafts. Inspect the bar to see known interactions and the expected remainder. Positive values favor allies on the left. Negative values favor enemies on the right, even when allies play red side.',
     image: 'index',
     sections: [
       [
         'Reading the bar',
-        'With an allied score of **+0.04** and an enemy score of **+0.24**, the bar reads **Draft advantage −0.20**. Its color follows the leading team. A small lead can round to **0.00**.',
+        'At ten picks, with an allied score of **+0.04** and an enemy score of **+0.24**, the bar reads **Draft advantage −0.20**. The marker stays white on either side. A small lead can round to **0.00**.',
       ],
     ],
     note: 'A lead of 0.20 describes champion interactions. It cannot tell you how likely you are to win.',
     details: [
       [
-        'How the team score works',
+        'What fills the open roles',
+        'Picks are fixed. A pool starts with equal weights. Otherwise the model uses Solo Queue game counts from 5,000 games in the role. Bans and unique picks can change the odds. If no legal draft remains, the bar uses revealed picks only.',
+      ],
+      [
+        'How the final team score works',
         'Add the five individual scores and divide by 5. Empty slots contribute zero. Each synergy counts for both teammates and each matchup affects the two teams in opposite directions. The bar stops at one point on either side, but the number can go further.',
       ],
     ],
@@ -29,7 +33,7 @@ export const stats: Article[] = [
     name: 'Champion scores',
     title: 'Why does a champion rank higher than another?',
     answer:
-      '**Individual score** combines synergies and matchups from the champion’s perspective. A positive score for an enemy champion favors the enemy. A strong lane matchup can be outweighed by weak interactions elsewhere.',
+      '**Pick impact** compares a pick to the average for its reopened role, keeping the other roles unchanged. With **Revealed picks only**, **Individual score** shows the known interactions instead. A positive score for an enemy champion favors the enemy. A strong lane matchup can be outweighed by weak interactions elsewhere.',
     image: 'grid',
     steps: [
       'Hover or focus a candidate. Allies stay on the left and enemies on the right. **With** and **Against** follow the champion’s team. The counter shows known pairs out of nine.',
@@ -38,7 +42,7 @@ export const stats: Article[] = [
     details: [
       [
         'Individual score and advantage',
-        'Add up to four synergies and five matchups. Always divide by 9, even early in the draft. With other picks unchanged, a same-role replacement worth 0.50 more in Individual score changes Draft advantage by 2/5 × 0.50 before rounding. That means +0.20 for an allied replacement or −0.20 for an enemy replacement.',
+        'Add up to four synergies and five matchups. Always divide by 9, even early in the draft. With the other nine picks fixed, a same-role replacement worth 0.50 more in Individual score changes Draft advantage by 2/5 × 0.50 before rounding. That means +0.20 for an allied replacement or −0.20 for an enemy replacement.',
       ],
       [
         'Counting a complete draft',
