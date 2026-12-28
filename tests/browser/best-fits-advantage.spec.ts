@@ -84,16 +84,20 @@ test('ban changes recompute best-fit membership without removing a banned explic
  await expect(mid(page).locator('[data-champion="103"]')).toHaveAttribute('data-best-fit','true');
 });
 for(const c of [
- {a:-.02,b:.16,side:'blue' as const,text:'Draft advantage −0.18',color:'red',left:59},
- {a:.3,b:.1,side:'red' as const,text:'Draft advantage +0.20',color:'red',left:40},
- {a:-.4,b:-.1,side:'blue' as const,text:'Draft advantage −0.30',color:'red',left:65},
- {a:.2,b:.2,side:'blue' as const,text:'Draft advantage 0.00',color:'neutral',left:50},
- {a:1,b:-1,side:'blue' as const,text:'Draft advantage +2.00',color:'blue',left:0}
-])test('central advantage: '+c.text,async({page})=>{
+ {a:-.02,b:.16,side:'blue' as const,text:'Draft advantage −0.18',left:59},
+ {a:.3,b:.1,side:'red' as const,text:'Draft advantage +0.20',left:40},
+ {a:-.4,b:-.1,side:'red' as const,text:'Draft advantage −0.30',left:65},
+ {a:.2,b:.2,side:'blue' as const,text:'Draft advantage 0.00',left:50},
+ {a:0,b:0,side:'red' as const,text:'Draft advantage 0.00',left:50},
+ {a:1,b:-1,side:'blue' as const,text:'Draft advantage +2.00',left:0}
+])test('central advantage on '+c.side+' side: '+c.text,async({page})=>{
  await seed(page,fixture(c.a,c.b,c.side));const chart=page.getByRole('group',{name:'Draft advantage',exact:true});
  await expect(chart).toContainText(c.text);await expect(chart).toContainText('Provisional');
  await expect(chart.locator('.advantage-scale span')).toHaveText(['Allies +1','Even','Enemies −1']);
- await expect(chart).toHaveClass(new RegExp('team-advantage '+c.color));
+ const white='rgb(237, 243, 250)';
+ await expect(chart.locator('.advantage-label b')).toHaveCSS('color',white);
+ await expect(chart.locator('.advantage-fill')).toHaveCSS('background-color',white);
+ await expect(chart.locator('.advantage-marker')).toHaveCSS('background-color',white);
  expect(await chart.locator('.advantage-marker').evaluate(el=>parseFloat((el as HTMLElement).style.left))).toBeCloseTo(c.left);
  await page.emulateMedia({reducedMotion:'reduce'});await expect(chart.locator('.advantage-marker')).toHaveCSS('transition-duration','0s');
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

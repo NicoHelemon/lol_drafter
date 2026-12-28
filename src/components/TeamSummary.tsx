@@ -23,9 +23,12 @@ export default function TeamSummary({
       aria-label={`${ally ? 'Allies' : 'Enemies'}, ${side} side`}
     >
       <div className="score-title" data-hint={name}>
-        <Icon name="team" />
         <b>{name || (ally ? 'Allies' : 'Enemies')}</b>
-        <span>{name ? (ally ? 'Allies' : 'Enemies') : side === 'blue' ? 'Blue Side' : 'Red Side'}</span>
+        {name ? (
+          <span>{ally ? 'Allies' : 'Enemies'}</span>
+        ) : (
+          <span className="map-side">{side === 'blue' ? 'Blue Side' : 'Red Side'}</span>
+        )}
       </div>
       <div className="pick-count">
         <BoardPopover

@@ -151,7 +151,6 @@
 
 .axis-heading {grid-area:1/2;text-align:center;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-size:10px}
 .lobby .mode-switch h2 {color:var(--ink)}
-.lobby .team-caption h3 {display:inline-flex;align-items:center;gap:5px}
 .lobby .library-access button {background:none;border:1px solid transparent}
 .lobby .start-button {padding:10px clamp(16px,1.35vw,30px);font-size:clamp(13px,1vw,17px)}
 @media(min-width:760px){
