@@ -84,7 +84,7 @@ export default function ContributionTooltip({
           </div>
         </div>
         <div className="individual-score">
-          <small>Draft index</small>
+          <small>Individual score</small>
           <b className={scoreTone(result.value)}>{scoreLabel(result.value)}</b>
         </div>
       </div>

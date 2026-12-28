@@ -68,7 +68,7 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   await expect(panel.locator('.swap-toggle')).toHaveAttribute('aria-expanded','false');
   await page.locator('.tile-selected .champion-choice').first().hover({force:true});
   await expect(linked).toHaveCount(0);
-  await expect(page.getByRole('tooltip')).toContainText('Draft index');
+  await expect(page.getByRole('tooltip')).toContainText('Individual score');
   await marker.focus();
   await expect(linked).toHaveCount(5);
   await page.keyboard.press('Escape');
@@ -84,10 +84,15 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   await expect(rows).toHaveCount(4);
   await expect(panel).toContainText("Provisional");
   await expect(rows.last().locator('.swap-moves>div')).toHaveCount(5);
-  for(const width of [1366,390]){
-    await page.setViewportSize({width,height:900});
-    expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
-    if(mode==='open')await panel.screenshot({path:'test-results/swaps-'+width+'.png'});
+  const comparison = rows.first().locator('.swap-impact span');
+  const enemyHint = 'A lower draft advantage favors the enemy.';
+  await expect(comparison).toHaveText(/^Draft advantage [+-]?\d+\.\d{3} → [+-]?\d+\.\d{3}$/);
+  await expect(panel).not.toContainText(enemyHint);
+  const content = panel.locator('.swap-content');
+  for(const viewport of [{width:1366,height:768},{width:390,height:900}]){
+    await page.setViewportSize(viewport);
+    expect(await content.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+    if(mode==='open')await content.screenshot({path:'test-results/swaps-'+viewport.width+'.png'});
   }
   await panel.getByRole('button',{name:'Show all'}).click();
   await expect(rows).toHaveCount(119);
@@ -100,7 +105,11 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
     await expect(rows.last()).toBeFocused();
   }
   if(mode==='open')await expect(panel).toContainText('Select at least two');
-  else await expect(rows.first()).toContainText('Enemy gain +');
+  else {
+    await expect(rows.first()).toContainText('Enemy gain +');
+    await expect(comparison).toContainText('Draft advantage');
+    await expect(panel).toContainText(enemyHint);
+  }
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!))).toEqual(room);
   if(mode==='open'){
     await panel.getByRole('button',{name:'Allied swaps'}).click();

@@ -105,7 +105,7 @@ test('team summary and candidate preview include the changed contributions of ot
  await expect(preview.locator('.portrait')).toHaveCount(2);
  await expect(preview.locator('.advantage-comparison b')).toHaveText(['+0.09','+0.36']);
  await expect(page.locator('.advantage-label b')).toHaveText('+0.09');
- await expect(page.getByRole('tooltip')).toContainText('Draft index');
+ await expect(page.getByRole('tooltip')).toContainText('Individual score');
  expect((await state(page)).picks).toEqual(before);
  const screenshots=process.env.DRAFT_REVIEW_SCREENSHOTS ?? 'test-results';mkdirSync(screenshots,{recursive:true});
  await page.screenshot({path:`${screenshots}/team-candidate-preview.png`,fullPage:true});

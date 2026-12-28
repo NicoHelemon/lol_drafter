@@ -74,6 +74,14 @@ for (const team of ['ally','enemy'] as const) {
       const tip = page.locator('.contribution-tooltip');
       await expect(bar.locator('.advantage-label b')).toHaveText(current);
       await target.focus();
+      const label = tip.locator('.individual-score small');
+      await expect(label).toHaveText('Individual score');
+      await page.evaluate(() => document.fonts.ready);
+      expect(await label.evaluate(el => {
+        const text = document.createRange();
+        text.selectNodeContents(el);
+        return text.getClientRects().length;
+      })).toBe(1);
       await expect(tip.locator('.individual-score b')).toHaveText('+0.27');
       const card = (await tip.boundingBox())!;
       const header = (await bar.boundingBox())!;

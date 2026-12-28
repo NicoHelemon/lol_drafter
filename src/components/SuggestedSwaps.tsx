@@ -71,7 +71,7 @@ function Recommendation({row,team}:{row:Swap;team:Team}) {
       </div>)}</div>
     <div className="swap-impact">
       <strong>{team === 'ally' ? 'Gain' : 'Enemy gain'} {signed(row.gain)}</strong>
-      <span>Draft index {signed(row.before)} → {signed(row.after)}</span>
+      <span>Draft advantage {signed(row.before)} → {signed(row.after)}</span>
     </div>
   </li>;
 }
@@ -142,7 +142,7 @@ export default function SuggestedSwaps({state,base,children,version,canMove,onMo
           {current.all.length > current.frontier.length &&
             <button className="small-button" onClick={()=>setExpanded(full?'':identity)}>{full?'Show less':'Show all'}</button>}
           <small>{full?'All improvements, highest gain first.':'Only swaps that beat every simpler option are shown.'}
-            {team==='enemy' && ' A lower draft index favors the enemy.'}</small>
+            {team==='enemy' && ' A lower draft advantage favors the enemy.'}</small>
         </div>
       </>}
       {!!current?.skipped && current.evaluated>0 && <small>Some swaps lack interaction data and were excluded.</small>}
