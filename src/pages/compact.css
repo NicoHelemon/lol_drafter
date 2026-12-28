@@ -77,8 +77,9 @@
 .compact .bans button:has(img):after {content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 47%,#160e1388 48%,#efa9a5e0 50%,#200f1399 52%,transparent 53%)}
 .compact .draft-evaluation {grid-area:1/2;padding:0}
 .compact .advantage-track {height:6px}
-.compact .team-advantage.blue {--advantage-color:#82c1ff}
-.compact .team-advantage.red {--advantage-color:#ff96a0}
+.app.compact .team-advantage,
+body:has(.app.compact) .contribution-tooltip .advantage-comparison {--advantage-color:#edf3fa}
+.compact .team-advantage :is(.advantage-fill,.advantage-marker) {box-shadow:0 0 8px #e0edff38}
 .compact .advantage-label {font-size:clamp(13px,1.1vw,18px);gap:8px}
 .compact .advantage-label strong {font-weight:700}
 .compact .advantage-label b {font-size:1.13em;color:var(--advantage-color)}
@@ -341,9 +342,8 @@ body:has(.app.compact) .contribution-tooltip.side-red {
 .preview-arrow {color:#98aec4}
 .advantage-comparison>span:first-child {grid-column:1}
 .advantage-comparison b {justify-self:center;font-size:15px;white-space:nowrap}
+.contribution-tooltip .advantage-comparison b {color:var(--advantage-color)}
 .preview-delta {font-size:12px;color:var(--muted);white-space:nowrap}
-.advantage-comparison .blue {color:var(--blue)}
-.advantage-comparison .red {color:var(--red)}
 @media(max-width:899px) {
  body:has(.app.compact) .contribution-tooltip {width:334px;--inset:12px}
  .advantage-preview {font-size:12px;column-gap:3px}
@@ -421,6 +421,7 @@ body:has(.app.compact) .contribution-tooltip.side-red {
 .compact .score-title {min-width:0;color:var(--turn-color);white-space:nowrap}
 .compact .team-summary .score-title b {min-width:0;font-size:clamp(12px,1.05vw,17px);letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
 .compact .score-title span {color:var(--muted);font-size:clamp(11px,.86vw,14px)}
+.compact .score-title .map-side {color:inherit}
 .app.compact .coverage>button {display:flex;align-items:center;gap:4px;color:var(--muted);padding:4px 1px;background:none;border:0;font-size:clamp(11px,.84vw,14px)}
 .app.compact .coverage>button:hover {color:var(--gold)}
 .compact .draft-cell.enemy {--edge-dir:-3px;--edge-opacity:.62;--angle:108deg}
@@ -434,8 +435,6 @@ body:has(.app.compact) .contribution-tooltip.side-red {
 .compact .primary-pick .tile-score {font-size:clamp(12px,1vw,16px)}
 .compact .draft-cell .save-personal {display:inline-grid;place-items:center;height:20px}
 @media(min-width:760px) {
- /* Inset by the shield and gap, less the button's own 1px padding. */
- .compact .team-summary .pick-count {padding-inline:21px}
  .compact .draft-cell.ally,.compact .ally .seat-player {flex-direction:row-reverse}
  /* Mirror grid placement only. Scores, +N and the expanded pool stay left to right. */
  .compact .ally .draft-options {direction:rtl}
@@ -485,7 +484,6 @@ body:has(.app.compact) .contribution-tooltip.side-red {
  .compact .draft-page .board-seat {width:auto}
  .compact .session .connection {margin-left:0;font-size:10px}
  .compact .draft-page .draft-role-handle {font-size:9px}
- .compact .team-summary .score-title .ic {display:none}
 }
 /* Keep both columns of picks available for inspection and dragging while comparing swaps. */
 @media(min-width:760px) {

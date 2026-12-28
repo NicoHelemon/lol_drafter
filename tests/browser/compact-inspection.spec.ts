@@ -45,6 +45,16 @@ async function open(page: Page, room: ReturnType<typeof mirror>) {
   await expect(page.locator('.draft-cell')).toHaveCount(10);
 }
 
+const white = 'rgb(237, 243, 250)';
+const muted = 'rgb(159, 177, 200)';
+
+async function checkPreviewColors(panel: Locator) {
+  const values = panel.locator('.advantage-comparison b');
+  await expect(values.first()).toHaveCSS('color', white);
+  await expect(values.last()).toHaveCSS('color', white);
+  await expect(panel.locator('.preview-delta')).toHaveCSS('color', 'rgb(180, 195, 213)');
+}
+
 async function checkAlignment(tip: Locator) {
   const centers = await tip.locator('.advantage-preview').evaluate(el => {
     const row = (selector: string) => Array.from(el.querySelectorAll(selector), item => {
@@ -66,9 +76,25 @@ for (const team of ['ally','enemy'] as const) {
     test(`preview and selection keep the allied sign for ${team} on ${side} side`, async ({page}) => {
       await page.setViewportSize(side === 'blue' ? {width:1366,height:768} : {width:1920,height:1080});
       await open(page, mirror(team,side));
+      for (const camp of ['ally', 'enemy']) {
+        const summary = page.locator(`.${camp} .team-summary`);
+        const blue = (camp === 'ally') === (side === 'blue');
+        const color = blue ? 'rgb(130, 193, 255)' : 'rgb(255, 150, 160)';
+        await expect(summary.locator('.score-title .ic')).toHaveCount(0);
+        await expect(summary.locator('.score-title b')).toHaveCSS('color', color);
+        await expect(summary.locator('.score-title span')).toHaveText(blue ? 'Blue Side' : 'Red Side');
+        await expect(summary.locator('.score-title span')).toHaveCSS('color', color);
+        await expect(summary.locator('.coverage button')).toHaveCSS('color', muted);
+        await expect(summary.locator('.coverage button .ic')).toBeVisible();
+        const offset = await summary.evaluate((el, edge: 'left' | 'right') => {
+          const title = el.querySelector('.score-title b')!.getBoundingClientRect();
+          const count = el.querySelector('.coverage button')!.getBoundingClientRect();
+          return Math.abs(title[edge] - count[edge]);
+        }, camp === 'ally' ? 'left' : 'right');
+        expect(offset).toBeLessThanOrEqual(1);
+      }
       const ally = team === 'ally';
       const current = ally ? '−0.12' : '+0.12', next = ally ? '+0.05' : '−0.05';
-      const opposite = side === 'blue' ? 'red' : 'blue';
       const bar = page.locator('.team-advantage');
       const target = page.getByRole('button', {name:`Pick Xin Zhao Jungle ${team}`,exact:true});
       const tip = page.locator('.contribution-tooltip');
@@ -97,12 +123,12 @@ for (const team of ['ally','enemy'] as const) {
       await expect(values).toHaveText([current,next]);
       await expect(tip.locator('.preview-delta')).toHaveText(ally ? '(+0.17)' : '(−0.17)');
       await checkAlignment(tip);
-      await expect(values).toHaveClass(ally ? [opposite,side] : [side,opposite]);
+      await checkPreviewColors(tip);
       await expect(bar.locator('.advantage-label b')).toHaveText(current);
-      await expect(bar).toHaveClass('team-advantage '+(ally ? opposite : side));
+      await expect(bar.locator('.advantage-label b')).toHaveCSS('color', white);
       await target.press('Enter');
       await expect(bar.locator('.advantage-label b')).toHaveText(next);
-      await expect(bar).toHaveClass('team-advantage '+(ally ? side : opposite));
+      await expect(bar.locator('.advantage-label b')).toHaveCSS('color', white);
       await expect(page.locator(`.${team} .tile-selected[data-champion="5"] .tile-score`)).toHaveText('+0.27');
     });
   }
@@ -121,6 +147,7 @@ test('adding a champion uses the raw allied difference, including near zero', as
     await expect(preview.locator('.portrait')).toHaveCount(1);
     await expect(preview.locator('b')).toHaveText(['−0.06',next]);
     await expect(preview.locator('.preview-delta')).toHaveText(delta);
+    await checkPreviewColors(preview);
   }
 });
 
@@ -155,8 +182,21 @@ test('legend explains both sources by mouse and keyboard without changing the dr
   await expect(tip).toHaveCount(0);
 });
 
-test.describe('touch legend', () => {
+test.describe('touch controls', () => {
   test.use({ hasTouch:true, viewport:{width:390,height:844} });
+  test('both pick counters still open coverage on mobile', async ({page}) => {
+    await open(page,mirror('enemy','red'));
+    for (const camp of ['ally','enemy']) {
+      const summary = page.locator(`.${camp} .team-summary`);
+      await expect(summary.locator('.score-title span')).toBeHidden();
+      const counter = summary.locator('.coverage button');
+      await counter.tap();
+      await expect(summary.locator('.coverage .board-flyout')).toContainText('interaction directions');
+      await expect(counter).toHaveAttribute('aria-expanded','true');
+      await counter.tap();
+      await expect(counter).toHaveAttribute('aria-expanded','false');
+    }
+  });
   test('tap to read, switch or dismiss', async ({page}) => {
     await open(page,mirror('enemy','red'));
     const tip=page.getByRole('tooltip');
@@ -183,6 +223,8 @@ test('long names and missing pairs fit beside the expanded pool, even on a narro
     await open(page, room);
     const summary = page.locator('.ally .team-summary');
     await expect(summary.locator('.score-title b')).toHaveText(s.lineupTeams.ally!.name);
+    await expect(summary.locator('.score-title span')).toHaveText('Allies');
+    await expect(summary.locator('.score-title span')).toHaveCSS('color', muted);
     await expect(summary.locator('.coverage button')).toContainText('3/5 picks');
     await page.locator('.ally[data-drop-role=Jungle] .pool-more').click();
     const grid = page.locator('.pool-grid');
