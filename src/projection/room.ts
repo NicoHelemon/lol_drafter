@@ -16,7 +16,7 @@ export interface Job {
   context: AnalysisContext;
   lineup: Lineup;
 }
-export type SuggestionReason = 'Best for team' | 'Most popular' | 'Balanced pick' | 'By popularity';
+export type SuggestionReason = 'best' | 'balanced' | 'frequency';
 export interface Estimate {
   offset: number;
   reason?: SuggestionReason;
@@ -80,6 +80,19 @@ export function revision(s: State, job: Job) {
     s.players.map((p) => [p.id, p.role]),
     Object.values(s.lineups ?? {}).map((team) => Object.entries(team).map(([role, p]) => [role, p?.id])),
   ]);
+}
+
+// Use the complete probability order, before reserving pool spots or sorting portraits.
+export function suggestionLabel(slot: Slot, id: string, prioritize: boolean) {
+  const reason = slot.values[id]?.reason;
+  if (prioritize && reason === 'best') return 'Best pick';
+  if (prioritize && reason === 'balanced') return 'Balanced pick';
+  const rank = slot.frequent.indexOf(id) + 1;
+  if (!rank) return;
+  if (rank === 1) return 'Most likely pick';
+  const lastTwo = rank % 100;
+  const suffix = lastTwo >= 11 && lastTwo <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][rank % 10] ?? 'th');
+  return rank + suffix + ' most likely pick';
 }
 
 // Capacity and preference are local display inputs, never worker hypotheses.

@@ -1,5 +1,5 @@
 import type {View} from '../projection/useProjection'
-import type {Slot} from '../projection/room'
+import { suggestionLabel, type Slot } from '../projection/room'
 import { usePortraitSwap } from './SwapIndicator';
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import type { CandidateScore } from '../domain/candidates';
@@ -62,7 +62,7 @@ export default function DraftChampion({
   dragging?: boolean;
 }) {
   const estimate=slot?.values[id]
-  const reason = !automatic ? undefined : prioritize ? estimate?.reason : slot ? 'By popularity' : undefined;
+  const reason = automatic && slot ? suggestionLabel(slot, id, prioritize) : undefined;
   const value=view.reason?result.value:estimate?.individual??null
   const pressed=useRef<number|null>(null)
   const label = value===null&&!view.reason?'—':scoreLabel(value),

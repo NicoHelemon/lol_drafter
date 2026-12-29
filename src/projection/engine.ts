@@ -168,13 +168,7 @@ export function project(
     const hybrid = best ? [...new Set([best.id, frequent[0], ...ranked.map((e) => e.id)])] : [];
     for (const { id, t } of eligible) {
       values[id].reason =
-        id === best?.id
-          ? 'Best for team'
-          : id === frequent[0]
-            ? 'Most popular'
-            : t > 0
-              ? 'Balanced pick'
-              : 'By popularity';
+        id === best?.id ? 'best' : id !== frequent[0] && t > 0 ? 'balanced' : 'frequency';
     }
     return { reference, personal: pools[r].length > 0, values, frequent, hybrid };
   });

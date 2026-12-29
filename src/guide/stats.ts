@@ -41,6 +41,10 @@ export const stats: Article[] = [
     ],
     details: [
       [
+        'Inspect a fixed matchup in Draft analysis',
+        'Under **Individual scores**, select a portrait to see its interactions. Hover, focus or tap a pair to see who benefits and how much it contributes to allied **Draft advantage**. A positive interaction for an enemy can reduce allied advantage. Press Escape to clear the detail.',
+      ],
+      [
         'Individual score and advantage',
         'The score assumes this champion takes the role, even if they are outside your pool. Their own pool does not change their score. Picking them can change the options for other roles, so the preview compares both drafts directly. With the other nine picks fixed, a same-role replacement worth 0.50 more in Individual score changes Draft advantage by 2/5 × 0.50 before rounding. That means +0.20 for an allied replacement or −0.20 for an enemy replacement.',
       ],

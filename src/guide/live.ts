@@ -236,7 +236,9 @@ export const live: Article[] = [
     image: 'grid',
     steps: [
       'Hover or focus a portrait to see **Pool** or a gold star with the reason for a suggestion. Open **Suggested picks** at the bottom of the board for the legend.',
-      '**Prioritize fit** in **Draft settings** reserves **Best for team** and **Most popular**. A **Balanced pick** combines popularity with a positive team gain. **By popularity** fills remaining spots when there is no further positive gain. Switch the setting off to use frequency alone on this device. The display order still follows the score.',
+      'With **Prioritize fit** on, **Best pick** gives this team the highest projected draft advantage among eligible picks. **Most likely pick** ranks first by pick probability for this role in the current draft. If one champion wins both, only **Best pick** appears.',
+      'A **Balanced pick** combines popularity with a positive gain in team advantage over the baseline for this role. Remaining spots are filled by probability. Switch **Prioritize fit** off in **Draft settings** to use probability alone on this device.',
+      '**2nd most likely pick**, **3rd most likely pick** and similar labels count all eligible champions for the role, including pool picks. The most likely pick has no number. The rank stays the same wherever the portrait appears.',
     ],
     details: [
       [

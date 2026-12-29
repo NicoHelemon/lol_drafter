@@ -1280,12 +1280,64 @@ test('fixed matchups expose ten individual scores and no distribution. Undo retu
   await expect(page.locator('.pairbutton')).toHaveCount(10);
   await page.locator('.pairbutton').last().focus();
   await expect(page.locator('.fixedteams')).toContainText('Nami');
-  await expect(page.locator('.matrix-grid small')).toHaveCount(9);
+  const portraits = page.locator('.pairbutton');
+  const matrix = page.locator('.matrix-grid');
+  const detail = page.locator('.pair-readout');
+  await expect(matrix.locator('small')).toHaveCount(9);
+  await expect(matrix.getByText('Self')).toHaveCount(1);
+  await portraits.first().focus();
+  const ally = matrix.getByRole('button', { name: /Renekton vs Camille/ });
+  await ally.hover();
+  await expect(ally).toHaveAttribute('aria-pressed', 'true');
+  await expect(ally).toContainText('+45.00');
+  await expect(detail).toContainText('Favors Renekton');
+  await expect(detail).toContainText('Contribution to allied advantage +2.000');
+  await page.keyboard.press('Escape');
+  await expect(detail).toContainText('Select a pair');
+  await expect(ally).toHaveAttribute('aria-pressed', 'false');
+  await portraits.nth(5).focus();
+  const enemy = matrix.getByRole('button', { name: /Camille vs Renekton/ });
+  await enemy.focus();
+  await expect(enemy).toContainText('-45.00');
+  await expect(enemy).toHaveAccessibleName(/Favors Renekton.*allied advantage \+2.000/);
+  await expect(detail).toContainText('Contribution to allied advantage +2.000');
+  await portraits.nth(2).focus();
+  await expect(detail).toContainText('Select a pair');
+  const unknown = matrix.getByRole('button', { name: /Ahri \+ Leona/ });
+  await unknown.focus();
+  await expect(unknown).toContainText('0/2 directions');
+  await expect(detail).toContainText('Contribution to allied advantage Unknown');
+  await portraits.nth(3).focus();
+  const partial = matrix.getByRole('button', { name: /Jhin \+ Renekton/ });
+  await expect(partial).toContainText('1/2 directions');
+  await expect(partial).toContainText('+0.00');
   await expect(page.locator('.contrib')).toContainText('+2.000');
   await button(page, 'Undo').click();
   await settled(page);
   await expect(svg).toHaveCount(1);
 });
+test.describe('fixed interactions on touch', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test('keeps the formula and the pair detail in view', async ({ page }) => {
+    await backend(page);
+    await page.goto('/analysis');
+    await example(page);
+    await batch(page, 'Add analysis ban', ['Darius']);
+    await analyze(page);
+    const detail = page.locator('.pair-readout');
+    await page.locator('.pairbutton').nth(5).tap();
+    await expect(page.locator('.pair-header small')).toBeVisible();
+    await expect(page.locator('.pair-header')).toContainText('Sum ÷ 9 = -5.000');
+    const height = await detail.evaluate((el) => el.clientHeight);
+    await page.getByRole('button', { name: /Camille vs Renekton/ }).tap();
+    await expect(detail).toContainText('Favors Renekton');
+    expect(await detail.evaluate((el) => el.clientHeight)).toBe(height);
+    await page.locator('.pairbutton').first().tap();
+    await expect(detail).toContainText('Select a pair');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+});
+
 test('rapid edit during sampling supersedes the job and reset clears the last anonymous calculation', async ({
   page,
 }) => {

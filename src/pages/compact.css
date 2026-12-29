@@ -293,7 +293,6 @@ body:has(.app.compact) .contribution-tooltip.side-red {
 .suggestion-legend p {margin:0;color:#b8c8da}
 .suggestion-legend p+p {margin-top:10px}
 .suggestion-legend strong {color:#edf3fa}
-.draft-page:not(:has([data-suggestion-reason="By popularity"])) .suggestion-legend .frequency-fill {display:none}
 .contribution-tooltip .positive {color:var(--positive)}
 .contribution-tooltip .negative {color:var(--negative)}
 .contribution-tooltip .neutral {color:#d5e1ed}

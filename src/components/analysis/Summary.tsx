@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { Answer, Frame } from '../../analysis/workspace';
 import { formatIndex, signed, tone } from '../../analysis/presentation';
 import { seatPool } from '../../analysis/teams';
 import { ROLES } from '../../domain/types';
+import { INDIVIDUAL_DENOMINATOR } from '../../domain/scoring';
+import { scoreLabel, scoreTone } from '../roomScore';
 import { roleName } from '../../domain/roles';
 import { Dialog, Icon, Face, RolePic } from './UI';
 import { MetricHelp, CoverageWarning } from '../AnalysisHelp';
@@ -196,6 +198,109 @@ export function Summary({
   );
 }
 
+type FixedRows = NonNullable<Answer['fixed']>;
+
+function Interactions({ rows, index }: { rows: FixedRows; index: number }) {
+  const [active, select] = useState<number | null>(null);
+  const readout = useId();
+  const current = rows[index];
+  const champion = names[current.id];
+
+  // Hover can reveal the detail while keyboard focus is outside the matrix.
+  useEffect(() => {
+    if (active === null) return;
+    function clear(event: KeyboardEvent) {
+      if (event.key === 'Escape') select(null);
+    }
+    document.addEventListener('keydown', clear);
+    return () => document.removeEventListener('keydown', clear);
+  }, [active]);
+
+  const cells = current.pairs.map((pair, i) => {
+    if (!pair) return null;
+    const other = names[rows[i].id];
+    const synergy = index < 5 === i < 5;
+    const { value, contribution, directions } = pair;
+    const color = scoreTone(value);
+    const effect =
+      value === null
+        ? 'Unknown interaction'
+        : color === 'neutral'
+          ? 'Neutral at this precision'
+          : synergy
+            ? value > 0
+              ? 'Helps both champions'
+              : 'Hurts both champions'
+            : 'Favors ' + (value > 0 ? champion : other);
+    return {
+      title: champion + (synergy ? ' + ' : ' vs ') + other,
+      effect,
+      value: value === null ? 'Unknown' : scoreLabel(value),
+      color,
+      directions,
+      contribution: contribution === null ? 'Unknown' : formatIndex(contribution),
+      contributionTone: contribution === null ? '' : tone(contribution),
+    };
+  });
+  const detail = active === null ? null : cells[active];
+  const contributionLabel = 'Contribution to allied advantage';
+  return (
+    <>
+      <div className="sectionhead pair-header">
+        <h3>Interactions for {champion}</h3>
+        <small>
+          Sum ÷ {INDIVIDUAL_DENOMINATOR} = <b className={tone(current.score)}>{formatIndex(current.score)}</b>
+        </small>
+      </div>
+      <div className="matrix-grid">
+        {cells.map((cell, i) => {
+          const face = <Face id={rows[i].id} />;
+          if (!cell)
+            return (
+              <div key={i}>
+                {face}
+                <b>Self</b>
+              </div>
+            );
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={active === i}
+              aria-controls={readout}
+              aria-label={`${cell.title}, ${roleName(ROLES[i % 5])}, ${cell.value} for ${champion}. ${cell.effect}. ${contributionLabel} ${cell.contribution}. ${cell.directions} of 2 directions.`}
+              onPointerEnter={(event) => {
+                if (event.pointerType === 'mouse') select(i);
+              }}
+              onFocus={() => select(i)}
+              onClick={() => select(i)}
+            >
+              {face}
+              <b className={cell.color}>{cell.value}</b>
+              <small>{cell.directions}/2 directions</small>
+            </button>
+          );
+        })}
+      </div>
+      <div className="pair-readout" id={readout} role="status" aria-atomic="true">
+        {detail ? (
+          <>
+            <span>
+              <strong>{detail.title}</strong>
+              <span>{detail.effect}</span>
+            </span>
+            <span>
+              {contributionLabel} <b className={detail.contributionTone}>{detail.contribution}</b>
+            </span>
+          </>
+        ) : (
+          'Select a pair to see its contribution to allied advantage.'
+        )}
+      </div>
+    </>
+  );
+}
+
 export function Fixed({ answer }: { answer: Answer }) {
   const [index, focus] = useState(0),
     rows = answer.fixed!;
@@ -237,28 +342,7 @@ export function Fixed({ answer }: { answer: Answer }) {
             })}
           </div>
         ))}
-        <div className="sectionhead">
-          <h3>{names[current.id]}</h3>
-          <small>Contribution to allied advantage</small>
-        </div>
-        <div className="matrix-grid">
-          {ROLES.map((role, r) => (
-            <div key={role}>
-              {[r, r + 5].map((i) => {
-                const p = current.pairs[i];
-                return (
-                  <div key={i}>
-                    <Face id={rows[i].id} />
-                    <b className={tone(p?.contribution ?? 0)}>
-                      {!p ? 'Self' : p.contribution === null ? 'Unknown' : formatIndex(p.contribution)}
-                    </b>
-                    {p && <small>{p.directions}/2 directions</small>}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
+        <Interactions key={current.id} rows={rows} index={index} />
       </section>
       <section className="card contrib">
         <h3>Draft advantage</h3>
