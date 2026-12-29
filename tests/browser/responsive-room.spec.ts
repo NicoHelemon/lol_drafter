@@ -13,7 +13,7 @@ function fixture(phase:'setup'|'live'='live'){
  const datasets={[a]:make(a,'2026-11-18T14:18:00Z'),[b]:make(b,'2026-11-19T14:48:00Z')};
  const s=initialState(host,'Host','ranked');s.phase=phase;s.openDraft=phase==='live';s.dataset=datasets[a];s.players=[{id:host,name:'Host',role:'Top',pool:['58']},{id:guest,name:'Guest',role:null,pool:[]}];
  if(phase==='live'){s.picks={ally:[{role:'Top',championId:'58'}],enemy:[{role:'Top',championId:'122'}]};s.bans.ally[0]='103';}
- return {previous:undefined as Room["state"]|undefined,datasets,current:a,updates:0,requests:{} as Record<string,number>,holdReferences:false,references:[] as {picks:{championId:string;role:string}[];release:()=>void}[],room:{id:'33333333-3333-4333-8333-333333333333',slug:'data-room',name:'Data room',host_id:host,version:0,state:s} as Room};
+ return {alternateBans:undefined as Room["state"]["bans"]|undefined,datasets,current:a,updates:0,requests:{} as Record<string,number>,holdReferences:false,references:[] as {picks:{championId:string;role:string}[];release:()=>void}[],room:{id:'33333333-3333-4333-8333-333333333333',slug:'data-room',name:'Data room',host_id:host,version:0,state:s} as Room};
 }
 async function connect(page:Page,server:ReturnType<typeof fixture>,uid=host,source?:ReturnType<typeof analysisFixture>){
  const artifact=source&&compactFixture(a,source)
@@ -44,15 +44,20 @@ async function connect(page:Page,server:ReturnType<typeof fixture>,uid=host,sour
    if(server.room.state.phase==='setup'||uid===host){if(server.room.state.dataset.snapshotId!==server.current){server.room.state.dataset=structuredClone(server.datasets[server.current]);server.room.version++;server.updates++;}}result=server.room;
   }else if(p.endsWith('/rpc/move_draft_pick')){
    expect(body.expected_version).toBe(server.room.version)
-   server.previous=server.room.state
+   // track_draft_choices clears both stacks on a change of champion role.
+   server.alternateBans=undefined
    server.room.state=moveDraftPick(server.room.state,body.team,body.from_role,body.to_role)
-   server.room.undo_count=1
+   server.room.undo_count=server.room.redo_count=0
    server.room.version++
    result=server.room
   }else if(p.endsWith('/rpc/control_draft')){
-   if(body.action==='undo'&&server.previous){
-    server.room.state=server.previous
-    server.room.undo_count=0
+   if((body.action==='undo'||body.action==='redo')&&server.alternateBans){
+    const room=server.room
+    const bans=room.state.bans
+    room.state.bans=server.alternateBans
+    server.alternateBans=bans
+    room.undo_count=Number(body.action==='redo')
+    room.redo_count=Number(body.action==='undo')
     server.room.version++
    }
    if(body.action==='lobby'){server.room.state={...server.room.state,phase:'setup',openDraft:false,draftStep:0,draftHistory:[],picks:{ally:[],enemy:[]},bans:{ally:Array(5).fill(null),enemy:Array(5).fill(null)},dataset:structuredClone(server.datasets[server.current])};server.room.version++;}result=server.room;
@@ -544,7 +549,7 @@ test.describe('direct touch bans',()=>{
  }
 })
 
-test('projected swaps follow the bar through a remote edit, a real move and Undo',async({page})=>{
+test('projected swaps follow the bar through a remote edit, ban Undo/Redo and a champion move',async({page})=>{
  const {server,source}=projectedRoom()
  const s=server.room.state
  for(const [championId,role] of [['64','Top'],['58','Jungle']] as const){
@@ -575,18 +580,27 @@ test('projected swaps follow the bar through a remote edit, a real move and Undo
  await update(['122','164'])
  await expect(bar).toHaveText('+0.50')
  await expect(arrows).toHaveCount(0)
+ await update(['58'])
+ await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','revealed')
+ await expect(arrows).toHaveCount(0)
+ await update(['122','164'])
+ await expect(bar).toHaveText('+0.50')
+ server.alternateBans=structuredClone(s.bans)
+ server.room.undo_count=1
  await update(['122','164'],'164')
+ await expect(bar).toHaveText('−1.00')
+ await expect(arrows).toHaveCount(2)
+ const undo=page.getByRole('button',{name:'Undo',exact:true})
+ const redo=page.getByRole('button',{name:'Redo',exact:true})
+ await undo.click()
+ await expect(bar).toHaveText('+0.50')
+ await expect(arrows).toHaveCount(0)
+ await redo.click()
  await expect(bar).toHaveText('−1.00')
  await expect(arrows).toHaveCount(2)
  await arrows.first().click()
  await expect(bar).toHaveText('0.00')
  expect(server.room.state.picks.ally.find(p=>p.role==='Top')?.championId).toBe('64')
- await page.getByRole('button',{name:'Undo',exact:true}).click()
- await expect(bar).toHaveText('−1.00')
- await expect(arrows).toHaveCount(2)
- await update(['58'])
- await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','revealed')
- await expect(arrows).toHaveCount(0)
- await update(['122'])
- await expect(arrows).toHaveCount(2)
+ await expect(undo).toBeDisabled()
+ await expect(redo).toBeDisabled()
 })

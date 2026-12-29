@@ -34,7 +34,7 @@ Ambessa Top et Sylas Mid alliés. Seul le pool Top ennemi change. Comparaison à
 | Renekton, Ornn, Camille | −0,015 | +0,004 | +0,019 | Non |
 | [Malphite, Ornn, Sion](P3.webp) | +0,128 | +0,060 | −0,068 | Non |
 
-Avec Renekton, le clic sur la flèche annonce +0,050 et fait passer la barre de −0,02 à +0,03. Undo restaure les deux champions et −0,02.
+Avec Renekton, la flèche annonce +0,050 et le clic fait passer la barre de −0,02 à +0,03. Le test navigateur vérifie séparément que l’annulation et le rétablissement d’un ban recalculent les flèches. Comme pour le glisser-déposer, déplacer un champion d’un rôle à un autre réinitialise l’historique de la Room (trigger `track_draft_choices`).
 
 **Écart de référence sur la dernière ligne.** Le brief donne +0,084 puis +0,016. Les deux projections du moteur de la barre donnent +0,128213 puis +0,060354. Les probabilités marginales initiales sont de 33,67 %, 34,16 % et 32,17 % respectivement. Le delta de −0,067858 et la décision concordent. La référence de la barre est conservée.
 
