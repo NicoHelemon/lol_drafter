@@ -1,3 +1,4 @@
+import { projectedSwaps } from './swaps';
 import { AnalysisRowCache } from '../analysis/cache';
 import { ARTIFACT_BUCKET, canonical, decodeArtifact, validateDescriptor } from '../analysis/compact';
 import { AnalysisCorpus, type AnalysisContext } from '../analysis/model';
@@ -59,7 +60,10 @@ self.onmessage = async ({ data: { id, job } }: MessageEvent<Request>) => {
   try {
     const data = await prepare(job.context);
     if (id !== latest) return;
-    reply = { id, ...project(data, job.lineup, job.banAction ?? false) };
+    const result = project(data, job.lineup, job.banAction ?? false);
+    if (result.projection && !job.banAction?.replacing)
+      result.projection.swaps = projectedSwaps(data, job.lineup, result.projection);
+    reply = { id, ...result };
   } catch {
     if (id !== latest) return;
     current = undefined;

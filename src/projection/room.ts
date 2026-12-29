@@ -1,3 +1,4 @@
+import type { projectedSwaps } from './swaps';
 import type { BanEffect } from '../analysis/bans';
 import { canBan } from '../domain/progression';
 import { rolePoolEntries } from '../domain/rolePools';
@@ -33,6 +34,7 @@ export interface Slot {
   frequent: string[];
 }
 export interface Projection {
+  swaps?: ReturnType<typeof projectedSwaps>;
   suggestions: BanEffect[];
   mean: number;
   known: number;

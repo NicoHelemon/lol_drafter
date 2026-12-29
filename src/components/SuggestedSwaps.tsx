@@ -1,3 +1,4 @@
+import type { View } from '../projection/useProjection';
 import {useBoardPopover} from './BoardPopover';
 import {detailsLabel, suggestedMove, type CanMove} from '../domain/swapActions';
 import {SwapContext} from './SwapIndicator';
@@ -13,11 +14,15 @@ import './suggestedSwaps.css';
 const teams = ['ally', 'enemy'] as const;
 type Load = { key: string; fragments: Pair[][] | null };
 
-function useSwaps(state: State, base: Map<string, Pair>) {
+function useSwaps(state: State, base: Map<string, Pair>, view: View, version: number) {
   const { dataset, statisticsLoading, shrinkage, roleCatalogue } = state;
-  const [ally,enemy] = useMemo(() => teams.map(t => swapPlan(state,t)), [state]);
+  // Load 4A shards only when the bar explicitly falls back. A pending
+  // projection must expose neither the old arrows nor fallback actions.
+  const revealed = !!view.reason;
+  const [ally,enemy] = useMemo(() => teams.map(t =>
+    revealed ? swapPlan(state,t) : { keys: [], assignments: [] }), [state,revealed]);
   const keys = [...ally.keys,...enemy.keys];
-  const identity = JSON.stringify([dataset.snapshotId, state.picks.ally.map(slot), state.picks.enemy.map(slot), keys]);
+  const identity = revealed ? JSON.stringify([dataset.snapshotId, state.picks.ally.map(slot), state.picks.enemy.map(slot), keys]) : "projected:" + version;
   const ready = !statisticsLoading && !!shrinkage && (!!roleCatalogue || !dataset.snapshotId);
   const request = ready && dataset.snapshotId && keys.length ? identity : '';
   const [loaded, setLoaded] = useState<Load>();
@@ -38,19 +43,23 @@ function useSwaps(state: State, base: Map<string, Pair>) {
 
   const fragments = request && loaded?.key === request ? loaded.fragments : undefined;
   const results = useMemo(() => {
+    if (!revealed) return view.projection?.swaps;
     if (!ready || !keys.length || (request && !fragments)) return;
     const index = swapIndex(state,base,fragments ?? []);
     return { ally:evaluateSwaps(state,'ally',ally,index), enemy:evaluateSwaps(state,'enemy',enemy,index) };
     // Eligibility is completely described by the possible edges in identity.
-  }, [identity, ready, base, shrinkage, fragments]);
+  }, [identity, ready, base, shrinkage, fragments, revealed, view.projection]);
   function status(team: Team) {
     if (state.picks[team].length < 2) return 'Select at least two champions on this team.';
-    if (statisticsLoading) return 'Loading scores…';
-    if (!ready) return 'Swap statistics unavailable.';
-    if (!(team === 'ally' ? ally : enemy).keys.length) return 'No eligible swaps.';
-    if (fragments === null) return 'Could not load swap statistics.';
+    if (revealed) {
+      if (statisticsLoading) return 'Loading scores…';
+      if (!ready) return 'Swap statistics unavailable.';
+      if (!(team === 'ally' ? ally : enemy).keys.length) return 'No eligible swaps.';
+      if (fragments === null) return 'Could not load swap statistics.';
+    }
     const result = results?.[team];
     if (!result) return 'Checking swaps…';
+    if (!result.evaluated && !result.skipped) return 'No eligible swaps.';
     if (!result.evaluated) return 'Not enough interaction data to compare swaps.';
     return result.all.length ? '' : 'No improvement found.';
   }
@@ -79,8 +88,8 @@ function Recommendation({row}:{row:Swap}) {
   </li>;
 }
 
-export default function SuggestedSwaps({state,base,children,version,canMove,onMove}:{
-  state:State; base:Map<string,Pair>; children:ReactNode; version:number; canMove:CanMove;
+export default function SuggestedSwaps({state,base,view,children,version,canMove,onMove}:{
+  state:State; view:View; base:Map<string,Pair>; children:ReactNode; version:number; canMove:CanMove;
   onMove:(team:Team,from:Role,to:Role)=>Promise<void>;
 }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -89,7 +98,7 @@ export default function SuggestedSwaps({state,base,children,version,canMove,onMo
   const [target,setTarget] = useState<Swap|null>(null);
   const [team,setTeam] = useState<Team>('ally');
   const [expanded,setExpanded] = useState('');
-  const {results,identity,status,failed,retry} = useSwaps(state,base);
+  const {results,identity,status,failed,retry} = useSwaps(state,base,view,version);
   const label = results && detailsLabel(results.ally.all,results.enemy.all);
   const open = !!label && opened === identity;
   const trigger=useRef<HTMLButtonElement>(null);
@@ -131,7 +140,7 @@ export default function SuggestedSwaps({state,base,children,version,canMove,onMo
     setTeam(results && (results.ally.all.length>1 || results.ally.all.some(r=>r.moves.length>2)) ? 'ally' : 'enemy');
     setOpened(identity);
   }
-  return <SwapContext.Provider value={{best,version,action,preview:preview && teams.some(t=>results?.[t].all.includes(preview)) ? preview : null,highlight,reveal}}>
+  return <SwapContext.Provider value={{best,version,projected:!!view.projection,action,preview:preview && teams.some(t=>results?.[t].all.includes(preview)) ? preview : null,highlight,reveal}}>
   {failed && <div className="swap-retry" role="status">Could not load swap statistics. <button className="small-button" onClick={retry}>Retry</button></div>}
   {label && <div className={`swap-panel side-${state.side}`}>
     <button type="button" ref={trigger} className="swap-toggle small-button" aria-expanded={open}
@@ -149,7 +158,7 @@ export default function SuggestedSwaps({state,base,children,version,canMove,onMo
           {current.all.length > current.frontier.length &&
             <button className="small-button" onClick={()=>setExpanded(full?'':identity)}>{full?'Show less':'Show all'}</button>}
           <small>
-            Revealed picks only. {full
+            {view.projection ? 'Projected draft advantage.' : 'Revealed picks only.'} {full
               ? team === 'ally' ? 'Largest increase first.' : 'Largest decrease first.'
               : 'Fewest moves first. Each swap improves on every simpler option for this team.'}
             {team === 'enemy' && ' A lower draft advantage favors the enemy.'}

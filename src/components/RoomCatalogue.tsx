@@ -1,5 +1,5 @@
 import { useProjection, type View } from '../projection/useProjection';
-import BanSuggestions from './BanSuggestions';
+import BanSuggestions, { useBanChoice } from './BanSuggestions';
 import { useEffect } from 'react';
 import type { Picker } from '../App';
 import type { Room, Role } from '../domain/types';
@@ -12,6 +12,22 @@ import type { saveRoom as save, setCandidates as setPool } from '../lib/rooms';
 import { names } from './Champions';
 import { Icon, roles } from './Visual';
 import ChampionCatalogue, { CatalogueDialog } from './ChampionCatalogue';
+
+// Unmounting the strip on search or a new action clears touch confirmation.
+function CatalogueBans({
+  view,
+  replacing,
+  disabled,
+  onSelect,
+}: {
+  view?: View;
+  replacing?: string;
+  disabled: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const choice = useBanChoice(view, onSelect);
+  return <BanSuggestions {...{ view, replacing, disabled, choice }} />;
+}
 
 export default function RoomCatalogue({
   picker: p,
@@ -116,7 +132,7 @@ export default function RoomCatalogue({
     );
     if (ok) {
       if (p.kind === 'ban') close();
-      else if (p.target || p.preview) setPicker({ kind: 'bans', team });
+      else if (p.target) setPicker({ kind: 'bans', team });
     }
     return ok;
   }
@@ -125,7 +141,7 @@ export default function RoomCatalogue({
     if (p.kind === 'candidates') return void choose(id);
     if (p.kind === 'bans') {
       const ok = await commit(() => saveRoom(room, chooseBan(s, team, s.bans[team].indexOf(id), null)));
-      if (ok && (p.target || p.preview)) setPicker({ kind: 'bans', team });
+      if (ok && p.target) setPicker({ kind: 'bans', team });
     }
   }
   const title =
@@ -167,10 +183,9 @@ export default function RoomCatalogue({
           !locked &&
           !banChanged &&
           slot >= 0 && (
-            <BanSuggestions
+            <CatalogueBans
               key={[room.version, s.draftMode, s.draftStep, slot, replacing].join(':')}
               view={replacing ? replacement : view}
-              initial={p.preview}
               replacing={replacing}
               disabled={disabled}
               onSelect={(id) => void choose(id)}

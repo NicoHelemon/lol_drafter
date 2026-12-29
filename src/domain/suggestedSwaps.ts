@@ -24,16 +24,19 @@ export const slot = (p: Pick) => p.championId + ':' + p.role;
 // The order of seats is independent of the order in which picks were revealed.
 export function swapPlan(state: State, team: Team): SwapPlan {
   const seats = ROLES.flatMap(role => state.picks[team].filter(p => p.role === role));
-  const assignments: Pick[][] = [];
-  const keys = new Set<string>();
-  if (seats.length < 2) return { assignments, keys: [] };
+  if (seats.length < 2) return { assignments: [], keys: [] };
   const flex = new Set(state.roleCatalogue?.entries.filter(e =>
     e.lanePercent >= ROLE_SHARE_MIN && e.games >= BEST_FIT_MIN_GAMES).map(slot));
-  const options = seats.map(({ role, championId }) => {
-    const pool = rolePool(state, team, role);
-    return seats.map(p => ({ role, championId: p.championId })).filter(p =>
-      p.championId === championId || pool.includes(p.championId) || flex.has(slot(p)));
-  });
+  return planAssignments(seats, p => rolePool(state, team, p.role).includes(p.championId) || flex.has(slot(p)));
+}
+
+// Seats are occupied roles in canonical role order. Incumbents may always stay.
+export function planAssignments(seats: Pick[], eligible: (pick: Pick) => boolean): SwapPlan {
+  const assignments: Pick[][] = [];
+  const keys = new Set<string>();
+  const options = seats.map(({ role, championId }) =>
+    seats.map(p => ({ role, championId: p.championId })).filter(p =>
+      p.championId === championId || eligible(p)));
   function visit(picks: Pick[]) {
     if (picks.length === seats.length) {
       const moved = picks.filter((p, i) => p.championId !== seats[i].championId);
