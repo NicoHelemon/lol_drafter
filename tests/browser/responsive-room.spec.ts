@@ -1,3 +1,4 @@
+import {moveDraftPick} from '../../src/domain/pickSwaps';
 import {advanceDraft} from '../../src/domain/progression';
 import {analysisFixture} from '../fixtures/analysis-state'
 import {compactFixture} from '../fixtures/compact-artifact'
@@ -12,7 +13,7 @@ function fixture(phase:'setup'|'live'='live'){
  const datasets={[a]:make(a,'2026-11-18T14:18:00Z'),[b]:make(b,'2026-11-19T14:48:00Z')};
  const s=initialState(host,'Host','ranked');s.phase=phase;s.openDraft=phase==='live';s.dataset=datasets[a];s.players=[{id:host,name:'Host',role:'Top',pool:['58']},{id:guest,name:'Guest',role:null,pool:[]}];
  if(phase==='live'){s.picks={ally:[{role:'Top',championId:'58'}],enemy:[{role:'Top',championId:'122'}]};s.bans.ally[0]='103';}
- return {datasets,current:a,updates:0,requests:{} as Record<string,number>,holdReferences:false,references:[] as {picks:{championId:string;role:string}[];release:()=>void}[],room:{id:'33333333-3333-4333-8333-333333333333',slug:'data-room',name:'Data room',host_id:host,version:0,state:s} as Room};
+ return {alternateBans:undefined as Room["state"]["bans"]|undefined,datasets,current:a,updates:0,requests:{} as Record<string,number>,holdReferences:false,references:[] as {picks:{championId:string;role:string}[];release:()=>void}[],room:{id:'33333333-3333-4333-8333-333333333333',slug:'data-room',name:'Data room',host_id:host,version:0,state:s} as Room};
 }
 async function connect(page:Page,server:ReturnType<typeof fixture>,uid=host,source?:ReturnType<typeof analysisFixture>){
  const artifact=source&&compactFixture(a,source)
@@ -41,7 +42,24 @@ async function connect(page:Page,server:ReturnType<typeof fixture>,uid=host,sour
    result=keys.map(key=>{if(source)return {candidate_key:key,pairs:source.keys.includes(key)?source.raw(key):[]};const [id,role]=key.split(':');return {candidate_key:key,pairs:role==='Top'&&['58','122'].includes(id)?[{relation:'vs',candidateChampionId:id,candidateRole:role,otherChampionId:id==='58'?'122':'58',otherRole:'Top',delta2:(sid===a?1:2)*(id==='58'?1:-1),games:10000}]:[]};});
   }else if(p.endsWith('/rpc/refresh_room_statistics')){
    if(server.room.state.phase==='setup'||uid===host){if(server.room.state.dataset.snapshotId!==server.current){server.room.state.dataset=structuredClone(server.datasets[server.current]);server.room.version++;server.updates++;}}result=server.room;
+  }else if(p.endsWith('/rpc/move_draft_pick')){
+   expect(body.expected_version).toBe(server.room.version)
+   // track_draft_choices clears both stacks on a change of champion role.
+   server.alternateBans=undefined
+   server.room.state=moveDraftPick(server.room.state,body.team,body.from_role,body.to_role)
+   server.room.undo_count=server.room.redo_count=0
+   server.room.version++
+   result=server.room
   }else if(p.endsWith('/rpc/control_draft')){
+   if((body.action==='undo'||body.action==='redo')&&server.alternateBans){
+    const room=server.room
+    const bans=room.state.bans
+    room.state.bans=server.alternateBans
+    server.alternateBans=bans
+    room.undo_count=Number(body.action==='redo')
+    room.redo_count=Number(body.action==='undo')
+    server.room.version++
+   }
    if(body.action==='lobby'){server.room.state={...server.room.state,phase:'setup',openDraft:false,draftStep:0,draftHistory:[],picks:{ally:[],enemy:[]},bans:{ally:Array(5).fill(null),enemy:Array(5).fill(null)},dataset:structuredClone(server.datasets[server.current])};server.room.version++;}result=server.room;
   }else if(p.endsWith('/rpc/save_room')){server.room.state=body.next_state;server.room.version++;result=server.room;
   }else if(p.endsWith('/rpc/draft_reference_pairs')){if(server.holdReferences)await new Promise<void>(release=>server.references.push({picks:body.context_picks,release}));result=[];
@@ -326,7 +344,7 @@ test('allied preview, keyboard panel and selector share one next ban without com
  await page.setViewportSize({width:1366,height:768})
  await connect(page,server,host,source)
  const trigger=page.locator('.sb-trigger'), preview=page.locator('.sb-early button')
- await expect(preview).toHaveAccessibleName('View Darius in suggested bans')
+ await expect(preview).toHaveAccessibleName('Ban Darius')
  await page.getByLabel('Ban 1 ally').hover()
  const panel=page.locator('.sb-short')
  await expect(panel).toContainText('Darius')
@@ -348,8 +366,10 @@ test('allied preview, keyboard panel and selector share one next ban without com
  await expect(panel.locator('.sb-option')).toHaveAccessibleDescription(/draft advantage change/)
  await page.keyboard.press('Tab')
  await expect(panel.locator('.sb-option')).toBeFocused()
+ await page.keyboard.press('Tab')
+ await expect(panel.locator('.sb-browse')).toBeFocused()
  await page.keyboard.press('Enter')
- const option=page.getByRole('button',{name:'Ban Darius',exact:true})
+ const option=page.locator('.sb-wide').getByRole('button',{name:'Ban Darius',exact:true})
  await expect(option).toBeVisible()
  expect(server.room.version).toBe(0)
  const search=page.getByLabel('Search champions')
@@ -386,13 +406,13 @@ test('manual pool exhaustion, virtual replacement and remote recovery',async({pa
  server.room.state.bans.ally[0]=null
  server.room.version++
  await page.evaluate(()=>window.dispatchEvent(new Event('online')))
- await expect(page.locator('.sb-early button')).toHaveAccessibleName('View Darius in suggested bans')
+ await expect(page.locator('.sb-early button')).toHaveAccessibleName('Ban Darius')
 })
 
 test('remote pool edits during pointer and keyboard activation cannot commit a new suggestion',async({page})=>{
  const {server,source,s}=banRoom()
  await connect(page,server,host,source)
- await page.locator('.sb-early button').click()
+ await page.getByLabel('Ban 1 ally').click()
  const option=page.locator('.sb-wide .sb-option').first()
  await option.hover()
  await page.mouse.down()
@@ -420,7 +440,7 @@ test('Ranked can still duplicate a manual ban across teams',async({page})=>{
  s.rankedEnemyPools=s.rolePools!.enemy
  s.bans.enemy[0]='86'
  await connect(page,server,host,source)
- await page.locator('.sb-early button').click()
+ await page.getByLabel('Ban 1 ally').click()
  await expect(page.locator('.sb-wide')).toContainText('Darius')
  await page.getByLabel('Search champions').fill('Garen')
  await page.locator('.champion[aria-label="Garen"]').click()
@@ -453,7 +473,7 @@ test('Tournament only previews the active allied ban in each phase',async({page}
   await expect(preview).toHaveCount(step===13?1:0)
  }
  await preview.click()
- await page.locator('.sb-wide .sb-option').click()
+ await expect(page.getByLabel('Ban 5 ally').locator('img')).toHaveCount(1)
  await expect(page.locator('.cc-dialog')).toHaveCount(0)
  expect(server.room.state.bans.ally[4]).toBe('122')
  expect(server.room.state.draftStep).toBe(14)
@@ -464,7 +484,7 @@ test.describe('mobile suggested bans',()=>{
  test('a tap inspects, a new revision disarms, a second tap confirms',async({page})=>{
   const {server,source,s}=banRoom()
   await connect(page,server,host,source)
-  await page.locator('.sb-early button').tap()
+  await page.getByLabel('Ban 1 ally').tap()
   const strip=page.locator('.sb-wide')
   const tile=strip.locator('.sb-option')
   await expect(strip).toContainText('Ban score')
@@ -487,4 +507,100 @@ test.describe('mobile suggested bans',()=>{
   await expect(page.locator('.sb-wide')).toContainText('No suggested bans')
   expect(server.room.state.bans.ally[0]).toBe('86')
  })
+})
+
+test('keyboard panel bans directly and a changed header cannot ban a different champion',async({page})=>{
+ const {server,source,s}=banRoom()
+ await connect(page,server,host,source)
+ const preview=page.locator('.sb-early button')
+ await preview.hover()
+ await page.mouse.down()
+ s.rolePools!.enemy!.Top=['86','164']
+ server.room.version++
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+ await expect(preview).toHaveAccessibleName('Ban Garen')
+ await page.mouse.up()
+ await page.mouse.move(1,1)
+ expect(server.room.version).toBe(1)
+ await page.locator('.sb-trigger').press('Enter')
+ await page.locator('.sb-short .sb-option').press('Enter')
+ await expect(page.locator('.ally .bans img')).toHaveCount(1)
+ await expect(page.locator('.cc-dialog')).toHaveCount(0)
+ expect(server.room.state.bans.ally[0]).toBe('86')
+})
+
+test.describe('direct touch bans',()=>{
+ test.use({viewport:{width:390,height:844},hasTouch:true})
+ for(const surface of ['header','panel']){
+  test(surface+' requires two taps on the same suggestion',async({page})=>{
+   const {server,source}=banRoom()
+   await connect(page,server,host,source)
+   await expect(page.locator('.sb-early button')).toHaveCount(1)
+   if(surface==='panel')await page.locator('.sb-trigger').tap()
+   const tile=page.locator(surface==='panel'?'.sb-short .sb-option':'.sb-early button')
+   await tile.tap()
+   await expect(page.locator('.sb-short')).toContainText('Tap Darius again')
+   expect(server.room.version).toBe(0)
+   await tile.tap()
+   await expect(page.locator('.ally .bans img')).toHaveCount(1)
+   expect(server.room.state.bans.ally[0]).toBe('122')
+   await expect(page.locator('.cc-dialog')).toHaveCount(0)
+  })
+ }
+})
+
+test('projected swaps follow the bar through a remote edit, ban Undo/Redo and a champion move',async({page})=>{
+ const {server,source}=projectedRoom()
+ const s=server.room.state
+ for(const [championId,role] of [['64','Top'],['58','Jungle']] as const){
+  source.keys.push(championId+':'+role)
+  source.catalogue.entries.push({championId,role,games:5000,lanePercent:5,pickPercent:0})
+ }
+ s.picks.ally.push({role:'Jungle',championId:'64'})
+ s.rolePools!.enemy!.Top=['122']
+ await connect(page,server,host,source)
+ const arrows=page.locator('.swap-indicator')
+ const bar=page.locator('.advantage-label b').first()
+ await expect(arrows).toHaveCount(2)
+ await expect(arrows.first()).toHaveAccessibleName(/Change in draft advantage \+1.000/)
+ await expect(bar).toHaveText('−1.00')
+ await arrows.first().hover()
+ await page.mouse.down()
+ async function update(pool:string[],ban:string|null=null){
+  s.bans.enemy[0]=ban
+  s.rolePools!.enemy!.Top=pool
+  server.room.version++
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+ }
+ await update(['164'])
+ await expect(bar).toHaveText('+2.00')
+ await expect(arrows).toHaveCount(0)
+ await page.mouse.up()
+ expect(server.room.version).toBe(1)
+ await update(['122','164'])
+ await expect(bar).toHaveText('+0.50')
+ await expect(arrows).toHaveCount(0)
+ await update(['58'])
+ await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','revealed')
+ await expect(arrows).toHaveCount(0)
+ await update(['122','164'])
+ await expect(bar).toHaveText('+0.50')
+ server.alternateBans=structuredClone(s.bans)
+ server.room.undo_count=1
+ await update(['122','164'],'164')
+ await expect(bar).toHaveText('−1.00')
+ await expect(arrows).toHaveCount(2)
+ const undo=page.getByRole('button',{name:'Undo',exact:true})
+ const redo=page.getByRole('button',{name:'Redo',exact:true})
+ await undo.click()
+ await expect(bar).toHaveText('+0.50')
+ await expect(arrows).toHaveCount(0)
+ await redo.click()
+ await expect(bar).toHaveText('−1.00')
+ await expect(arrows).toHaveCount(2)
+ await arrows.first().click()
+ await expect(bar).toHaveText('0.00')
+ expect(server.room.state.picks.ally.find(p=>p.role==='Top')?.championId).toBe('64')
+ await expect(undo).toBeDisabled()
+ await expect(redo).toBeDisabled()
 })

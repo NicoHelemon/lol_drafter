@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import type { View } from '../projection/useProjection';
 import { names, Portrait } from './Champions';
 import { Icon } from './Visual';
@@ -7,27 +7,59 @@ import './banSuggestions.css';
 
 const chance = (p: number) => (100 * p).toFixed(1) + '%';
 
+// Both board surfaces share one confirmation. A catalogue has its own,
+// keyed by Room revision and target slot.
+export function useBanChoice(
+  view: View | undefined,
+  select: (id: string) => void,
+  preview?: (id: string) => void,
+) {
+  const projection = view?.projection;
+  const [pending, arm] = useState<{ id: string; projection: View['projection'] }>();
+  const armed = pending?.projection === projection ? pending?.id : undefined;
+  const pressed = useRef<{ id: string; projection: View['projection']; touch: boolean }>(undefined);
+  function button(id: string) {
+    return {
+      'aria-label': 'Ban ' + names[id],
+      onPointerDown(e: PointerEvent) {
+        pressed.current = { id, projection, touch: e.pointerType === 'touch' };
+      },
+      onClick(e: MouseEvent) {
+        const start = pressed.current;
+        pressed.current = undefined;
+        if (e.detail && (start?.id !== id || start.projection !== projection)) return;
+        if (!projection?.suggestions.some((row) => row.championId === id)) return;
+        if (e.detail && start?.touch && armed !== id) {
+          arm({ id, projection });
+          preview?.(id);
+          return;
+        }
+        arm(undefined);
+        select(id);
+      },
+    };
+  }
+  return { button, armed, clear: () => arm(undefined) };
+}
+
 export default function BanSuggestions({
   view,
   initial,
   replacing,
   disabled,
-  onSelect,
+  choice,
   browse,
 }: {
   view?: View;
   initial?: string;
   replacing?: string;
   disabled: boolean;
-  onSelect: (id: string) => void;
+  choice: ReturnType<typeof useBanChoice>;
   browse?: () => void;
 }) {
   const [inspected, inspect] = useState(initial);
   const [details, explain] = useState(false);
-  const [armed, arm] = useState<string>();
-  // The parent keys the whole strip by Room revision and target slot. Also
-  // reject a pointer sequence spanning a local worker refresh.
-  const pressed = useRef<{ id: string; projection: View['projection']; touch: boolean }>(undefined);
+  const { armed, button } = choice;
   const projection = view?.projection;
   const rows = projection?.suggestions ?? [];
   const active = rows.find((row) => row.championId === inspected) ?? rows[0];
@@ -65,7 +97,7 @@ export default function BanSuggestions({
                   key={id}
                   className="sb-option"
                   disabled={disabled}
-                  aria-label={(browse ? 'Inspect ' : 'Ban ') + names[id]}
+                  {...button(id)}
                   data-focus={active === row || undefined}
                   aria-description={
                     'Ban score ' +
@@ -76,24 +108,6 @@ export default function BanSuggestions({
                     if (e.pointerType === 'mouse' && !e.buttons) inspect(id);
                   }}
                   onFocus={() => inspect(id)}
-                  onPointerDown={(e) => {
-                    pressed.current = { id, projection, touch: e.pointerType === 'touch' };
-                    inspect(id);
-                  }}
-                  onKeyDown={() => {
-                    pressed.current = undefined;
-                  }}
-                  onClick={(e) => {
-                    const start = pressed.current;
-                    pressed.current = undefined;
-                    if (e.detail && (start?.id !== id || start.projection !== projection)) return;
-                    if (!browse && start?.touch && e.detail !== 0 && armed !== id) {
-                      arm(id);
-                      return;
-                    }
-                    arm(undefined);
-                    onSelect(id);
-                  }}
                 >
                   <Portrait id={id} />
                 </button>
@@ -101,7 +115,7 @@ export default function BanSuggestions({
             })}
           </div>
         )}
-        {!browse && armed && <span role="status">Tap {names[armed]} again to ban.</span>}
+        {armed && <span role="status">Tap {names[armed]} again to ban.</span>}
       </div>
       {active && projection && (
         <div className="sb-detail">

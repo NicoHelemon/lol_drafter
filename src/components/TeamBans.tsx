@@ -1,13 +1,14 @@
 import { useId, useRef, useState, useLayoutEffect, type ReactNode, type PointerEvent } from 'react';
 import type { Picker } from '../App';
 import type { State, Team } from '../domain/types';
-import { canBan } from '../domain/progression';
+import { unavailable } from '../domain/scoring';
+import { canBan, chooseBan } from '../domain/progression';
 import { record } from '../domain/state';
 import type { View } from '../projection/useProjection';
 import { names, Portrait } from './Champions';
 import { Icon } from './Visual';
 import { useBoardPopover } from './BoardPopover';
-import BanSuggestions from './BanSuggestions';
+import BanSuggestions, { useBanChoice } from './BanSuggestions';
 
 export default function TeamBans({
   team,
@@ -40,7 +41,13 @@ export default function TeamBans({
   const [preview, setPreview] = useState<string>();
   const timer = useRef<number>(undefined);
   const cancel = () => window.clearTimeout(timer.current);
+  const choice = useBanChoice(view, ban, (id) => {
+    cancel();
+    setPreview(id);
+    setMode('pinned');
+  });
   function close() {
+    choice.clear();
     cancel();
     setMode(undefined);
     setPreview(undefined);
@@ -62,17 +69,21 @@ export default function TeamBans({
     cancel();
     if (mode === 'hover') timer.current = window.setTimeout(close, 250);
   }
-  function choose(slot: number, id: string | null, preview?: string) {
+  function ban(id: string) {
+    if (!available || busy || unavailable(state).has(id)) return;
+    close();
+    void change((s) => record(chooseBan(s, team, next, id), 'Banned ' + names[id]));
+  }
+  function choose(slot: number, id: string | null) {
     if (busy || readOnly || !canBan(state, team, slot) || bans[slot] !== id) return;
-    if (preview && !view.projection?.suggestions.some((b) => b.championId === preview)) return;
     if (panel.current?.contains(document.activeElement)) trigger.current?.focus({ preventScroll: true });
     close();
     setPicker(
       state.openDraft
-        ? { kind: 'bans', team, target: { slot, id }, preview }
+        ? { kind: 'bans', team, target: { slot, id } }
         : state.draftMode === 'ranked'
-          ? { kind: 'bans', team, preview }
-          : { kind: 'ban', team, slot, preview },
+          ? { kind: 'bans', team }
+          : { kind: 'ban', team, slot },
     );
   }
   const active = state.draftMode && !state.openDraft && bans.some((_, i) => canBan(state, team, i));
@@ -106,10 +117,9 @@ export default function TeamBans({
                   type="button"
                   key={version + ':' + id}
                   disabled={busy}
-                  aria-label={'View ' + names[id] + ' in suggested bans'}
+                  {...choice.button(id)}
                   onPointerEnter={(e) => hover(e, id)}
                   onFocus={() => setPreview(id)}
-                  onClick={() => choose(next, null, id)}
                 >
                   <Portrait id={id} />
                 </button>
@@ -133,7 +143,7 @@ export default function TeamBans({
                 view={view}
                 initial={preview}
                 disabled={busy}
-                onSelect={(id) => choose(next, null, id)}
+                choice={choice}
                 browse={() => choose(next, null)}
               />
             </div>

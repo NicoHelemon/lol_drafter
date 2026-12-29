@@ -74,8 +74,8 @@ import {
 export type Picker =
   | {kind:'pick';team:Team;role:Role;expected:string|null}
   | {kind:'candidates';team:Team;role:Role}
-  | {kind:'ban';team:Team;slot:number;preview?:string}
-  | {kind:'bans';team:Team;preview?:string;target?:{slot:number;id:string|null}};
+  | {kind:'ban';team:Team;slot:number}
+  | {kind:'bans';team:Team;target?:{slot:number;id:string|null}};
 const ScoutingLibrary=lazy(()=>import('./components/ScoutingLibrary').then(m=>({default:m.ScoutingLibrary})));
 const ScoutImportPicker=lazy(()=>import('./components/library/ImportPicker'));
 const libraryPage=/^\/library\/?$/.test(location.pathname);

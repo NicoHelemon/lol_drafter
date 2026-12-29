@@ -122,7 +122,7 @@ export default function DraftPage({ view={reason:"Fictional data."},onObserve,to
         : 'Drag your role panel to change roles with your champion. Drag portraits to move champions only. Hover candidates to preview draft advantage.'}</p>
       {roleDrag&&<button className="observe-drop" onDragOver={e=>{if(e.dataTransfer.types.includes('application/x-draftroom-role'))e.preventDefault();}}
        onDrop={e=>{if(!busy&&e.dataTransfer.getData('application/x-draftroom-role')===myRole){e.preventDefault();setRoleDrag(null);onObserve();}}}>Drop here to join observers</button>}
-      <SuggestedSwaps state={state} base={pairIndex} version={version} canMove={canMove} onMove={onMove}>
+      <SuggestedSwaps view={view} state={state} base={pairIndex} version={version} canMove={canMove} onMove={onMove}>
       <div className="sr-only">Allied champion pools. Enemy champion pools.</div>
       <div className="compact-rows">
       {ROLES.map(role => <div className="board-row" key={role}>
@@ -197,7 +197,7 @@ export default function DraftPage({ view={reason:"Fictional data."},onObserve,to
        {'pending' in view ? <small role="status">Updating projections…</small> :
         view.reason ? <small role="status" className="projection-status">{view.reason} Revealed picks only.</small> : null}
        {(state.statisticsLoading||state.suggestionsLoading)&&<small role="status">{state.statisticsLoading?'Updating scores…':'Updating suggestions…'}</small>}
-       <BoardPopover label={<><Icon name="info" size={14}/> Score details</>}>{view.projection&&<p>Individual score measures statistical compatibility with the other nine roles. Revealed and Estimated each contribute their sum divided by nine. Only documented pairs count toward coverage. Positive scores favor the champion’s team. These scores are neither win probabilities nor a tier list. Swaps use revealed picks only.</p>}<StatisticsNote state={state}/></BoardPopover>
+       <BoardPopover label={<><Icon name="info" size={14}/> Score details</>}>{view.projection&&<p>Individual score measures statistical compatibility with the other nine roles. Revealed and Estimated each contribute their sum divided by nine. Only documented pairs count toward coverage. Positive scores favor the champion’s team. These scores are neither win probabilities nor a tier list. Swaps use the same projection as the bar.</p>}<StatisticsNote state={state}/></BoardPopover>
       </div>
     </section>
   </section>;

@@ -10,6 +10,7 @@ import {MIN_HIGHLIGHTED_SWAP_GAIN} from '../domain/swapActions';
 
 export const SwapContext = createContext<{
   version: number;
+  projected: boolean;
   action: (team:Team,row:Swap) => {consent:boolean; run:()=>void} | null;
   best: Record<Team, Swap | undefined>;
   preview: Swap | null;
@@ -24,12 +25,12 @@ export function usePortraitSwap(team: Team, id: string, selected: boolean) {
   return {
     highlighted: involved(context?.preview),
     indicator: context && best && best.gain >= MIN_HIGHLIGHTED_SWAP_GAIN && involved(best)
-      ? <SwapIndicator key={context.version+':'+best.key+':'+best.gain} row={best} team={team} id={id} /> : null
+      ? <SwapIndicator key={context.version+':'+context.projected+':'+best.key+':'+best.gain} row={best} team={team} id={id} /> : null
   };
 }
 
 function SwapIndicator({row,team,id}:{row:Swap;team:Team;id:string}) {
-  const {highlight,reveal,preview,action} = useContext(SwapContext)!;
+  const {highlight,reveal,preview,action,projected} = useContext(SwapContext)!;
   const simple = row.moves.length === 2;
   const move = simple ? action(team,row) : null;
   const title = simple ? 'Swap '+row.moves.map(m=>names[m.current.championId]).join(' and ') : '';
@@ -47,7 +48,7 @@ function SwapIndicator({row,team,id}:{row:Swap;team:Team;id:string}) {
   const button = useRef<HTMLButtonElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const tipId = useId();
-  const change = swapAdvantage(row).short + ' (revealed picks only)';
+  const change = swapAdvantage(row).short + (projected ? '' : ' (revealed picks only)');
   const description = (team === 'ally' ? 'Allied swaps' : 'Enemy swaps') + ', ' + change;
   function show() { setActive(row); highlight(row); }
   function hide() { setActive(null); if (preview === row) highlight(null); }

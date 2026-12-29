@@ -288,7 +288,10 @@ et indice ne sont pas des winrates prédits.
   les deux équipes. Le côté de carte définit leur couleur. Le compteur +N
   affiche les alternatives au survol et les épingle au clic. Le bouton + ouvre
   le catalogue. En Open, les bans se saisissent en série pour une même équipe,
-  avec un historique par choix. La matrice de contributions garde les cinq
+  avec un historique par choix. Un clic sur un portrait de Suggested bans
+  dans le bandeau ou le panneau bannit directement au prochain emplacement
+  allié autorisé. Sur écran tactile, toucher deux fois le même champion.
+  Browse champions et les emplacements ouvrent le catalogue. La matrice de contributions garde les cinq
   rôles au centre. La validation des suggestions utilise le même réglage
   Show best fits que la liste affichée.
   CompactPool mesure la place disponible et privilégie les candidats explicites
@@ -306,7 +309,7 @@ et indice ne sont pas des winrates prédits.
 - Panneau de rôle : déplacer son rôle avec son pick ; portraits : déplacer les
   champions seuls. Échange avec un autre joueur consenti sous cinq secondes.
   Un rôle incarné ne change pas simplement en recliquant Join.
-- [Suggested swaps (4A)](statistics/SUGGESTED_SWAPS.md) compare les permutations
+- [Suggested swaps (4A et 5D)](statistics/SUGGESTED_SWAPS.md) compare les permutations
   des champions révélés entre postes occupés, une équipe à la fois. Consultation
   possible en observation. Candidat explicite
   ou flex à 5 % et 5 000 parties, couverture des paires modifiées avant et après.
@@ -315,7 +318,9 @@ et indice ne sont pas des winrates prédits.
   déclenchent le déplacement de deux champions selon les permissions et accords
   habituels (confirmation tactile), ou ouvrent les détails des cycles complexes.
   View alternatives / View swaps uniquement en cas de choix ou de cycle complexe.
-  Fragments supplémentaires du même snapshot, index local séparé.
+  Le worker réutilise la projection de la barre et ses marginales courantes.
+  Aucun swap pendant le recalcul. En repli explicite uniquement, la 4A
+  utilise les interactions révélées et des fragments du même snapshot.
 - Capture de sélection traitée localement, en Open seulement. Données actualisées
   au lobby ; draft stable jusqu’à Update data de l’hôte, sans perdre picks/bans/historique.
 - Le logo du lobby et du plateau ramène à l’accueil sans libérer la place. Seule

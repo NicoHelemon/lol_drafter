@@ -122,7 +122,7 @@ export const live: Article[] = [
     sections: [
       [
         'Suggested bans',
-        'Hover over the allied ban row to compare options for your next ban. Select a portrait to open the catalogue, then choose there to confirm. On touchscreens, tap a suggestion in the catalogue twice. The list updates after each ban.',
+        'Hover over the allied ban row to compare options for your next ban. Click a suggestion in the header or panel to ban immediately. On touchscreens, tap once to inspect and again to ban. Select **Browse champions** or a ban slot to open the catalogue. The list updates after each ban.',
       ],
       [
         'Ban score',
@@ -253,7 +253,7 @@ export const live: Article[] = [
     video: 'swaps',
     title: 'What do the green swap arrows do?',
     answer:
-      'Hover or focus the arrows to see the best eligible swap. Swaps use revealed picks only, so their starting value can differ from the projected bar. **Change in draft advantage** always uses the allied perspective. A positive change favors allies and a negative change favors enemies.',
+      'Hover or focus the arrows to see the best eligible swap. Swaps start from the bar’s current advantage and use the same projections for open roles. When the bar falls back to revealed picks, swaps do too. **Change in draft advantage** always uses the allied perspective. A positive change favors allies and a negative change favors enemies.',
     sections: [
       [
         'Two champions',

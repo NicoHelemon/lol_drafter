@@ -68,7 +68,7 @@ Uniqueness makes the events disjoint. Below 1e−6 remaining mass, re-evaluate t
 
 Rank by the smaller of the enemy-only and global gains, both strictly above 1e−12. Break exact ties by ascending numeric ID. Keep scores at least one quarter of the best eligible raw score. This relative filter and the ten-entry limit only apply in Rooms. The panel and selector show the champion name and Ban score by default. The info button reveals the before and after levels of Draft advantage, the global change, the enemy-only gain and both pre-ban pick probabilities. Round the two levels and the change independently to three decimals. Positive gains rounding to zero display as `< +0.001`.
 
-Open replacements use a separate local projection with the old ban released and excluded from the ranking. The live projection remains intact. Ranked and Tournament use the existing slot and team rules. Only the catalogue commits through the normal versioned Room save. A revision or target change remounts the options and clears touch confirmation. Nothing new is persisted or sent to participants.
+Open replacements use a separate local projection with the old ban released and excluded from the ranking. The live projection remains intact. Ranked and Tournament use the existing slot and team rules. Clicking an allied suggestion in the header or popover bans it in the next legal slot through the normal versioned Room save. On touch, tap the same champion again to confirm. Browse champions and the ban slots still open the catalogue. A revision or target change remounts the options and clears touch confirmation. Nothing new is persisted or sent to participants.
 
 ### December 17 reference checks
 
@@ -77,3 +77,7 @@ Open replacements use a separate local projection with the old ban released and 
 - 425 permits a manual ban of Aphelios, making the enemy ADC pool infeasible. Replacing it restores a valid reference with Ahri as an option. Undo restores the original preview.
 
 These checks use the laboratory snapshot and simulated Rooms. Current suggestions depend on the Room snapshot.
+
+## Suggested swaps (5D)
+
+The worker returns both teams’ swaps with the resting projection. Permuting occupied roles leaves every open-slot marginal unchanged. Count each changed fixed pair once and weight the changes against open slots by those marginals. The panel uses revealed interactions only during an explicit fallback. Pending positions expose no actionable recommendation. See [calculation and coverage](statistics/SUGGESTED_SWAPS.md) and [reference checks](projected-swaps/README.md).
