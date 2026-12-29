@@ -221,19 +221,19 @@ export const live: Article[] = [
   },
   {
     id: 'fits',
-    name: 'Best fits and fallbacks',
+    name: 'Suggested picks',
     title: 'Why do I see champions I never added?',
     answer:
-      '**Show best fits** in **Draft settings** adds up to three high-scoring options. Popular fallbacks fill gaps when fewer than five options are available. Your candidate pool stays unchanged.',
+      'Available pool picks get the first spots. Suggestions fill the gaps without changing your pool or the forecast. All candidates are then sorted together by **Individual score** before rounding. The highest score is closest to the role on desktop.',
     image: 'grid',
     steps: [
-      'Use the legend below the board to distinguish the two symbols. Hover or focus a portrait to see the interactions behind its score.',
-      'Turn off **Show best fits** to hide those suggestions on your device. Popular fallbacks can still appear.',
+      'Hover or focus a portrait to see **Pool** or a gold star with the reason for a suggestion. Open **Suggested picks** at the bottom of the board for the legend.',
+      '**Prioritize fit** in **Draft settings** reserves **Best for team** and **Most popular**. A **Balanced pick** combines popularity with a positive team gain. **By popularity** fills remaining spots when there is no further positive gain. Switch the setting off to use frequency alone on this device. The display order still follows the score.',
     ],
     details: [
       [
-        'How a best fit qualifies',
-        'A champion needs at least 5,000 games in the role, at least 5% of their games there and at least one usable direction for every revealed pair. The ranking needs comparable, distinct scores. A best fit may already be a candidate.',
+        'How projections choose suggestions',
+        'A champion needs at least 5,000 games in the role, at least 5% of their games there and at least one usable direction for every revealed pair. A legal draft must remain possible. The best pick for the team’s expected advantage and the most likely pick get priority. Remaining options are weighted by frequency and their positive effect on team advantage compared with typical picks for the role. The best pick for the team can differ from the highest individual score.',
       ],
     ],
     keywords: 'best fit fits star stars recommendation popular fallback filler default suggestions',
@@ -245,7 +245,7 @@ export const live: Article[] = [
     video: 'swaps',
     title: 'What do the green swap arrows do?',
     answer:
-      'Hover or focus the arrows to see the best eligible swap. **Change in draft advantage** always uses the allied perspective. A positive change favors allies and a negative change favors enemies.',
+      'Hover or focus the arrows to see the best eligible swap. Swaps use revealed picks only, so their starting value can differ from the projected bar. **Change in draft advantage** always uses the allied perspective. A positive change favors allies and a negative change favors enemies.',
     sections: [
       [
         'Two champions',

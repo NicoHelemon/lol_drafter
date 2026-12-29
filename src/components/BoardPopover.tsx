@@ -7,7 +7,7 @@ export function useBoardPopover(
   close: () => void,
   button: RefObject<HTMLButtonElement | null>,
   panel: RefObject<HTMLDivElement | null>,
-  align: 'trigger' | 'center' | 'viewport-end' = 'trigger',
+  align: 'trigger' | 'center' | 'viewport-end' | 'advantage' = 'trigger',
 ) {
   const dismiss = useRef(close);
   dismiss.current = close;
@@ -17,7 +17,8 @@ export function useBoardPopover(
     if (!open || !trigger || !box) return;
     function position() {
       if (!trigger || !box) return;
-      const rect = trigger.getBoundingClientRect(),
+      const anchor = align === 'advantage' ? trigger.closest('.team-advantage') ?? trigger : trigger;
+      const rect = anchor.getBoundingClientRect(),
         below = innerHeight - rect.bottom - 14,
         above = rect.top - 14;
       const up = below < box.scrollHeight && above > below;
@@ -27,7 +28,7 @@ export function useBoardPopover(
         align === 'viewport-end'
           ? innerWidth - 8
           : Math.min(
-              align === 'center' ? rect.left + (rect.width + box.offsetWidth) / 2 : rect.right,
+              align === 'center' || align === 'advantage' ? rect.left + (rect.width + box.offsetWidth) / 2 : rect.right,
               innerWidth - 8,
             );
       box.style.left = Math.max(8, right - box.offsetWidth) + 'px';

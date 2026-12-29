@@ -40,3 +40,11 @@ export function swapAdvantage({ before, after }: Pick<Swap, 'before' | 'after'>)
     short: 'Change in draft advantage ' + delta,
   };
 }
+
+// Preserve the rounded total. Of the two adjacent cent allocations, take
+// the one with the smallest combined error. This never affects ranking.
+export function contributionLabels(total: number, revealed: number, estimated: number) {
+  const cents = Math.round(Number(scoreLabel(total)) * 100);
+  const shown = Math.round((revealed * 100 + cents - estimated * 100) / 2);
+  return [scoreLabel(shown / 100), scoreLabel((cents - shown) / 100)];
+}

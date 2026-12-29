@@ -6,7 +6,15 @@ import { teamAdvantage } from '../src/domain/teamScore';
 import { ROLES } from '../src/domain/types';
 import { compile, project } from '../src/projection/engine';
 import { checkedMoments } from '../src/projection/moments';
-import { alternatives, roomLineup, revision, roomJob, type Lineup } from '../src/projection/room';
+import { contributionLabels, scoreLabel } from '../src/components/roomScore';
+import {
+  displayOrder,
+  alternatives,
+  roomLineup,
+  revision,
+  roomJob,
+  type Lineup,
+} from '../src/projection/room';
 
 const s = initialState('me', 'Nico', 'tournament');
 s.phase = 'live';
@@ -109,9 +117,10 @@ it('rescues a legal assignment even with partition below 1e-12', () => {
   expect(result.forced[22]).toBeCloseTo(0.45, 12);
   expect(result.forced[1]).toBeNaN();
   expect(result.incidentMean[22]).toBeCloseTo(0.09, 12);
+  for (let t = 0; t < 10; t++) expect(result.bySlot[220 + t]).toBeCloseTo(t === 2 ? 0 : 0.01, 12);
   expect(result.incidentMean[1]).toBeNaN();
 });
-it('reserves places for personal picks and sorts within each displayed group', () => {
+it('reserves places for personal picks before ordering the row', () => {
   const slot = run(blank()).slots[0];
   const [a, b, c] = slot.hybrid;
   expect(alternatives(slot, [a], undefined, new Set(), 1, true).suggested).toEqual([]);
@@ -257,7 +266,7 @@ it('enumerates conditional scores with collisions, bans, a forced outsider and a
   }
 });
 
-it('selects by collective fit or frequency, then sorts each group by unrounded individual scores', () => {
+it('selects by collective fit or frequency independently of the display scores', () => {
   const slot = run(blank()).slots[0];
   const [a, b, c] = slot.hybrid;
   slot.values[a].individual = 0.301;
@@ -303,8 +312,100 @@ it('marks the two tails of the eligible individual scores even with an impossibl
   expect(s.values[ids[1]].fit?.kind).toBe('negative');
   expect(s.values[ids[2]].individual).toBe(0);
   expect(s.values[ids[2]].fit).toBeUndefined();
+  // The first choice wins both criteria, even though it appears only once.
+  expect(s.frequent[0]).toBe(ids[0]);
+  expect(s.values[ids[0]].reason).toBe('Best for team');
+  expect(s.values[ids[1]].reason).toBe('By popularity');
+  table.general[1] = 3;
+  set(3, 0.2);
+  const mixed = slot();
+  expect(mixed.values[ids[1]].reason).toBe('Most popular');
+  expect(mixed.values[ids[3]].reason).toBe('Balanced pick');
+  expect(mixed.values[ids[0]].reason).toBe('Best for team');
+  set(3, 0);
+  table.general[1] = 1;
   set(1, -0.4999);
   expect(slot().values[ids[1]].fit).toBeUndefined();
   table.catalogue[2] = 0;
   expect(slot().values[ids[0]].fit).toBeUndefined();
+});
+
+it('sorts the mixed row from the role outward, never evicting a pool pick', () => {
+  const slot = run(blank()).slots[0];
+  const expected = ['150', '58', '114', '799', '54'];
+  for (const [i, id] of expected.entries())
+    slot.values[id] = { ...slot.values[slot.hybrid[0]], individual: [1.01, 0.45, 0.29, 0.05, -0.85][i] };
+  slot.hybrid = ['114', '799', '58', '150', '54'];
+  const pool = ['54', '799', '799'];
+  const ranked = (n: number) => displayOrder(slot, alternatives(slot, pool, undefined, new Set(), n, true));
+  expect(ranked(5)).toEqual(expected);
+  expect(ranked(2)).toEqual(['799', '54']);
+  expect(ranked(3)).toEqual(['114', '799', '54']);
+  slot.values['799'].individual = 0.291;
+  slot.values['54'].individual = null;
+  expect(ranked(5)).toEqual(['150', '58', '799', '114', '54']);
+  slot.values['799'].individual = 0.29;
+  expect(ranked(5)).toEqual(expected);
+  expect(displayOrder(slot, alternatives(slot, pool, '58', new Set(['54', '799', '58']), 2, true))).toEqual([
+    '150',
+    '114',
+    '54',
+    '799',
+  ]);
+});
+
+it.each([0, 3, 6, 9])(
+  'reconstructs both teams with %i revealed partners and ten explicit pools',
+  (count) => {
+    const fixed = full().fixed;
+    for (const target of [0, 5]) {
+      const x: Lineup = {
+        pools: fixed.map((id) => [id]),
+        fixed: fixed.map((id, i) => (i !== target && (i < target ? i : i - 1) < count ? id : null)),
+        bans: [],
+      };
+      const projection = run(x),
+        estimate = projection.slots[target].values[fixed[target]];
+      const cells = projection.interactions.subarray(estimate.offset, estimate.offset + 10);
+      let known = 0,
+        open = 0;
+      for (const [i, v] of cells.entries()) {
+        const a = target * table.C + table.ids.indexOf(fixed[target]),
+          b = i * table.C + table.ids.indexOf(fixed[i]);
+        expect(v).toBeCloseTo(table.K[a * table.E + b] * (target === 0 ? 22.5 : -22.5), 11);
+        if (x.fixed[i]) known += v;
+        else open += v;
+      }
+      expect((known + open) / 9).toBeCloseTo(estimate.individual!, 11);
+      const labels = contributionLabels(estimate.individual!, known / 9, open / 9);
+      expect(Number(labels[0]) + Number(labels[1])).toBeCloseTo(Number(scoreLabel(estimate.individual)), 12);
+      if (count === 9) expect(labels[1]).toBe('+0.00');
+      if (count === 0) expect(labels[0]).toBe('+0.00');
+    }
+  },
+);
+
+it('reproduces the Ambessa reference and reconciles opposite signs without negative zero', () => {
+  const fixed = full().fixed;
+  const K = new Float64Array(table.K.length);
+  const raw = [0, -1.15, 1, -0.25, 0.29, 0.63, -0.36, 0.18, 0.04, 0.07];
+  const a = table.ids.indexOf(fixed[0]);
+  raw.forEach((v, i) => {
+    const b = i * table.C + table.ids.indexOf(fixed[i]);
+    K[a * table.E + b] = K[b * table.E + a] = v / 22.5;
+  });
+  const p = project(
+    { ...table, K },
+    { fixed: fixed.map((id, i) => (i > 0 && i < 7 ? id : null)), pools: fixed.map((id) => [id]), bans: [] },
+  ).projection!;
+  const { offset, individual } = p.slots[0].values[fixed[0]];
+  const sum = (start: number, end: number) =>
+    p.interactions.subarray(offset + start, offset + end).reduce((v, y) => v + y, 0);
+  expect(sum(1, 7)).toBeCloseTo(0.16, 12);
+  for (let i = 7; i < 10; i++) expect(sum(i, i + 1)).toBeCloseTo(raw[i], 12);
+  expect(scoreLabel(individual)).toBe('+0.05');
+  expect(contributionLabels(individual!, sum(1, 7) / 9, sum(7, 10) / 9)).toEqual(['+0.02', '+0.03']);
+  expect(contributionLabels(0.015, 0.011, 0.004)).toEqual(['+0.01', '+0.01']);
+  expect(contributionLabels(-0.002, -0.004, 0.002)).toEqual(['+0.00', '+0.00']);
+  expect(contributionLabels(-0.018, -0.055, 0.037)).toEqual(['-0.06', '+0.04']);
 });

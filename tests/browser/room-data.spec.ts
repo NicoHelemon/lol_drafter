@@ -42,6 +42,7 @@ async function connect(page:Page,server:ReturnType<typeof fixture>,uid=host,swap
   else if(p.endsWith('/rpc/my_account_login'))result=null;
   else if(p.endsWith('/rpc/heartbeat'))result=null;
   else if(p.endsWith('/user_profiles'))result=[];
+  else if(p.startsWith('/storage/v1/'))return route.fulfill({status:404});
   else throw Error('Unexpected backend request '+p);
   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(result)});
  });

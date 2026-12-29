@@ -1,3 +1,6 @@
+import type {View} from '../projection/useProjection'
+import { SuggestionStar } from './SuggestedPicks';
+import type {Slot, SuggestionReason} from '../projection/room'
 import { createPortal } from 'react-dom';
 import { useMemo } from 'react';
 import type { CandidateScore } from '../domain/candidates';
@@ -9,7 +12,7 @@ import { ROLES, type Role, type State, type Team, type Pair } from '../domain/ty
 import { names, Portrait } from './Champions';
 import { useHintPosition } from './Hint';
 import { RoleIcon } from './RoleIcon';
-import { draftAdvantage, scoreLabel, scoreTone } from './roomScore';
+import { contributionLabels, draftAdvantage, scoreLabel, scoreTone } from './roomScore';
 
 function AdvantageValue({ value, side }: { value: number | null; side: State['side'] }) {
   const { label, color } = draftAdvantage(value, side);
@@ -17,7 +20,7 @@ function AdvantageValue({ value, side }: { value: number | null; side: State['si
 }
 
 export default function ContributionTooltip({
-  id, champion, role, team, state, result, pairIndex, fit, bestFit, automatic, anchor,
+  id, champion, role, team, state, result, pairIndex, fit, view, slot, blocked, automatic, reason, anchor,
 }: {
   id: string;
   champion: string;
@@ -27,17 +30,38 @@ export default function ContributionTooltip({
   result: CandidateScore;
   pairIndex?: Map<string, Pair>;
   fit?: ExceptionalFit;
-  bestFit: boolean;
+  view:View;slot?:Slot;blocked:boolean;
   automatic: boolean;
+  reason?: SuggestionReason;
   anchor: HTMLElement;
 }) {
   const panel = useHintPosition(anchor, 'inspection');
   const replaced = state.picks[team].find(p => p.role === role);
   const selected = replaced?.championId === champion;
-  const impact = useMemo(
-    () => selected ? null : candidateImpact(champion, role, team, state, pairIndex),
-    [selected, champion, role, team, state, pairIndex],
+  const estimate=slot?.values[champion];
+  const value=view.reason?result.value:estimate?.individual??null;
+  const projection = view.projection;
+  const matrix = projection && estimate?.individual != null
+    ? projection.interactions.subarray(estimate.offset, estimate.offset + projection.fixed.length)
+    : null;
+  let revealed = 0, estimated = 0;
+  if (matrix && projection) {
+    for (const [index, interaction] of matrix.entries()) {
+      if (projection.fixed[index]) revealed += interaction;
+      else estimated += interaction;
+    }
+  }
+  const parts = matrix && value !== null
+    ? contributionLabels(value, revealed / INDIVIDUAL_DENOMINATOR, estimated / INDIVIDUAL_DENOMINATOR)
+    : null;
+  const historical = useMemo(
+    () => selected || !view.reason ? null : candidateImpact(champion, role, team, state, pairIndex),
+    [selected, champion, role, team, state, pairIndex,view.reason],
   );
+  const impact=historical??(!selected&&view.projection&&estimate?.after!=null?
+    {advantageBefore:view.projection.mean,advantageAfter:estimate.after}:null)
+  const note = blocked ? 'Already picked or banned.' :
+    estimate?.after === null ? 'No legal continuation with this pick.' : null;
   // Both values are allied. advantageChange would reverse the sign for an enemy pick.
   const delta = impact && impact.advantageBefore !== null && impact.advantageAfter !== null
     ? impact.advantageAfter - impact.advantageBefore
@@ -51,6 +75,15 @@ export default function ContributionTooltip({
       return <div className="contribution-cell contribution-self" aria-label={label + ': candidate role'}>Self</div>;
     }
     const pick = state.picks[side].find(p => p.role === rowRole && p.championId !== champion);
+    if (!pick && matrix) {
+      const interaction = matrix[ROLES.indexOf(rowRole) + (side === 'enemy' ? ROLES.length : 0)];
+      return (
+        <div className="contribution-cell contribution-estimated" aria-label={label + ' estimated ' + scoreLabel(interaction)}>
+          <span>Estimated</span>
+          <b className={scoreTone(interaction)}>{scoreLabel(interaction)}</b>
+        </div>
+      );
+    }
     if (!pick) {
       return <div className="contribution-cell contribution-empty" aria-label={label + ': no pick'}>—</div>;
     }
@@ -75,18 +108,19 @@ export default function ContributionTooltip({
     <div id={id} ref={panel} className={`contribution-tooltip side-${state.side}`} role="tooltip">
       <div className="contribution-heading">
         <Portrait id={champion} />
-        <div className="champion-caption">
-          <strong>{names[champion]}</strong>
-          <div>
-            {roleName(role)}
-            {bestFit ? <span className="best">★ Best fit</span> :
-              automatic && <span className="popular">✦ Popular fallback</span>}
-          </div>
-        </div>
+        <strong className="champion-caption">{names[champion]}</strong>
         <div className="individual-score">
           <small>Individual score</small>
-          <b className={scoreTone(result.value)}>{scoreLabel(result.value)}</b>
+          <b className={scoreTone(value)}>{value===null&&!view.reason?'—':scoreLabel(value)}</b>
         </div>
+        <span>{roleName(role)}</span>
+        {parts ? <><span>Revealed</span><span className="part-value">{parts[0]}</span></> : <span className="empty-part" />}
+        <span className="pick-origin">
+          {!selected && (automatic
+            ? <><SuggestionStar />{reason ? <><span className="suggestion-sr">Suggested pick, </span>{reason}</> : 'Suggested'}</>
+            : 'Pool')}
+        </span>
+        {parts && <><span>Estimated</span><span className="part-value">{parts[1]}</span></>}
       </div>
       <div className="contribution-matrix">
         <div className="contribution-columns">
@@ -101,9 +135,14 @@ export default function ContributionTooltip({
           </div>
         ))}
         <div className="contribution-footer">
-          <span>Sum of interactions ÷ {INDIVIDUAL_DENOMINATOR}</span>
+          <span>{view.reason?'Sum of interactions ÷ '+INDIVIDUAL_DENOMINATOR:'Revealed interactions'}</span>
           <span>{result.known} / {INDIVIDUAL_DENOMINATOR} pairs</span>
         </div>
+        {matrix && result.total === 0 && <div className="coverage-note">
+          Compatibility with likely drafts based on {projection!.slots.some(s => s.personal)
+            ? 'available pools and Solo Queue rates for unknown roles.' : 'Solo Queue pick rates.'}
+        </div>}
+        {note&&<div className="coverage-note">{note}</div>}
         {result.complete < result.total && (
           <div className="coverage-note">
             {result.known < result.total && (state.statisticsLoading ? 'Updating scores…' :
@@ -113,8 +152,9 @@ export default function ContributionTooltip({
         )}
         {fit && (
           <div className={`fit-explanation fit-${fit.kind}`}>
-            <strong>{fit.kind === 'positive' ? 'Excellent fit' : 'Poor fit'}{fit.provisional && ' (Provisional)'}</strong>
-            {' '}{Math.abs(fit.gap).toFixed(2)} {fit.kind === 'positive' ? 'above' : 'below'} the typical available {roleName(role)} option.
+            <strong>{fit.kind === 'positive' ? 'Excellent fit' : 'Poor fit'}{!slot&&fit.provisional && ' (Provisional)'}</strong>
+            {slot ? (fit.kind === 'positive' ? ' · Top 5% for this role' : ' · Bottom 5% for this role') :
+              <>{' '}{Math.abs(fit.gap).toFixed(2)} {fit.kind === 'positive' ? 'above' : 'below'} the typical available {roleName(role)} option.</>}
           </div>
         )}
       </div>
@@ -140,7 +180,7 @@ export default function ContributionTooltip({
             <AdvantageValue value={impact.advantageBefore} side={state.side} />
             <span className="preview-arrow">→</span>
             <AdvantageValue value={impact.advantageAfter} side={state.side} />
-            {delta !== null && <small className="preview-delta">({scoreLabel(delta).replace('-', '−')})</small>}
+            {delta !== null && <small className={`preview-delta ${scoreTone(delta)}`}>({scoreLabel(delta).replace('-', '−')})</small>}
           </div>
         </div>
       )}

@@ -1,3 +1,5 @@
+import type {View} from '../projection/useProjection'
+import type {Slot} from '../projection/room'
 import { usePortraitSwap } from './SwapIndicator';
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import type { CandidateScore } from '../domain/candidates';
@@ -9,7 +11,7 @@ import ContributionTooltip from './ContributionTooltip';
 import type { ExceptionalFit } from '../domain/exceptionalPicks';
 let lastInspection = 0;
 export default function DraftChampion({
-  id,
+  id, view, slot, version,
   role,
   team,
   state,
@@ -21,6 +23,7 @@ export default function DraftChampion({
   fit,
   pickDisabled = false,
   dragDisabled = false,
+  prioritize,
   automatic = false,
   bestFit = false,
   onPick,
@@ -33,7 +36,7 @@ export default function DraftChampion({
   onActivate,
   onDeactivate,
 }: {
-  id: string;
+  id: string;view:View;slot?:Slot;version:number;
   role: Role;
   team: Team;
   state: State;
@@ -49,6 +52,7 @@ export default function DraftChampion({
   onDeactivate: () => void;
   pickDisabled?: boolean;
   dragDisabled?: boolean;
+  prioritize: boolean;
   automatic?: boolean;
   bestFit?: boolean;
   pickLabel?: string;
@@ -57,7 +61,11 @@ export default function DraftChampion({
   onDragEnd: () => void;
   dragging?: boolean;
 }) {
-  const label = scoreLabel(result.value),
+  const estimate=slot?.values[id]
+  const reason = !automatic ? undefined : prioritize ? estimate?.reason : slot ? 'By popularity' : undefined;
+  const value=view.reason?result.value:estimate?.individual??null
+  const pressed=useRef<number|null>(null)
+  const label = value===null&&!view.reason?'—':scoreLabel(value),
     tooltipId = useId(),
     anchor = useRef<HTMLDivElement>(null);
   const dragged = useRef(false);
@@ -111,8 +119,11 @@ export default function DraftChampion({
       data-fit={fit?.kind}
       data-best-fit={bestFit || undefined}
       data-champion={id}
+      data-suggestion-reason={reason}
       draggable={selected && !busy && !dragDisabled}
-      onPointerDown={() => {
+      onPointerDown={(e) => {
+        if (e.pointerType !== 'mouse' && !(e.target as Element).closest('.swap-indicator')) onActivate();
+        pressed.current=version;
         dragged.current = false;
       }}
       onDragStart={(e) => {
@@ -141,6 +152,7 @@ export default function DraftChampion({
       }}
       onKeyDown={(e) => {
         if (e.key === 'Escape') onDeactivate();
+        if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) pressed.current=version;
       }}
     >
       <button
@@ -149,24 +161,19 @@ export default function DraftChampion({
         aria-pressed={toggle ? selected : undefined}
         aria-describedby={open ? tooltipId : undefined}
         disabled={busy || blocked || pickDisabled}
-        aria-description={selected && !pickDisabled ? 'Replace ' + names[id] : undefined}
+        aria-description={[
+          selected && !pickDisabled ? 'Replace ' + names[id] : '',
+          view.projection ? 'Individual score ' + (value===null?'unavailable':label) : '',
+          view.projection && !selected ? (automatic ? reason ? 'Suggested pick, '+reason : 'Suggested pick' : 'Pool') : '',
+        ].filter(Boolean).join('. ') || undefined}
         aria-haspopup={selected && !pickDisabled ? 'dialog' : undefined}
         onClick={(e) => {
-          if (!dragged.current || e.detail === 0) onPick();
+          const stale=pressed.current!==null&&pressed.current!==version
+          pressed.current=null
+          if (!stale&&(!dragged.current || e.detail === 0)) onPick();
         }}
       >
         <Portrait id={id} />
-        {bestFit ? (
-          <span className="best-fit-mark" aria-label="Best fit suggestion">
-            ★
-          </span>
-        ) : (
-          automatic && (
-            <span className="automatic-mark" aria-label="Popular fallback candidate">
-              ✦
-            </span>
-          )
-        )}
         {selected && (
           <span className="picked-mark" aria-hidden="true">
             ✓
@@ -174,7 +181,7 @@ export default function DraftChampion({
         )}
       </button>
       {swap.indicator}
-      <span className={`tile-score ${scoreTone(result.value)}`}>
+      <span className={`tile-score ${scoreTone(value)}`}>
         {label}
         {result.complete < result.total && (
           <span className="partial-score" aria-label="Partial coverage">
@@ -185,15 +192,14 @@ export default function DraftChampion({
       {open && anchor.current && (
         <ContributionTooltip
           id={tooltipId}
-          champion={id}
+          champion={id} view={view} slot={slot} blocked={blocked}
           role={role}
           team={team}
           state={state}
           result={result}
           pairIndex={pairIndex}
           fit={fit}
-          bestFit={bestFit}
-          automatic={automatic}
+          automatic={automatic} reason={reason}
           anchor={anchor.current}
         />
       )}

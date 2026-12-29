@@ -48,11 +48,12 @@ async function open(page: Page, room: ReturnType<typeof mirror>) {
 const white = 'rgb(237, 243, 250)';
 const muted = 'rgb(159, 177, 200)';
 
-async function checkPreviewColors(panel: Locator) {
+async function checkPreviewColors(panel: Locator, tone: 'positive' | 'negative' | 'neutral') {
   const values = panel.locator('.advantage-comparison b');
   await expect(values.first()).toHaveCSS('color', white);
   await expect(values.last()).toHaveCSS('color', white);
-  await expect(panel.locator('.preview-delta')).toHaveCSS('color', 'rgb(180, 195, 213)');
+  const colors = {positive: 'rgb(100, 219, 186)', negative: 'rgb(255, 145, 150)', neutral: 'rgb(213, 225, 237)'};
+  await expect(panel.locator('.preview-delta')).toHaveCSS('color', colors[tone]);
 }
 
 async function checkAlignment(tip: Locator) {
@@ -123,7 +124,7 @@ for (const team of ['ally','enemy'] as const) {
       await expect(values).toHaveText([current,next]);
       await expect(tip.locator('.preview-delta')).toHaveText(ally ? '(+0.17)' : '(−0.17)');
       await checkAlignment(tip);
-      await checkPreviewColors(tip);
+      await checkPreviewColors(tip, ally ? 'positive' : 'negative');
       await expect(bar.locator('.advantage-label b')).toHaveText(current);
       await expect(bar.locator('.advantage-label b')).toHaveCSS('color', white);
       await target.press('Enter');
@@ -147,7 +148,7 @@ test('adding a champion uses the raw allied difference, including near zero', as
     await expect(preview.locator('.portrait')).toHaveCount(1);
     await expect(preview.locator('b')).toHaveText(['−0.06',next]);
     await expect(preview.locator('.preview-delta')).toHaveText(delta);
-    await checkPreviewColors(preview);
+    await checkPreviewColors(preview, delta === '(+0.00)' ? 'neutral' : 'positive');
   }
 });
 
@@ -166,21 +167,15 @@ test('a missing calibration keeps both preview values unavailable', async ({page
   await expect(page.locator('.advantage-label b')).toHaveText('N/A');
 });
 
-test('legend explains both sources by mouse and keyboard without changing the draft', async ({page}) => {
-  await open(page,mirror('ally','blue'));
-  const tip = page.getByRole('tooltip');
-  const best = page.getByRole('button',{name:'Best fit',exact:true});
-  await best.hover();
-  await expect(tip).toContainText('5% role share, 5,000 games');
-  await page.keyboard.press('Escape');
-  await expect(tip).toHaveCount(0);
-  await best.focus();
-  await expect(tip).toContainText('every revealed interaction');
-  await page.keyboard.press('Tab');
-  await expect(tip).toContainText('fewer than five options');
-  await page.keyboard.press('Escape');
-  await expect(tip).toHaveCount(0);
-});
+test('the bar explains the fallback on focus and keeps stars off portraits',async({page})=>{
+ await open(page,mirror('ally','blue'))
+ const about=page.getByRole('button',{name:'About draft advantage'})
+ await about.focus()
+ await expect(page.getByRole('tooltip')).toContainText('Revealed picks only')
+ await page.keyboard.press('Escape')
+ await expect(about).toHaveAttribute('aria-expanded','false')
+ await expect(page.locator('.draft-champion-tile .suggestion-star,.automatic-mark,.best-fit-mark')).toHaveCount(0)
+})
 
 test.describe('touch controls', () => {
   test.use({ hasTouch:true, viewport:{width:390,height:844} });
@@ -197,18 +192,14 @@ test.describe('touch controls', () => {
       await expect(counter).toHaveAttribute('aria-expanded','false');
     }
   });
-  test('tap to read, switch or dismiss', async ({page}) => {
-    await open(page,mirror('enemy','red'));
-    const tip=page.getByRole('tooltip');
-    const popular=page.getByRole('button',{name:'Popular fallback',exact:true});
-    await page.getByRole('button',{name:'Best fit',exact:true}).tap();
-    await expect(tip).toContainText('top three');
-    await popular.tap();
-    await expect(tip).toHaveCount(1);
-    await expect(tip).toContainText('fewer than five');
-    await popular.tap();
-    await expect(tip).toHaveCount(0);
-  });
+  test('tap to read and dismiss the bar explanation',async({page})=>{
+    await open(page,mirror('enemy','red'))
+    const button=page.getByRole('button',{name:'About draft advantage'})
+    await button.tap()
+    await expect(page.getByRole('tooltip')).toContainText('Revealed picks only')
+    await button.tap()
+    await expect(page.getByRole('tooltip')).toHaveCount(0)
+  })
 });
 
 test('long names and missing pairs fit beside the expanded pool, even on a narrow board', async ({page}) => {

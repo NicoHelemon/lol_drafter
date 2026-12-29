@@ -1,3 +1,5 @@
+import {analysisFixture} from '../fixtures/analysis-state'
+import {compactFixture} from '../fixtures/compact-artifact'
 import {test,expect,type Page} from '@playwright/test';
 import {initialState} from '../../src/data/provider';
 import {DEMO_MODEL} from '../../src/domain/shrinkage';
@@ -11,13 +13,19 @@ function fixture(phase:'setup'|'live'='live'){
  if(phase==='live'){s.picks={ally:[{role:'Top',championId:'58'}],enemy:[{role:'Top',championId:'122'}]};s.bans.ally[0]='103';}
  return {datasets,current:a,updates:0,requests:{} as Record<string,number>,holdReferences:false,references:[] as {picks:{championId:string;role:string}[];release:()=>void}[],room:{id:'33333333-3333-4333-8333-333333333333',slug:'data-room',name:'Data room',host_id:host,version:0,state:s} as Room};
 }
-async function connect(page:Page,server:ReturnType<typeof fixture>,uid=host){
+async function connect(page:Page,server:ReturnType<typeof fixture>,uid=host,source?:ReturnType<typeof analysisFixture>){
+ const artifact=source&&compactFixture(a,source)
  await page.addInitScript(()=>localStorage.setItem('draftroom-current','data-room'));
  const user={id:uid,aud:'authenticated',role:'authenticated',is_anonymous:true,created_at:new Date().toISOString(),app_metadata:{provider:'anonymous',providers:['anonymous']},user_metadata:{}};
  const enc=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url'),now=Math.floor(Date.now()/1000);
  const session={access_token:`${enc({alg:'HS256',typ:'JWT'})}.${enc({sub:uid,role:'authenticated',exp:now+3600,iat:now,is_anonymous:true})}.dGVzdA`,refresh_token:uid,expires_in:3600,expires_at:now+3600,token_type:'bearer',user};
  await page.route('http://127.0.0.1:54321/**',async route=>{
   const req=route.request(),url=new URL(req.url()),p=url.pathname,body=req.postDataJSON()??{};let result:unknown=null;server.requests[p]=(server.requests[p]??0)+1;
+  if(p.startsWith('/storage/v1/')){
+   if(!artifact)return route.fulfill({status:404})
+   if(p.endsWith('manifest.json'))return route.fulfill({json:artifact.descriptor})
+   return route.fulfill({body:artifact.compressed,contentType:'application/octet-stream'})
+  }
   if(p==='/auth/v1/signup'||p==='/auth/v1/token')result=session;
   else if(p==='/auth/v1/user')result=user;
   else if(p.endsWith('/rooms'))result=[server.room];
@@ -25,11 +33,11 @@ async function connect(page:Page,server:ReturnType<typeof fixture>,uid=host){
   else if(p.endsWith('/statistics_current'))result=[{snapshot_id:server.current}];
   else if(p.endsWith('/statistics_snapshots')){const sid=url.searchParams.get('id')?.replace('eq.','')??server.current;const {pairs:_,...metadata}=server.datasets[sid];result={metadata};}
   else if(p.endsWith('/statistics_calibrations'))result=[{model:DEMO_MODEL}];
-  else if(p.endsWith('/statistics_role_catalogues')){const sid=url.searchParams.get('snapshot_id')?.replace('eq.','')??server.current;result=[{catalogue:{...initialState(host,'Host').roleCatalogue!,fictional:false,capturedAt:server.datasets[sid].importedAt}}];}
+  else if(p.endsWith('/statistics_role_catalogues')){const sid=url.searchParams.get('snapshot_id')?.replace('eq.','')??server.current;result=[{catalogue:source?.catalogue??{...initialState(host,'Host').roleCatalogue!,fictional:false,capturedAt:server.datasets[sid].importedAt}}];}
   else if(p.endsWith('/statistics_shards')){
    const sid=url.searchParams.get('snapshot_id')?.replace('eq.','')??server.current;
    const keys=(url.searchParams.get('candidate_key')??'').replace(/^in\.\(|\)$/g,'').split(',').map(k=>k.replaceAll('"',''));
-   result=keys.map(key=>{const [id,role]=key.split(':');return {candidate_key:key,pairs:role==='Top'&&['58','122'].includes(id)?[{relation:'vs',candidateChampionId:id,candidateRole:role,otherChampionId:id==='58'?'122':'58',otherRole:'Top',delta2:(sid===a?1:2)*(id==='58'?1:-1),games:10000}]:[]};});
+   result=keys.map(key=>{if(source)return {candidate_key:key,pairs:source.keys.includes(key)?source.raw(key):[]};const [id,role]=key.split(':');return {candidate_key:key,pairs:role==='Top'&&['58','122'].includes(id)?[{relation:'vs',candidateChampionId:id,candidateRole:role,otherChampionId:id==='58'?'122':'58',otherRole:'Top',delta2:(sid===a?1:2)*(id==='58'?1:-1),games:10000}]:[]};});
   }else if(p.endsWith('/rpc/refresh_room_statistics')){
    if(server.room.state.phase==='setup'||uid===host){if(server.room.state.dataset.snapshotId!==server.current){server.room.state.dataset=structuredClone(server.datasets[server.current]);server.room.version++;server.updates++;}}result=server.room;
   }else if(p.endsWith('/rpc/control_draft')){
@@ -81,3 +89,225 @@ test('idle participants do not poll swaps each second and unchanged fallback rea
  await expect.poll(()=>server.requests['/rest/v1/role_swap_requests']).toBeGreaterThan(role);
  await expect.poll(()=>server.requests['/rest/v1/pick_swap_requests']).toBeGreaterThan(pick);
 });
+
+function projectedRoom(){
+ const server=fixture(),source=analysisFixture()
+ const state=server.room.state
+ source.metadata={...source.metadata,...server.datasets[a],snapshotId:a,pairs:[]}
+ for(const e of source.catalogue.entries){e.games=Math.max(5000,e.games); e.lanePercent=100}
+ for(const championId of ['150','86','14','23','54','17','2','6']){
+  source.keys.push(championId+':Top')
+  source.catalogue.entries.push({role:'Top',championId,games:12000,lanePercent:80,pickPercent:1})
+ }
+ state.bans.ally[0]=null
+ state.picks.enemy=[]
+ state.rolePools={ally:{Jungle:['64'],Mid:['103'],ADC:['202'],Support:['89']},enemy:{Jungle:['56'],Mid:['84'],ADC:['51'],Support:['267']}}
+ return {server,source}
+}
+
+test('two widths and preferences share one draft, never the local suggestions',async({page,browser,baseURL})=>{
+ const {server,source}=projectedRoom()
+ const small=await browser.newPage({baseURL,hasTouch:true,viewport:{width:390,height:844}})
+ try{
+  await page.setViewportSize({width:1920,height:1080})
+  await small.addInitScript(()=>localStorage.setItem('draftroom-show-best-fits','false'))
+  await Promise.all([connect(page,server,host,source),connect(small,server,host,source)])
+  const row=(p:Page)=>p.getByRole('region',{name:'Top enemy picks'})
+  for(const client of [page,small]){
+   await expect(client.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
+   await expect(row(client).locator('.pool-more')).toHaveCount(0)
+  }
+  const legend=small.getByRole("button",{name:"Suggested picks",exact:true})
+  await legend.tap()
+  const help=small.locator(".suggestion-legend .board-flyout")
+  await expect(help).toContainText("By popularity")
+  await expect(help).not.toContainText("Balanced pick")
+  await legend.tap()
+  await expect(help).toHaveCount(0)
+  await expect(row(small).locator(".pool-option .champion-choice").first()).toHaveAttribute("aria-description",/Suggested pick, By popularity/)
+  const before=await page.locator('.advantage-label > b').innerText()
+  expect(await small.locator('.advantage-label > b').innerText()).toBe(before)
+  expect(await row(page).locator('.pool-option').count()).toBeGreaterThan(await row(small).locator('.pool-option').count())
+  const target=row(page).getByRole('button',{name:'Pick Darius Top enemy'})
+  await target.focus()
+  const tip=page.locator('.contribution-tooltip')
+  await expect(tip.locator('.individual-score small')).toHaveText('Individual score')
+  await expect(tip.locator('.individual-score b')).toHaveText('+2.50')
+  await expect(target).toHaveAccessibleDescription(/Individual score \+2.50/)
+  await expect(tip.locator('.preview-delta')).toHaveCSS('color','rgb(255, 145, 150)')
+  await expect(tip).toContainText('Suggested')
+  await expect(tip).toContainText('Revealed interactions')
+  await expect(tip.locator('.individual-score b')).toHaveClass('positive')
+  const after=await tip.locator('.advantage-comparison b').last().innerText()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.advantage-label > b')).toHaveText(after)
+  await expect(row(page).locator('.tile-selected .tile-score')).toContainText('+2.50')
+  await small.evaluate(()=>window.dispatchEvent(new Event('online')))
+  await expect(row(small).locator('.tile-selected')).toHaveAttribute('data-champion','122')
+  await expect(small.locator('.advantage-label > b')).toHaveText(after)
+  await small.getByRole('button',{name:'About draft advantage'}).tap()
+  await expect(small.locator('.projection-help .board-flyout')).toContainText('Expected remainder')
+  await small.getByRole('button',{name:'About draft advantage'}).tap()
+  await row(small).locator('.pool-option .champion-choice').first().tap()
+  await expect.poll(()=>server.room.state.picks.enemy[0]?.championId).not.toBe('122')
+  expect(server.room.state.rolePools?.enemy?.Top).toBeUndefined()
+  expect(server.room.state).not.toHaveProperty('projection')
+ }finally{await small.close()}
+})
+
+test('a legal pick can exhaust a different pool, with uniform recovery after removal',async({page})=>{
+ const {server,source}=projectedRoom()
+ server.room.state.rolePools!.enemy!.Top=['64','164']
+ await connect(page,server,host,source)
+ const board=page.locator('.draft-page')
+ await expect(board).toHaveAttribute('data-evaluation','expected')
+ const top=page.getByRole('region',{name:'Top enemy picks'})
+ const lee=top.getByRole('button',{name:'Pick Lee Sin Top enemy'})
+ await lee.hover()
+ await expect(page.locator('.contribution-tooltip')).toContainText('No legal continuation')
+ await expect(page.locator('.advantage-preview')).toHaveCount(0)
+ await lee.click()
+ await expect(board).toHaveAttribute('data-evaluation','revealed')
+ await expect(board).toContainText('Revealed picks only')
+ await top.locator('.tile-selected').hover()
+ await expect(page.locator('.contribution-tooltip')).toContainText('Individual score')
+ await top.locator('.remove-pick').click()
+ await expect(board).toHaveAttribute('data-evaluation','expected')
+ await top.getByRole('button',{name:'Pick Camille Top enemy'}).focus()
+ await expect(page.locator('.contribution-tooltip .individual-score b')).toHaveText('-5.00')
+ await expect(page.locator('.contribution-tooltip .preview-delta')).toHaveText('(+0.00)')
+})
+
+test('an older worker reply cannot replace a newer position or move the focused pick', async({page})=>{
+ const {server,source}=projectedRoom()
+ await page.addInitScript(()=>{
+   const Base=Worker
+   window.Worker=class extends Base{
+    constructor(...args:ConstructorParameters<typeof Base>){
+     super(...args)
+     if(!String(args[0]).includes('projection.worker'))return
+     let first:MessageEvent|undefined
+     this.addEventListener('message',event=>{
+       if(!first){
+        first=event
+        event.stopImmediatePropagation()
+        document.documentElement.dataset.held='true'
+       }else if(document.documentElement.dataset.held==='true'){
+        document.documentElement.dataset.held='released'
+        setTimeout(()=>this.dispatchEvent(new MessageEvent('message',{data:first!.data})),30)
+       }
+     })
+    }
+   }
+ })
+ server.room.state.rolePools!.enemy!.Top=['122','164']
+ await connect(page,server,host,source)
+ await expect(page.locator('html')).toHaveAttribute('data-held','true')
+ const cell=page.getByRole('region',{name:'Top enemy picks'})
+ const pick=cell.getByRole('button',{name:'Pick Camille Top enemy'})
+ await pick.focus()
+ const x=(await pick.boundingBox())!.x
+ server.room.state.bans.enemy[0]='122'
+ server.room.version++
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+ await expect(page.locator('html')).toHaveAttribute('data-held','released')
+ await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
+ await expect(page.locator('.contribution-tooltip .individual-score b')).toHaveText('-5.00')
+ await expect(page.locator('.contribution-tooltip .preview-delta')).toHaveText('(+0.00)')
+ await expect(pick).toBeFocused()
+ expect((await pick.boundingBox())!.x).toBeCloseTo(x,0)
+ await expect(cell.locator('[data-champion="164"] .tile-score')).toContainText('-5.00')
+})
+
+test('projected fit labels use the full eligible catalogue even for a two-champion pool',async({page})=>{
+ const {server,source}=projectedRoom()
+ for(const championId of ['1','3','7','8','9','10','11','12','13','15','16','18']){
+  source.keys.push(championId+':Top')
+  source.catalogue.entries.push({role:'Top',championId,games:8000,lanePercent:80,pickPercent:1})
+ }
+ server.room.state.rolePools!.enemy!.Top=['164','122']
+ await connect(page,server,host,source)
+ await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
+ const top=page.getByRole('region',{name:'Top enemy picks'})
+ const tip=page.locator('.contribution-tooltip')
+ for(const [name,description] of [['Darius','Excellent fit · Top 5% for this role'],['Camille','Poor fit · Bottom 5% for this role']]){
+  await top.getByRole('button',{name:'Pick '+name+' Top enemy'}).focus()
+  await expect(tip.locator('.fit-explanation')).toHaveText(description)
+  await expect(tip.locator('.individual-score small')).toHaveCount(1)
+ }
+})
+
+test('mixed candidates share one ranking, with source labels and a keyboard legend',async({page})=>{
+ const {server,source}=projectedRoom()
+ server.room.state.rolePools!.enemy!.Top=['164']
+ await page.setViewportSize({width:1366,height:768})
+ await connect(page,server,host,source)
+ await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
+ const top=page.getByRole('region',{name:'Top enemy picks'})
+ const row=top.locator('.pool-option .draft-champion-tile')
+ await expect(row.first()).toHaveAttribute('data-champion','122')
+ await expect(row.last()).toHaveAttribute('data-champion','164')
+ await row.first().hover()
+ const tip=page.locator('.contribution-tooltip')
+ await expect(tip.locator('.pick-origin')).toContainText('Best for team')
+ await expect(tip.locator('.part-value')).toHaveText(['+2.50','+0.00'])
+ await expect(tip.locator('.contribution-estimated')).toHaveCount(8)
+ expect((await tip.boundingBox())!.width).toBe(392)
+ expect((await tip.locator('.contribution-heading').boundingBox())!.height).toBe(81)
+ await row.last().locator('button').focus()
+ await expect(tip.locator('.pick-origin')).toHaveText('Pool')
+ await expect(tip.locator('.individual-score b')).toHaveText('-5.00')
+ const legend=page.getByRole('button',{name:'Suggested picks',exact:true})
+ await legend.press('Enter')
+ const help=page.locator('.suggestion-legend .board-flyout')
+ await expect(help).toContainText('Balanced pick')
+ await page.keyboard.press('Escape')
+ await expect(help).toHaveCount(0)
+ await expect(legend).toBeFocused()
+ await legend.hover()
+ await expect(help).toContainText('Most popular')
+})
+
+for(const supplied of [true,false]){
+ test('nine conditional estimates without picks or bans, pools '+supplied,async({page})=>{
+  const {server,source}=projectedRoom()
+  const s=server.room.state
+  s.picks.ally=[]
+  if(supplied)s.rolePools!.enemy!.Top=['122']
+  else {s.rolePools={};s.players[0].pool=[]}
+  await connect(page,server,host,source)
+  await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
+  const top=page.getByRole('region',{name:'Top enemy picks'})
+  await top.locator('.pool-option .champion-choice').first().focus()
+  const tip=page.locator('.contribution-tooltip')
+  await expect(tip.locator('.contribution-estimated')).toHaveCount(9)
+  await expect(tip.locator('.contribution-footer')).toContainText('0 / 9 pairs')
+  await expect(tip.locator('.coverage-note')).toContainText(supplied?'available pools':'based on Solo Queue')
+  await expect(tip.locator('.part-value').first()).toHaveText('+0.00')
+  await expect(tip.locator('.part-value').last()).toHaveText(await tip.locator('.individual-score b').innerText())
+ })
+}
+
+test('a simultaneous pick cannot move a different champion under a pressed pointer',async({page})=>{
+ const {server,source}=projectedRoom()
+ server.room.state.rolePools!.enemy!.Top=['122','164']
+ await connect(page,server,host,source)
+ const top=page.getByRole('region',{name:'Top enemy picks'})
+ await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
+ const tile=top.locator('.pool-option [data-champion="164"]')
+ await tile.hover()
+ const x=(await tile.boundingBox())!.x
+ await page.mouse.down()
+ server.room.state.picks.enemy=[{role:'Top',championId:'122'}]
+ server.room.version++
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+ await expect(top.locator('.tile-selected')).toHaveAttribute('data-champion','122')
+ await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
+ await expect(top.locator('[data-champion="122"]')).toHaveCount(1)
+ expect((await tile.boundingBox())!.x).toBeCloseTo(x,0)
+ await page.mouse.up()
+ await page.mouse.move(1,1)
+ await expect(top.locator('.pool-option [data-champion="122"]')).toHaveCount(0)
+ expect(server.room.state.picks.enemy[0].championId).toBe('122')
+ expect(server.updates).toBe(0)
+})

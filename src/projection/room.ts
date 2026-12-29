@@ -12,7 +12,10 @@ export interface Job {
   context: AnalysisContext;
   lineup: Lineup;
 }
+export type SuggestionReason = 'Best for team' | 'Most popular' | 'Balanced pick' | 'By popularity';
 export interface Estimate {
+  offset: number;
+  reason?: SuggestionReason;
   after: number | null;
   individual: number | null;
   impact: number | null;
@@ -30,6 +33,8 @@ export interface Projection {
   mean: number;
   known: number;
   slots: Slot[];
+  interactions: Float64Array;
+  fixed: Lineup['fixed'];
 }
 export type Outcome = { projection: Projection; reason?: never } | { reason: string; projection?: never };
 export interface Request {
@@ -76,14 +81,24 @@ export function alternatives(
   capacity: number,
   prioritize: boolean,
 ) {
-  const compare = (a: string, b: string) =>
-    (slot.values[b]?.individual ?? -Infinity) - (slot.values[a]?.individual ?? -Infinity) ||
-    Number(a) - Number(b);
-  const own = pool.filter((id) => id !== selected && !used.has(id)).sort(compare);
-  const blocked = pool.filter((id) => id !== selected && used.has(id));
+  const compare = byIndividual(slot);
+  const unique = [...new Set(pool)];
+  const own = unique.filter((id) => id !== selected && !used.has(id)).sort(compare);
+  const blocked = unique.filter((id) => id !== selected && used.has(id));
   const missing = (prioritize ? slot.hybrid : slot.frequent).filter(
     (id) => id !== selected && !pool.includes(id) && !used.has(id),
   );
   const suggested = missing.slice(0, Math.max(0, capacity - own.length)).sort(compare);
   return { own, blocked, suggested };
+}
+
+function byIndividual(slot: Slot) {
+  return (a: string, b: string) =>
+    (slot.values[b]?.individual ?? -Infinity) - (slot.values[a]?.individual ?? -Infinity) ||
+    Number(a) - Number(b);
+}
+
+// Reserve places first. Only the resulting display order crosses pool boundaries.
+export function displayOrder(slot: Slot, choices: ReturnType<typeof alternatives>) {
+  return [...choices.own, ...choices.suggested].sort(byIndividual(slot)).concat(choices.blocked);
 }

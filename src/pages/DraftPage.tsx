@@ -2,12 +2,13 @@ import {Icon} from '../components/Visual';
 import BoardPopover from '../components/BoardPopover';
 import CompactPool from '../components/CompactPool';
 import './compact.css';
+import SuggestedPicks from '../components/SuggestedPicks';
 import SuggestedSwaps from '../components/SuggestedSwaps';
 
-import {rolePool,toggleRoleCandidate} from '../domain/rolePools';
+import {rolePool,directPick} from '../domain/rolePools';
 import {draftCandidates} from '../domain/automaticCandidates';
 import {teamAdvantage} from '../domain/teamScore';
-import {MetricHelp} from '../components/AnalysisHelp';
+import {useProjection} from '../projection/useProjection';
 import TeamAdvantage from '../components/TeamAdvantage';
 import {canPick,canBan,isRankedEnemy} from '../domain/progression';
 import {canSelectPick,canRequestPickMove} from '../domain/pickPermissions';
@@ -49,11 +50,13 @@ type DragPick = { team: Team; role: Role; championId: string };
 export default function DraftPage({ onObserve,tools,screenshot,persistPreferences=true,version,state, uid, host, hostId, busy,readOnly=false,claimRole,onSavePool, change, setPicker, onMove,onRoleMove,undoCount,redoCount,onHistory, pendingRoles = new Set() }: Props) {
   const associatedPlayers = new Map(state.players.map(player => [player.role, player]));
   const pairIndex=useMemo(()=>indexPairs(state.dataset.pairs),[state.dataset.pairs]);
-  const [showBestFits,setShowBestFits]=useState(()=>{try{return !persistPreferences||localStorage.getItem('draftroom-show-best-fits')!=='false';}catch{return true;}});
+  const [prioritizeFit,setPrioritizeFit]=useState(()=>{try{return !persistPreferences||localStorage.getItem('draftroom-show-best-fits')!=='false';}catch{return true;}});
+  const view=useProjection(state);
   const cells=useMemo(()=>new Map(ROLES.flatMap(role=>(['ally','enemy'] as Team[]).map(team=>{
-    const generated=draftCandidates(state,team,role,showBestFits,pairIndex);
-    return [`${team}:${role}`,{...generated,options:candidates(generated.pool,role,team,state,names,pairIndex),reference:fitReference(role,team,state,pairIndex)}] as const;
-  }))),[state,showBestFits,pairIndex]);
+    const slot=view.projection?.slots[ROLES.indexOf(role)+(team==='ally'?0:5)];
+    const generated=slot?{pool:rolePool(state,team,role),bestFits:[]}:draftCandidates(state,team,role,prioritizeFit,pairIndex);
+    return [`${team}:${role}`,{...generated,slot,options:candidates(generated.pool,role,team,state,names,pairIndex),reference:slot?undefined:fitReference(role,team,state,pairIndex)}] as const;
+  }))),[state,prioritizeFit,pairIndex,view.projection]);
   const evaluation=useMemo(()=>teamAdvantage(state,pairIndex),[state,pairIndex]);
   const [activeTooltip,setActiveTooltip] = useState<string|null>(null);
   const [dragged, setDragged] = useState<DragPick | null>(null), [over, setOver] = useState<string | null>(null);
@@ -91,7 +94,7 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
   }
   const roleTarget=(role:Role)=>!!roleDrag&&roleDrag===myRole&&role!==roleDrag&&!busy&&!pendingRoles.has(role)&&!pendingRoles.has(roleDrag);
   function finishRole(role:Role){if(roleTarget(role)){setRoleDrag(null);setRoleOver(null);void onRoleMove(role);}}
-  return <section aria-label="Draft" className={`draft-page side-${state.side}`} onKeyDown={e => {
+  return <section aria-label="Draft" data-evaluation={view.projection?'expected':view.reason?'revealed':'pending'} className={`draft-page side-${state.side}`} onKeyDown={e => {
     if (e.key === 'Escape') { setDragged(null); setOver(null); }
   }}>
     <section className="card board integrated-board">
@@ -101,7 +104,7 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
       </DraftProgress>
       {screenshot}
       <BoardPopover className="room-preferences" title="Draft settings" label={<><Icon name="sliders"/><span className="sr-only">Draft settings</span></>}>
-       <label data-hint="Keep your candidates, add up to three best fits, then fill with popular champions until at least five options are shown."><input type="checkbox" checked={showBestFits} onChange={e=>{const enabled=e.target.checked;setShowBestFits(enabled);setActiveTooltip(null);try{if(persistPreferences)localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Show best fits</label>
+       <label data-hint="Balance team advantage and popularity when filling spare spots. Turn off for frequency alone. All candidates are sorted together by Individual score."><input type="checkbox" checked={prioritizeFit} onChange={e=>{const enabled=e.target.checked;setPrioritizeFit(enabled);setActiveTooltip(null);try{if(persistPreferences)localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Prioritize fit</label>
       </BoardPopover>
       {tools}
       </div>
@@ -118,7 +121,7 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
             </div>)}
           </div>
         </section>)}
-        <div className="draft-evaluation"><TeamAdvantage result={evaluation} side={state.side}/></div>
+        <div className="draft-evaluation"><TeamAdvantage view={view} result={evaluation} side={state.side}/></div>
       </div>
       <p className={roleDrag||dragged?'draft-move-hint':'sr-only'} id="pick-move-help" role="status">{readOnly?'Hover champions to inspect scores.':roleDrag ? 'Choose a role. You keep your champion; another player must accept an exchange.' : dragged
         ? `Move ${names[dragged.championId]}: choose another ${dragged.team === 'ally' ? 'allied' : 'opponent'} role. Escape to cancel.`
@@ -144,7 +147,7 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
           const player = team === 'ally' ? associatedPlayers.get(role) : undefined;
           const imported=isRankedEnemy(state,team)?undefined:state.lineups?.[team]?.[role];
           const pick = state.picks[team].find(p => p.role === role);
-          const explicit=rolePool(state,team,role),{bestFits,options,reference}=cells.get(`${team}:${role}`)!;
+          const explicit=rolePool(state,team,role),{bestFits,options,reference,slot}=cells.get(`${team}:${role}`)!;
           const editable=!readOnly&&canSelectPick(state,uid,host,team,role)&&canPick(state,team,pick?.championId);
           const pending = blockedRole(team,role), available = canDrop(team,role), roleAvailable=team==='ally'&&roleTarget(role), key = `${team}:${role}`;
           const openPick=()=>{setActiveTooltip(null);setPicker({kind:'pick',team,role,expected:pick?.championId??null});};
@@ -153,12 +156,12 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
           const render=(option:typeof options[number],close?:()=>void)=>{
             const tooltipKey=key+':'+option.id+(close?':expanded':'');
             return <DraftChampion key={option.id} id={option.id} role={role} team={team} state={state} result={option} pairIndex={pairIndex}
-                fit={exceptionalFit(option,reference,option.blocked)} selected={option.selected} blocked={option.blocked} busy={busy || pending} pickDisabled={!editable} bestFit={bestFits.includes(option.id)} automatic={!!state.draftMode&&!option.selected&&!explicit.includes(option.id)} toggle={true}
+                view={view} slot={slot} version={version} fit={slot?slot.values[option.id]?.fit:view.reason?exceptionalFit(option,reference,option.blocked):undefined} selected={option.selected} blocked={option.blocked} busy={busy || pending} pickDisabled={!editable} bestFit={bestFits.includes(option.id)} prioritize={prioritizeFit} automatic={!option.selected&&!explicit.includes(option.id)} toggle={true}
                 dragDisabled={!canSelectPick(state,uid,host,team,role)}
                 active={activeTooltip===tooltipKey}
                 onActivate={()=>setActiveTooltip(tooltipKey)}
                 onDeactivate={()=>setActiveTooltip(old=>old===tooltipKey ? null : old)}
-                onPick={option.selected?openPick:() => {close?.();setActiveTooltip(null);void change(s=>toggleRoleCandidate(s,team,role,option.id,showBestFits));}}
+                onPick={option.selected?openPick:() => {close?.();setActiveTooltip(null);void change(s=>directPick(s,team,role,option.id,uid,host,pending,pick?.championId??null));}}
                 onDragStart={e => start(e,team,role,option.id)} onDragEnd={() => {setDragged(null);setOver(null);}} dragging={!!dragged||!!roleDrag} />;
           };
           return <section key={team} className={`draft-cell ${team}${player?.id === uid ? ' mine' : ''}${available ? ' drop-available' : ''}${over === key ? ' drop-over' : ''}${pending ? ' transfer-pending' : ''}${state.draftMode&&!state.openDraft&&editable?' current-pick':''}${roleAvailable?' role-drop-target':''}${roleAvailable&&roleOver===role?' role-drop-over':''}`}
@@ -185,7 +188,8 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
               <strong className="identity-pick" data-hint={pick?names[pick.championId]:undefined}>{pick?names[pick.championId]:editable?'Pick now':'Waiting'}</strong>
               {pending&&!readOnly&&<span className="pick-pending-label">Swap pending</span>}
             </div>
-            <CompactPool options={options} explicit={explicit} bestFits={bestFits} render={render} label={roleName(role)+' '+team} onClose={()=>setActiveTooltip(null)}/>
+            <CompactPool slot={slot} state={state} team={team} role={role} prioritize={prioritizeFit}
+              hold={activeTooltip?.startsWith(key+':') ? 'inspection' : 'pending' in view && 'pending'} options={options} explicit={explicit} render={render} label={roleName(role)+' '+team} onClose={()=>setActiveTooltip(null)}/>
             <button className="add-champion board-add"
                 aria-label={`Add ${roleName(role)}${team==='enemy'?' enemy':''} candidates`}
                 disabled={busy || pending} onClick={() => setPicker({kind:'candidates',team,role})}>+</button>
@@ -195,19 +199,11 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
       </div>
       </SuggestedSwaps>
       <div className="candidate-settings">
-       {state.statisticsLoading || state.suggestionsLoading ? (
-         <small role="status">{state.statisticsLoading ? 'Updating scores…' : 'Updating suggestions…'}</small>
-       ) : (
-         <div className="suggestion-legend">
-           <MetricHelp text="One of the top three eligible champions for this role based on revealed picks. Requires at least 5% role share, 5,000 games in the role and data for every revealed interaction.">
-             <b aria-hidden="true">★</b> Best fit
-           </MetricHelp>
-           <MetricHelp text="A popular champion for this role, shown to complete the list when fewer than five options are available.">
-             <b aria-hidden="true" className="popular">✦</b> Popular fallback
-           </MetricHelp>
-         </div>
-       )}
-       <BoardPopover label={<><Icon name="info" size={14}/> Score details</>}><StatisticsNote state={state}/></BoardPopover>
+       <SuggestedPicks prioritize={prioritizeFit} projected={!!view.projection}/>
+       {'pending' in view ? <small role="status">Updating projections…</small> :
+        view.reason ? <small role="status" className="projection-status">{view.reason} Revealed picks only.</small> : null}
+       {(state.statisticsLoading||state.suggestionsLoading)&&<small role="status">{state.statisticsLoading?'Updating scores…':'Updating suggestions…'}</small>}
+       <BoardPopover label={<><Icon name="info" size={14}/> Score details</>}>{view.projection&&<p>Individual score measures statistical compatibility with the other nine roles. Revealed and Estimated each contribute their sum divided by nine. Only documented pairs count toward coverage. Positive scores favor the champion’s team. These scores are neither win probabilities nor a tier list. Swaps use revealed picks only.</p>}<StatisticsNote state={state}/></BoardPopover>
       </div>
     </section>
   </section>;
