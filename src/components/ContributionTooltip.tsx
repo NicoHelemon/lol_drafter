@@ -1,6 +1,6 @@
 import type {View} from '../projection/useProjection'
 import { SuggestionStar } from './SuggestedPicks';
-import type {Slot, SuggestionReason} from '../projection/room'
+import type {Slot} from '../projection/room'
 import { createPortal } from 'react-dom';
 import { useMemo } from 'react';
 import type { CandidateScore } from '../domain/candidates';
@@ -32,7 +32,7 @@ export default function ContributionTooltip({
   fit?: ExceptionalFit;
   view:View;slot?:Slot;blocked:boolean;
   automatic: boolean;
-  reason?: SuggestionReason;
+  reason?: string;
   anchor: HTMLElement;
 }) {
   const panel = useHintPosition(anchor, 'inspection');

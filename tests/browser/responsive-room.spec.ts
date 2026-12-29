@@ -125,6 +125,26 @@ function projectedRoom(){
  return {server,source}
 }
 
+test('probability rank includes pool members before ordering portraits by score',async({page})=>{
+ const {server,source}=projectedRoom()
+ server.room.state.rolePools!.enemy!.Top=['164']
+ for(const entry of source.catalogue.entries){
+  if(entry.role==='Top')entry.games=entry.championId==='2'?30000:entry.championId==='164'?20000:entry.games
+ }
+ await page.setViewportSize({width:1366,height:768})
+ await page.addInitScript(()=>localStorage.setItem('draftroom-show-best-fits','false'))
+ await connect(page,server,host,source)
+ await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
+ const row=page.getByRole('region',{name:'Top enemy picks'})
+ const first=row.locator('.pool-option .champion-choice').first()
+ await expect(first).toHaveAccessibleName('Pick Darius Top enemy')
+ await expect(first).toHaveAttribute('aria-description',/Suggested pick, 3rd most likely pick/)
+ await first.focus()
+ await expect(page.locator('.contribution-tooltip .pick-origin')).toContainText('3rd most likely pick')
+ await row.getByRole('button',{name:'Pick Camille Top enemy'}).focus()
+ await expect(page.locator('.contribution-tooltip .pick-origin')).toContainText('Pool')
+})
+
 test('two widths and preferences share one draft, never the local suggestions',async({page,browser,baseURL})=>{
  const {server,source}=projectedRoom()
  const small=await browser.newPage({baseURL,hasTouch:true,viewport:{width:390,height:844}})
@@ -140,11 +160,11 @@ test('two widths and preferences share one draft, never the local suggestions',a
   const legend=small.getByRole("button",{name:"Suggested picks",exact:true})
   await legend.tap()
   const help=small.locator(".suggestion-legend .board-flyout")
-  await expect(help).toContainText("By popularity")
+  await expect(help).toContainText("Most likely pick")
   await expect(help).not.toContainText("Balanced pick")
   await legend.tap()
   await expect(help).toHaveCount(0)
-  await expect(row(small).locator(".pool-option .champion-choice").first()).toHaveAttribute("aria-description",/Suggested pick, By popularity/)
+  await expect(row(small).locator(".pool-option .champion-choice").first()).toHaveAttribute("aria-description",/Suggested pick, (?:Most|[0-9]+(?:st|nd|rd|th) most) likely pick/)
   const before=await page.locator('.advantage-label > b').innerText()
   expect(await small.locator('.advantage-label > b').innerText()).toBe(before)
   expect(await row(page).locator('.pool-option').count()).toBeGreaterThan(await row(small).locator('.pool-option').count())
@@ -269,7 +289,7 @@ test('mixed candidates share one ranking, with source labels and a keyboard lege
  await expect(row.last()).toHaveAttribute('data-champion','164')
  await row.first().hover()
  const tip=page.locator('.contribution-tooltip')
- await expect(tip.locator('.pick-origin')).toContainText('Best for team')
+ await expect(tip.locator('.pick-origin')).toContainText('Best pick')
  await expect(tip.locator('.part-value')).toHaveText(['+2.50','+0.00'])
  await expect(tip.locator('.contribution-estimated')).toHaveCount(8)
  expect((await tip.boundingBox())!.width).toBe(392)
@@ -285,7 +305,7 @@ test('mixed candidates share one ranking, with source labels and a keyboard lege
  await expect(help).toHaveCount(0)
  await expect(legend).toBeFocused()
  await legend.hover()
- await expect(help).toContainText('Most popular')
+ await expect(help).toContainText('Most likely pick')
 })
 
 for(const supplied of [true,false]){

@@ -2031,18 +2031,76 @@
   border-color: var(--gold);
   background: #e6bf7b12;
 }
+.uxa .pair-header h3 + small {
+  display: block;
+  white-space: nowrap;
+}
 .uxa .matrix-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 10px;
   --unit: 30px;
 }
-.uxa .matrix-grid > div > div {
+.uxa .matrix-grid > * {
   display: grid;
   justify-items: center;
-  font-size: 12px;
-  gap: 4px;
+  align-content: start;
+  grid-template-rows: 30px 21px auto;
   min-height: 85px;
+  margin: 0 4px;
+  padding: 3px 0;
+  gap: 4px;
+  font-size: 12px;
+  white-space: normal;
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+.uxa .matrix-grid button,
+.uxa .matrix-grid button:not(:disabled):hover {
+  color: inherit;
+  background: transparent;
+  border-color: transparent;
+}
+.uxa .matrix-grid button[aria-pressed=true],
+.uxa .matrix-grid button[aria-pressed=true]:hover {
+  border-color: #768ca9;
+  background: #9dc9fd0c;
+}
+.uxa .matrix-grid .positive { color: var(--positive); }
+.uxa .matrix-grid .negative { color: var(--negative); }
+.uxa .matrix-grid .neutral { color: #d5e1ed; }
+.uxa .matrix-grid .muted { color: var(--muted); }
+.uxa .pair-readout,
+.uxa .pair-readout > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.uxa .pair-readout {
+  background: #172538;
+  color: #b6c8db;
+  border-top: 1px solid #34475e;
+  min-height: 44px;
+  padding: 9px 16px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.uxa .pair-readout strong { color: #e7f0fc; }
+.uxa .pair-readout b { font-size: 14px; }
+.uxa .pair-readout span span {
+  border-left: 1px solid #465b72;
+  padding-left: 10px;
+}
+@media (max-width: 1000px) {
+  .uxa .pair-readout {
+    min-height: 62px;
+    gap: 4px;
+    padding: 7px 10px;
+    font-size: 11.5px;
+  }
+  .uxa .pair-readout > span { width: 100%; }
+  .uxa .pair-readout span span { border: 0; padding: 0; text-align: right; }
 }
 .uxa .modalfoot {
   justify-content: end;
@@ -2121,8 +2179,10 @@ body:has(.uxa dialog[open]) {
     overflow-wrap: anywhere;
   }
   .uxa .matrix-grid {
-    grid-template-columns: repeat(5, 1fr);
     padding: 6px;
+  }
+  .uxa .matrix-grid > * {
+    margin: 0 1px;
   }
   .uxa .matrix-grid small {
     font-size: 9px;

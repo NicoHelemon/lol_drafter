@@ -29,38 +29,41 @@ export default function SuggestedPicks({
             Your pool gets the first available spots. Suggestions fill the rest. All displayed candidates are
             then sorted together by Individual score.
           </p>
-          {projected && prioritize && (
+          {projected ? (
             <>
+              {prioritize ? (
+                <p>
+                  <strong>
+                    <SuggestionStar /> Best pick
+                  </strong>{' '}
+                  gives this team the highest projected draft advantage among eligible picks. If it also ranks
+                  first by probability, only Best pick is shown.
+                </p>
+              ) : (
+                <p>With Prioritize fit off, suggestions follow pick probability alone.</p>
+              )}
               <p>
                 <strong>
-                  <SuggestionStar /> Best for team
+                  <SuggestionStar /> Most likely pick
                 </strong>{' '}
-                gives this team the best projected draft advantage among eligible picks.
+                ranks first by pick probability for this role in the current draft.
               </p>
+              {prioritize && (
+                <p>
+                  <strong>
+                    <SuggestionStar /> Balanced pick
+                  </strong>{' '}
+                  combines popularity with a positive gain in team advantage over the baseline for this role.
+                </p>
+              )}
               <p>
                 <strong>
-                  <SuggestionStar /> Most popular
-                </strong>{' '}
-                is the most likely pick for this role after accounting for Solo Queue pick rates and the other
-                roles.
-              </p>
-              <p>
-                <strong>
-                  <SuggestionStar /> Balanced pick
-                </strong>{' '}
-                balances popularity with a positive effect on this team’s projected advantage.
+                  <SuggestionStar /> 2nd most likely pick
+                </strong>
+                , <strong>3rd most likely pick</strong>, etc. The number shows the probability rank among all
+                eligible champions for this role, including those in your pool.
               </p>
             </>
-          )}
-          {projected ? (
-            <p className={prioritize ? 'frequency-fill' : undefined}>
-              <strong>
-                <SuggestionStar /> By popularity
-              </strong>{' '}
-              {prioritize
-                ? 'fills remaining spots by frequency when no further pick offers a positive gain.'
-                : 'uses frequency alone to choose suggestions while Prioritize fit is off.'}
-            </p>
           ) : (
             <p>
               Without projections, suggestions use{' '}

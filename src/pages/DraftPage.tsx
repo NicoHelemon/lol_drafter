@@ -109,7 +109,7 @@ export default function DraftPage({ view={reason:"Fictional data."},onObserve,to
       </DraftProgress>
       {screenshot}
       <BoardPopover className="room-preferences" title="Draft settings" label={<><Icon name="sliders"/><span className="sr-only">Draft settings</span></>}>
-       <label data-hint="Balance team advantage and popularity when filling spare spots. Turn off for frequency alone. All candidates are sorted together by Individual score."><input type="checkbox" checked={prioritizeFit} onChange={e=>{const enabled=e.target.checked;setPrioritizeFit(enabled);setActiveTooltip(null);try{if(persistPreferences)localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Prioritize fit</label>
+       <label data-hint="Balance team advantage and popularity when filling spare spots. Turn off to use pick probability alone. All candidates are sorted together by Individual score."><input type="checkbox" checked={prioritizeFit} onChange={e=>{const enabled=e.target.checked;setPrioritizeFit(enabled);setActiveTooltip(null);try{if(persistPreferences)localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Prioritize fit</label>
       </BoardPopover>
       {tools}
       </div>

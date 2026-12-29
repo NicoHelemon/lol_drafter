@@ -8,6 +8,7 @@ import { compile, project } from '../src/projection/engine';
 import { checkedMoments } from '../src/projection/moments';
 import { contributionLabels, scoreLabel } from '../src/components/roomScore';
 import {
+  suggestionLabel,
   displayOrder,
   alternatives,
   roomLineup,
@@ -314,14 +315,14 @@ it('marks the two tails of the eligible individual scores even with an impossibl
   expect(s.values[ids[2]].fit).toBeUndefined();
   // The first choice wins both criteria, even though it appears only once.
   expect(s.frequent[0]).toBe(ids[0]);
-  expect(s.values[ids[0]].reason).toBe('Best for team');
-  expect(s.values[ids[1]].reason).toBe('By popularity');
+  expect(suggestionLabel(s, ids[0], true)).toBe('Best pick');
+  expect(suggestionLabel(s, ids[1], true)).toBe('2nd most likely pick');
   table.general[1] = 3;
   set(3, 0.2);
   const mixed = slot();
-  expect(mixed.values[ids[1]].reason).toBe('Most popular');
-  expect(mixed.values[ids[3]].reason).toBe('Balanced pick');
-  expect(mixed.values[ids[0]].reason).toBe('Best for team');
+  expect(suggestionLabel(mixed, ids[1], true)).toBe('Most likely pick');
+  expect(suggestionLabel(mixed, ids[3], true)).toBe('Balanced pick');
+  expect(suggestionLabel(mixed, ids[0], true)).toBe('Best pick');
   set(3, 0);
   table.general[1] = 1;
   set(1, -0.4999);
@@ -408,4 +409,27 @@ it('reproduces the Ambessa reference and reconciles opposite signs without negat
   expect(contributionLabels(0.015, 0.011, 0.004)).toEqual(['+0.01', '+0.01']);
   expect(contributionLabels(-0.002, -0.004, 0.002)).toEqual(['+0.00', '+0.00']);
   expect(contributionLabels(-0.018, -0.055, 0.037)).toEqual(['-0.06', '+0.04']);
+});
+
+it('uses full probability ranks before pool reservations, capacity and Individual score sorting', () => {
+  const slot = run(blank()).slots[0];
+  slot.frequent = slot.hybrid = Array.from({ length: 21 }, (_, i) => String(i + 1));
+  const base = Object.values(slot.values)[0];
+  for (const id of slot.frequent) {
+    slot.values[id] = {
+      ...base,
+      individual: id === '3' ? 0.1004 : 0.1001,
+      reason: id === '1' ? 'best' : 'frequency',
+    };
+  }
+  for (const prioritize of [true, false]) {
+    const choices = alternatives(slot, ['2'], undefined, new Set(), 3, prioritize);
+    expect(choices.own).toEqual(['2']);
+    expect(displayOrder(slot, choices)).toEqual(['3', '1', '2']);
+    expect(suggestionLabel(slot, '1', prioritize)).toBe(prioritize ? 'Best pick' : 'Most likely pick');
+    for (const ordinal of ['2nd', '3rd', '4th', '11th', '12th', '13th', '21st']) {
+      expect(suggestionLabel(slot, String(parseInt(ordinal)), prioritize)).toBe(ordinal + ' most likely pick');
+    }
+    expect(suggestionLabel(slot, 'missing', prioritize)).toBeUndefined();
+  }
 });
