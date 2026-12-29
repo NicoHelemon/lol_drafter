@@ -7,7 +7,8 @@ export function useBoardPopover(
   close: () => void,
   button: RefObject<HTMLButtonElement | null>,
   panel: RefObject<HTMLDivElement | null>,
-  align: 'ban' | 'trigger' | 'center' | 'viewport-end' | 'advantage' = 'trigger',
+  align: 'ban' | 'trigger' | 'center' | 'viewport-end' | 'advantage' | 'swaps' = 'trigger',
+  opener?: RefObject<HTMLButtonElement | null>,
 ) {
   const dismiss = useRef(close);
   dismiss.current = close;
@@ -22,7 +23,7 @@ export function useBoardPopover(
       const rect = anchor.getBoundingClientRect(),
         below = innerHeight - rect.bottom - 14,
         above = rect.top - 14;
-      const up = below < box.scrollHeight && above > below;
+      const up = (align === "swaps" && above > 110) || below < box.scrollHeight && above > below;
       box.style.maxHeight =
         Math.max(100, Math.min(innerHeight * (align === 'center' ? 0.49 : 0.76), up ? above : below)) + 'px';
       const right =
@@ -54,7 +55,8 @@ export function useBoardPopover(
         e.preventDefault();
         e.stopPropagation();
         dismiss.current();
-        trigger?.focus({ preventScroll: true });
+        const originButton=opener?.current;
+        (originButton?.isConnected ? originButton : trigger)?.focus({ preventScroll: true });
       }
     }
     function drag() {
@@ -79,7 +81,7 @@ export function useBoardPopover(
       document.removeEventListener('focusin', outside);
       document.removeEventListener('keydown', escape, true);
     };
-  }, [open, button, panel, align]);
+  }, [open, button, panel, align, opener]);
 }
 
 export default function BoardPopover({

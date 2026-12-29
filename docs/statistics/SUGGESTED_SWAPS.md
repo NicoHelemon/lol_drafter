@@ -8,15 +8,11 @@ Suggested swaps est disponible en Open, Ranked et Tournament, y compris en obser
 
 Le seuil inclusif sur le gain brut est défini par `MIN_HIGHLIGHTED_SWAP_GAIN = 0.020` dans [swapActions](../../src/domain/swapActions.ts). Il ne change ni le classement ni la sélection de Pareto.
 
-- Sous le seuil pour les deux équipes, aucun indicateur ni bouton de détails.
-- Seule la meilleure permutation de chaque équipe atteignant le seuil marque ses portraits. Un échange simple au maximum de chaque côté se présente uniquement par des flèches.
-- Dès qu’une équipe atteint le seuil, on regarde les listes complètes des deux équipes. Plusieurs options dans une même équipe donnent **View alternatives**. Une permutation complexe sans alternative donne **View swaps**. Les détails restent repliés au départ et conservent aussi les gains sous le seuil.
+Dès qu’un camp atteint le seuil, **Suggested swaps** apparaît dans la barre inférieure, même pour un seul duo. Les flèches signalent uniquement la meilleure permutation de chaque camp atteignant le seuil. Le panneau permet de parcourir toutes les améliorations affichables des deux camps. Le survol ou le focus révèle les réaffectations et la variation signée du point de vue allié. Échap revient à la commande d’origine.
 
-Le survol ou le focus clavier des flèches montre les destinations et le gain. Échap ferme l’infobulle. Survoler une ligne du panneau souligne ses champions.
+Une flèche agit sur sa permutation exacte. Chaque ligne du panneau possède sa propre commande. Le tactile ajoute une confirmation préalable. Un observateur sans droits d’hôte peut examiner les recommandations. Tout joueur et l’hôte peuvent les proposer, même depuis un poste extérieur. Les titulaires humains des seuls postes alliés déplacés donnent leur accord dans un délai commun de cinq secondes. L’auteur compte uniquement s’il fait partie de ces titulaires. Sans autre accord requis, le changement est immédiat.
 
-Pour deux champions, les deux flèches réutilisent les permissions et la commande du glisser-déposer. On recherche un sens de déplacement autorisé et on vérifie les deux champions actuels. Le clic échange les champions immédiatement ou crée la demande habituelle entre deux propriétaires humains alliés (cinq secondes). Sur écran tactile, une confirmation indique d’abord les noms, destinations et modalités. Sans permission, la consultation reste possible. Les rôles des joueurs restent fixes. La version de Room invalide le dialogue et le contrôle de version existant dans `move_draft_pick` protège aussi contre les changements distants non encore reçus.
-
-À partir de trois champions, les flèches ouvrent uniquement le détail correspondant. Aucune décomposition en échanges successifs. Le calcul des suggestions et l’exploration des alternatives restent sans écriture.
+Le [flux de consentement collectif](../collective-swaps/README.md) applique tous les cycles en une seule opération annulable, sans modifier les joueurs, leurs rôles ou leurs pools. Le glisser-déposer manuel garde ses règles propres.
 
 ## Moteur
 
@@ -38,7 +34,7 @@ Une paire révélée modifiée exige au moins une direction mesurée dans chacun
 
 En cas de repli explicite de la barre sur les interactions révélées, la 4A réutilise `teamAdvantage` sur une copie locale des picks et vérifie `known === total` avec `scoreForTeam` pour chaque champion déplacé avant et après. Les dénominateurs 9 et 5 restent fixes.
 
-Seuls les gains positifs encore visibles à trois décimales sont retenus. Tri sur le gain brut décroissant, puis le nombre de déplacements croissant, puis la clé lexicographique des champions et postes dans l’ordre canonique. En parcourant ce tri, on garde chaque nouveau minimum strict du nombre de déplacements. L’ordre inverse donne la frontière de Pareto, du plus simple au plus complexe. Show all garde toutes les alternatives, ex æquo compris. Les indices et gains sont arrondis séparément à l’affichage.
+Seuls les gains positifs encore visibles à trois décimales sont retenus. Tri sur le gain brut décroissant, puis le nombre de déplacements croissant, puis la clé lexicographique des champions et postes dans l’ordre canonique. En parcourant ce tri, on garde chaque nouveau minimum strict du nombre de déplacements. Le moteur stocke la frontière de Pareto du plus simple au plus complexe. La vue courte la présente par gain décroissant, comme la liste complète. Show all garde toutes les alternatives, ex æquo compris. Les indices et gains sont arrondis séparément à l’affichage.
 
 ## Données et invalidation
 

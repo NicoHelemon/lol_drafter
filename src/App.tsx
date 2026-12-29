@@ -1,3 +1,4 @@
+import {suggestedSwap,type SuggestionCommand} from './lib/rooms';
 import { useProjection } from './projection/useProjection';
 import { currentRoomKey, forgetCurrentRoom, readShortcut } from './lib/currentRoom';
 import {useConfirmation} from './components/Modal';
@@ -421,7 +422,22 @@ export default function App() {
     if(!room||busy)return;
     await run(async()=>{try{setRoom(await setCandidates(room,team,role,pool));}catch(e){setRoom(await readRoom(room.id));throw e;}});
   }
+  const [,refreshExpiry]=useState(0);
+  const offers=(room?.suggested_swaps??[]).filter(q=>Date.parse(q.expires_at)>Date.now());
+  const expires=Math.min(...offers.map(q=>Date.parse(q.expires_at)));
+  useEffect(()=>{
+    if(!Number.isFinite(expires))return;
+    const timer=setTimeout(()=>refreshExpiry(n=>n+1),Math.max(0,expires-Date.now())+5);
+    return ()=>clearTimeout(timer);
+  },[expires]);
+  const request=offers.find(q=>q.required.includes(uid))??offers.find(q=>q.author===uid);
+  async function sendSuggestion(command:SuggestionCommand){
+    if(!room||busy)return;
+    await run(async()=>{try{setRoom(await suggestedSwap(room,command))}
+      catch(e){setRoom(await readRoom(room.id));throw e}});
+  }
   const pendingRoles=new Set([...pickSwaps,...swaps.filter(q=>q.phase==='live')].flatMap(r=>[r.from_role,r.to_role]));
+  for(const q of offers)for(const m of q.moves)pendingRoles.add(m.current.role);
   const pickerSaving=useRef(false);
   async function commitPicker(write:()=>Promise<Room>){
     if(busy||!room||pickerSaving.current)return false;
@@ -613,6 +629,8 @@ export default function App() {
               }}
               undoCount={room.undo_count??0} redoCount={room.redo_count??0} onHistory={action=>void historyAction(action)}
               claimRole={role=>void takeRole(role)} onSavePool={account?role=>void savePersonal(role):undefined}
+              swapRequest={request&&{request,respond:accept=>void sendSuggestion({requestId:request.id,accept})}}
+              onOffer={offer=>void sendSuggestion({offer})}
               onMove={championMove}
               onRoleMove={roleMove}
               pendingRoles={pendingRoles}

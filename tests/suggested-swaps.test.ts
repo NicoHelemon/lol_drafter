@@ -1,5 +1,5 @@
 import { swapAdvantage } from '../src/components/roomScore';
-import {detailsLabel,suggestedMove} from '../src/domain/swapActions';
+import {detailsLabel,localOffer,localReply} from '../src/domain/swapActions';
 import {expect,it} from 'vitest';
 import {swapFixture,synergy} from './fixtures/swaps';
 import {swapPlan,evaluateSwaps,rankSwaps,swapIndex,slot} from '../src/domain/suggestedSwaps';
@@ -132,27 +132,36 @@ it('shares pending reads, distinguishes omitted shards from empty rows, retries 
   expect(calls).toHaveLength(4);
 });
 
-it('keeps the entire list but conditions the detail control on raw gain and choice',()=>{
+it('keeps the entire list but conditions the detail control on raw gain even for a single duo',()=>{
   const [simple,triangle]=evaluate(swapFixture(3)).frontier;
   const small={...simple,gain:.01999},large={...simple,gain:.020};
   expect(detailsLabel([],[])).toBeNull();
   expect(detailsLabel([small,small],[])).toBeNull();
-  expect(detailsLabel([large],[large])).toBeNull();
-  expect(detailsLabel([large,small],[])).toBe('View alternatives');
-  expect(detailsLabel([],[triangle])).toBe('View swaps');
-  expect(detailsLabel([triangle],[large,small])).toBe('View alternatives');
+  expect(detailsLabel([large],[large])).toBe('Suggested swaps');
+  expect(detailsLabel([large,small],[])).toBe('Suggested swaps');
+  expect(detailsLabel([],[triangle])).toBe('Suggested swaps');
+  expect(detailsLabel([triangle],[large,small])).toBe('Suggested swaps');
 });
 
-it('uses an allowed drag direction only for a current pair of champions',()=>{
-  const s=swapFixture(3),[pair,triangle]=evaluate(s).frontier;
-  const [a,b]=pair.moves.map(m=>m.current);
-  expect(suggestedMove(s,'ally',triangle,()=>true)).toBeNull();
-  expect(suggestedMove(s,'ally',pair,()=>false)).toBeNull();
-  expect(suggestedMove(s,'ally',pair,()=>true)?.consent).toBe(false);
-  s.players=[{role:a.role,id:'a',name:'A',pool:[]},{role:b.role,id:'b',name:'B',pool:[]}];
-  expect(suggestedMove(s,'ally',pair,(_,from)=>from===b.role)).toEqual({from:b.role,to:a.role,consent:true});
-  s.picks.ally=s.picks.ally.filter(p=>p.role!==a.role);
-  expect(suggestedMove(s,'ally',pair,()=>true)).toBeNull();
+it('asks the sole other human and applies the entire cycle locally only after consent',()=>{
+  const state=swapFixture(3),[,triangle]=evaluate(state).frontier;
+  const role=triangle.moves[0].current.role;
+  state.players=[{role,id:'a',name:'A',pool:state.rolePools!.ally![role]!},{role:null,id:'b',name:'B',pool:[]}];
+  const room={state,version:0,id:'r',host_id:'b',slug:'test',name:'Test'};
+  const offer={...triangle,team:'ally' as const,projected:false};
+  const request=localOffer(room,'b',offer,0);
+  const q=request.suggested_swaps![0];
+  expect(q.required).toEqual(['a']);
+  expect(q.accepted).toEqual([]);
+  expect(()=>localReply(request,'b',q.id,true,1)).toThrow();
+  expect(()=>localReply(request,'a',q.id,true,5000)).toThrow();
+  const reply=localReply(request,'a',q.id,true,4999);
+  expect(reply.undo_count).toBe(1);
+  expect(reply.state.players).toEqual(state.players);
+  for(const {proposed} of triangle.moves)expect(reply.state.picks.ally).toContainEqual(proposed);
+  expect(localOffer(room,'a',offer).state).toEqual(reply.state);
+  state.picks.ally.pop();
+  expect(()=>localOffer(room,'b',offer)).toThrow();
 });
 
 it('displays unrounded allied changes independently of team gain and normalizes negative zero',()=>{

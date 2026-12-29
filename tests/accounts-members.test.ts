@@ -2,7 +2,7 @@ import {PGlite} from '@electric-sql/pglite';
 import {readFileSync,readdirSync} from 'node:fs';
 import {beforeAll,afterAll,beforeEach,afterEach,it,expect} from 'vitest';
 import {initialState} from '../src/data/provider';
-import {startDraft} from '../src/domain/progression';
+import {startDraft,advanceDraft,stage} from '../src/domain/progression';
 import {emptyPools} from '../src/lib/accounts';
 import type {Room,State,AccountProfile,Role} from '../src/domain/types';
 const ids=Array.from({length:13},(_,i)=>`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`);let db:PGlite;
@@ -226,4 +226,110 @@ it('032 preserves mixed occupants, private data and rank snapshots through parti
  expect(r.state.lineups?.ally).toEqual({Top:{id,name:'Scout',rank:'Silver II',main_role:'Mid'}});
  expect(r.state.rolePools?.ally?.Top).toEqual(['58']);
  expect(await profiles()).toEqual(saved);
+});
+
+// 035. Use the real Room RPCs and the complete trigger chain.
+async function swapRoom(){
+ let r=await room();
+ for(const uid of ids.slice(1,5)) r=await join(r,uid);
+ const roles=['Top','Jungle','Mid'] as const;
+ for(const [i,role] of roles.entries()) {
+  r=await claim(r,role,ids[i+1]);
+  r=(await as<{r:Room}>(ids[0],'select public.set_role_candidates($1,$2,$3,$4,$5) r',[r.id,'ally',role,['58','64','103'],r.version])).r;
+ }
+ r=await startOpen(r);
+ const s=structuredClone(r.state);
+ s.picks.ally=roles.map((role,i)=>({role,championId:['58','64','103'][i]}));
+ return save(r,s);
+}
+function offerFor(r:Room,n=2){
+ const seats=r.state.picks.ally.slice(-n);
+ return {team:'ally',before:0,after:.12,projected:true,
+  moves:seats.map((current,i)=>({current,proposed:{role:current.role,championId:seats[(i+1)%n].championId}}))};
+}
+const offerSwap=async(r:Room,uid=ids[1],offer=offerFor(r))=>
+ (await as<{r:Room}>(uid,'select public.propose_suggested_swap($1,$2,$3::jsonb) r',[r.id,r.version,JSON.stringify(offer)])).r;
+const answerSwap=async(r:Room,uid:string,yes=true,id=r.suggested_swaps![0].id)=>
+ (await as<{r:Room}>(uid,'select public.respond_suggested_swap($1,$2,$3) r',[r.id,id,yes])).r;
+
+it('035 permits outside proposals without votes and commits only once with atomic Undo/Redo',async()=>{
+ const r=await swapRoom(),q=await offerSwap(r);
+ expect(q.suggested_swaps![0]).toMatchObject({accepted:[],required:[ids[2],ids[3]]});
+ await fails(()=>answerSwap(q,ids[0]),'Only affected');
+ await fails(()=>answerSwap(q,ids[1]),'Only affected');
+ await fails(()=>offerSwap(q),'already pending');
+ await fails(()=>offerSwap(r),'Conflict');
+ await fails(()=>as(ids[2],"select public.move_draft_pick($1,'ally','Jungle','Mid',$2)",[r.id,q.version]),'already pending');
+ const a=await answerSwap(q,ids[2]);
+ expect(a.state).toEqual(r.state);
+ expect((await answerSwap(a,ids[2])).version).toBe(a.version);
+ const b=await answerSwap(q,ids[3]);
+ expect(b.state.picks.ally.map(p=>p.role)).toEqual(['Top','Mid','Jungle']);
+ expect(b.state.players).toEqual(r.state.players);
+ expect(b.undo_count).toBe(r.undo_count!+1);
+ expect(b.state.history.length).toBe(r.state.history.length+1);
+ await fails(()=>answerSwap(q,ids[3]),'expired');
+ const back=await control(b,'undo');
+ expect(back.state.picks).toEqual(r.state.picks);
+ expect((await control(back,'redo')).state.picks).toEqual(b.state.picks);
+});
+it('035 checks consent, refusal, expiry, cancellation and changed context for a three-way cycle',async()=>{
+ let r=await swapRoom();
+ const cycle=offerFor(r,3);
+ await fails(()=>offerSwap(r,ids[4],cycle),'Take a role');
+ r=await offerSwap(r,ids[1],cycle);
+ const q=r.suggested_swaps![0];
+ expect(q.accepted).toEqual([ids[1]]);
+ r=await answerSwap(r,ids[2]);
+ expect(r.suggested_swaps![0].expires_at).toBe(q.expires_at);
+ const rejected=await answerSwap(r,ids[3],false);
+ expect(rejected.state).toEqual(r.state);
+ expect(rejected.suggested_swaps).toEqual([]);
+ r=await offerSwap(rejected,ids[0],cycle);
+ expect(r.suggested_swaps![0].accepted).toEqual([]);
+ r=await answerSwap(r,ids[0],false);
+ r=await offerSwap(r);
+ await db.query("update public.rooms set suggested_swaps=jsonb_set(suggested_swaps,'{0,expires_at}',to_jsonb(now()-interval '1 minute')) where id=$1",[r.id]);
+ await fails(()=>answerSwap(r,ids[2]),'expired');
+ r=await offerSwap(r);
+ const s=structuredClone(r.state);s.bans.enemy[0]='266';
+ const changed=await save(r,s);
+ expect(changed.suggested_swaps).toEqual([]);
+ await fails(()=>answerSwap(r,ids[3]),'expired');
+ const pending=await offerSwap(changed,ids[1],cycle);
+ const applied=await answerSwap(await answerSwap(pending,ids[3]),ids[2]);
+ expect(applied.state.picks.ally.map(p=>p.role)).toEqual(['Mid','Top','Jungle']);
+});
+it('035 rejects invented, duplicate or ineligible assignments and direct writes',async()=>{
+ const r=await swapRoom(),bad=offerFor(r);
+ bad.moves[0].proposed.championId='266';
+ await fails(()=>offerSwap(r,ids[0],bad),'Ineligible');
+ bad.moves[0].proposed.championId='58';
+ await fails(()=>offerSwap(r,ids[0],bad),'Only selected');
+ bad.moves[0]=bad.moves[1];
+ await fails(()=>offerSwap(r,ids[0],bad),'Invalid swap');
+ await fails(()=>as(ids[1],"update public.rooms set suggested_swaps='[]' where id=$1",[r.id]),'permission denied');
+ await fails(()=>as(ids[1],"select public.commit_suggested_swap(r,'{}') from public.rooms r"),'permission denied');
+});
+
+it.each(['ranked','tournament'])('035 only rearranges already confirmed enemy picks in %s using the live pool',async mode=>{
+ let r=await room();
+ const pool={Top:['64'],Jungle:['58']};
+ r=await save(r,{...r.state,rolePools:{enemy:pool}});
+ r=(await as<{r:Room}>(ids[0],'select public.set_lobby_mode($1,$2,$3) r',[r.id,r.version,mode])).r;
+ r=await save(r,startDraft(r.state));
+ while(stage(r.state)?.kind!=='pick')r=await save(r,advanceDraft(r.state));
+ r=await save(r,advanceDraft({...r.state,picks:{ally:[{role:'Top',championId:'103'}],enemy:[]}}));
+ const picks=[{role:'Top',championId:'58'},{role:'Jungle',championId:'64'}] as const;
+ r=await save(r,advanceDraft({...r.state,picks:{...r.state.picks,enemy:[...picks]}}));
+ const offer={team:'enemy',before:0,after:-.1,projected:true,moves:picks.map((current,i)=>({current,proposed:{role:current.role,championId:picks[1-i].championId}}))};
+ if(mode==='ranked'){
+  await fails(()=>offerSwap(r,ids[0],offer),'Ineligible');
+  r=await save(r,{...r.state,rankedEnemyPools:pool});
+ }
+ const next=await offerSwap(r,ids[0],offer);
+ expect(next.state.picks.enemy.map(p=>p.role)).toEqual(['Jungle','Top']);
+ expect(next.state.draftHistory).toEqual(r.state.draftHistory);
+ expect(next.state.draftStep).toBe(r.state.draftStep);
+ expect((await control(next,'undo')).state.picks).toEqual(r.state.picks);
 });

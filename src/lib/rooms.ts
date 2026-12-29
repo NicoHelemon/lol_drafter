@@ -1,3 +1,4 @@
+import {localOffer,localReply,type SwapOffer} from '../domain/swapActions';
 import {claimImportedSeats} from '../domain/scouting';
 import {copyDraftState} from '../domain/stateCopy';
 import {trackDraft,controlLocalDraft,type DraftControl} from '../domain/draftHistory';
@@ -245,7 +246,9 @@ export function watchRoom(
   if (!supabase) {
     status("Local demo");
     const timer = setInterval(refresh, 20000);
-    return () => { active = false; clearInterval(timer); };
+    const sync=(e:StorageEvent)=>{if(e.key==='draftroom-demo')void refresh()};
+    window.addEventListener('storage',sync);
+    return () => { active = false; clearInterval(timer);window.removeEventListener('storage',sync); };
   }
   const channel = supabase
     .channel(`room:${id}`)
@@ -366,6 +369,7 @@ export async function moveLiveRole(room:Room,to:Role):Promise<Room> {
   const me=current.state.players.find(p=>p.id===actor);
   if(!me?.role||current.state.phase!=='live')throw Error('Choose a role during preparation first');
   if(me.role===to)return current;
+  if(reservedForSuggestion(current,me.role,to))throw Error('A swap is already pending');
   const pending=await readSwaps(room.id),picks=await readPickSwaps(room.id);
   if([...pending,...picks].some(q=>[q.from_role,q.to_role].some(r=>r===me.role||r===to)))throw Error('A swap is already pending');
   if(current.state.players.some(p=>p.role===to)){
@@ -405,11 +409,15 @@ export async function readPickSwaps(roomId:string):Promise<PickSwapRequest[]> {
   if(error) throw error;
   return data ?? [];
 }
+function reservedForSuggestion(room:Room,from:Role,to:Role){
+  return room.suggested_swaps?.some(q=>Date.parse(q.expires_at)>Date.now()&&q.moves.some(m=>[from,to].includes(m.current.role)));
+}
 export async function movePick(room:Room, team:Team, from:Role, to:Role):Promise<Room> {
   const actor=await identity();
   if (!supabase) {
     const current=await readRoom(room.id);
     if(current.version!==room.version) throw Error('Conflict: room updated. Please try again.');
+    if(team==='ally'&&reservedForSuggestion(current,from,to))throw Error('A swap is already pending');
     const [a,b]=pickOwners(current.state,from,to);
     if(team==='ally' && a && b && from!==to) {
       const pending=await readPickSwaps(room.id);
@@ -452,7 +460,7 @@ export async function claimRole(room:Room,role:Role|null):Promise<Room>{
 }
 export async function transferHost(room:Room,target:string):Promise<Room>{
  if(room.host_id!==await identity())throw Error('Only the host can transfer hosting');
- if(!supabase){const current=await readRoom(room.id);if(current.version!==room.version)throw Error('Conflict: room updated');if(!current.state.players.some(p=>p.id===target))throw Error('Choose a room member');const next={...current,host_id:target,version:current.version+1};localStorage.setItem('draftroom-demo',JSON.stringify(next));return next;}
+ if(!supabase){const current=await readRoom(room.id);if(current.version!==room.version)throw Error('Conflict: room updated');if(!current.state.players.some(p=>p.id===target))throw Error('Choose a room member');const next={...current,suggested_swaps:[],host_id:target,version:current.version+1};localStorage.setItem('draftroom-demo',JSON.stringify(next));return next;}
  const {data,error}=await supabase.rpc('transfer_host',{room_id:room.id,target_id:target,expected_version:room.version});if(error)throw error;return data as Room;
 }
 
@@ -461,4 +469,32 @@ export async function setLobbyMode(room:Room,mode:LobbyMode):Promise<Room>{
  if(!supabase)return saveRoom(room,selectLobbyMode(room.state,mode));
  const {data,error}=await supabase.rpc('set_lobby_mode',{room_id:room.id,expected_version:room.version,mode});
  if(error)throw error;if(!data)throw new RoomExpiredError();return data;
+}
+
+export type SuggestionCommand = {offer:SwapOffer} | {requestId:string;accept:boolean};
+export async function suggestedSwap(room:Room, command:SuggestionCommand):Promise<Room>{
+  if (supabase) {
+    const {data,error}='offer' in command
+      ? await supabase.rpc('propose_suggested_swap',{room_id:room.id,expected_version:room.version,offer:command.offer})
+      : await supabase.rpc('respond_suggested_swap',{room_id:room.id,request_id:command.requestId,accept:command.accept});
+    if(error?.code==='PGRST202')throw Error('Suggested swap actions require the Room database update.');
+    if(error)throw error;
+    return data as Room;
+  }
+  const actor=await identity();
+  async function write(){
+    const current=await readRoom(room.id);
+    if('offer' in command){
+      if(current.version!==room.version)throw Error('Conflict: room updated. Please try again.');
+      if(command.offer.team==='ally'){
+        const reserved=[...await readSwaps(room.id),...await readPickSwaps(room.id)];
+        if(command.offer.moves.some(m=>reserved.some(q=>[q.from_role,q.to_role].includes(m.current.role))))
+          throw Error('A swap is already pending');
+      }
+    }
+    const next='offer' in command?localOffer(current,actor,command.offer):localReply(current,actor,command.requestId,command.accept);
+    localStorage.setItem('draftroom-demo',JSON.stringify(next));
+    return next;
+  }
+  return navigator.locks?navigator.locks.request('draftroom-swap-'+room.id,write):write();
 }

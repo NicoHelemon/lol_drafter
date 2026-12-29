@@ -61,7 +61,7 @@ export const live: Article[] = [
       ],
       [
         'What changes together?',
-        'Undo restores picks, bans and turn progress for everyone. Candidate lists stay as edited. Reassigning occupied roles or moving picks between roles can clear the undo history.',
+        'Undo restores picks, bans and turn progress for everyone. Candidate lists stay as edited. A suggested swap takes one Undo, even when several champions move. Manual moves and role changes can clear the undo history.',
       ],
     ],
     keywords:
@@ -256,18 +256,22 @@ export const live: Article[] = [
       'Hover or focus the arrows to see the best eligible swap. Swaps start from the bar’s current advantage and use the same projections for open roles. When the bar falls back to revealed picks, swaps do too. **Change in draft advantage** always uses the allied perspective. A positive change favors allies and a negative change favors enemies.',
     sections: [
       [
-        'Two champions',
-        'Select an arrow to swap or request consent if you have permission. On touch, review the action before confirming. Players keep their roles.',
+        'Swap or propose',
+        'Select any green arrow to apply the best swap for that team. On touchscreens, review it and confirm. The host and seated players can propose any listed swap, even for other players. Spectators can inspect the details. Players keep their roles and pools.',
       ],
       [
         'More choices',
-        '**View alternatives** or **View swaps** opens the details when there are competing options or a complex move. A cycle of three or more champions is advisory. Use **Allied swaps** or **Enemy swaps** to compare the values before and after each swap. The change in parentheses uses unrounded values.',
+        'Open **Suggested swaps** beside **Suggested picks**. Compare the new champions and the change in **Draft advantage**. Select **Swap** or **Propose** on the exact row you want. The change in parentheses uses unrounded values.',
+      ],
+      [
+        'Who agrees?',
+        'Only allied players whose champion changes need to accept. Proposing counts as your approval if you are one of them. Everyone gets the same five seconds. The last approval moves all champions at once. A decline, cancellation, timeout or draft change cancels the request. Enemy picks and unoccupied roles require no votes.',
       ],
     ],
     details: [
       [
         'Reading the order',
-        'The initial list shows swaps that improve on every simpler option for that team. **Show all** ranks allied swaps by the largest increase and enemy swaps by the largest decrease. For example, +0.100 → −0.200 (−0.300) favors enemies.',
+        'The short list keeps swaps that improve on every simpler option. **Show all** includes smaller improvements too. Both lists put the biggest gain for that team first. For example, +0.100 → −0.200 (−0.300) favors enemies.',
       ],
       [
         'When arrows appear',
