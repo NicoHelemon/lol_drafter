@@ -70,8 +70,7 @@ export default function BanSuggestions({
                   aria-description={
                     'Ban score ' +
                     banValue(row.score, true) +
-                    ', draft advantage change ' +
-                    banValue(row.globalGain, true)
+                    (details ? ', draft advantage change ' + banValue(row.globalGain, true) : '')
                   }
                   onPointerMove={(e) => {
                     if (e.pointerType === 'mouse' && !e.buttons) inspect(id);
@@ -114,13 +113,15 @@ export default function BanSuggestions({
                 Ban score <b>{banValue(active.score, true)}</b>
               </span>
             </div>
-            <div className="sb-adv">
-              <span>Draft advantage</span>
-              <span>
-                {banValue(projection.mean)} <i>→</i> {banValue(active.after)}{' '}
-                <b>({banValue(active.globalGain, true)})</b>
-              </span>
-            </div>
+            {details && (
+              <div className="sb-adv">
+                <span>Draft advantage</span>
+                <span>
+                  {banValue(projection.mean)} <i>→</i> {banValue(active.after)}{' '}
+                  <b>({banValue(active.globalGain, true)})</b>
+                </span>
+              </div>
+            )}
           </div>
           {details && (
             <div className="sb-math">

@@ -126,7 +126,7 @@ export const live: Article[] = [
       ],
       [
         'Ban score',
-        'The smaller gain in allied advantage determines the ranking. One estimate blocks the champion for enemies alone. The other blocks it for both teams and is shown under **Draft advantage**. Replacing a ban starts with the old champion available again.',
+        'Select the info icon beside **Suggested bans** to see both gains in allied advantage and the pick chances before the ban. One estimate blocks the champion for enemies alone. **Draft advantage** shows the result for both teams losing access. The smaller gain determines the ranking. Replacing a ban starts with the old champion available again.',
       ],
       [
         'Open',
