@@ -23,6 +23,7 @@ export default function DraftChampion({
   fit,
   pickDisabled = false,
   dragDisabled = false,
+  prioritize,
   automatic = false,
   bestFit = false,
   onPick,
@@ -51,6 +52,7 @@ export default function DraftChampion({
   onDeactivate: () => void;
   pickDisabled?: boolean;
   dragDisabled?: boolean;
+  prioritize: boolean;
   automatic?: boolean;
   bestFit?: boolean;
   pickLabel?: string;
@@ -60,6 +62,7 @@ export default function DraftChampion({
   dragging?: boolean;
 }) {
   const estimate=slot?.values[id]
+  const reason = !automatic ? undefined : prioritize ? estimate?.reason : slot ? 'By popularity' : undefined;
   const value=view.reason?result.value:estimate?.individual??null
   const pressed=useRef<number|null>(null)
   const label = value===null&&!view.reason?'—':scoreLabel(value),
@@ -116,6 +119,7 @@ export default function DraftChampion({
       data-fit={fit?.kind}
       data-best-fit={bestFit || undefined}
       data-champion={id}
+      data-suggestion-reason={reason}
       draggable={selected && !busy && !dragDisabled}
       onPointerDown={(e) => {
         if (e.pointerType !== 'mouse' && !(e.target as Element).closest('.swap-indicator')) onActivate();
@@ -160,7 +164,7 @@ export default function DraftChampion({
         aria-description={[
           selected && !pickDisabled ? 'Replace ' + names[id] : '',
           view.projection ? 'Individual score ' + (value===null?'unavailable':label) : '',
-          view.projection && !selected ? (automatic?'Suggested':'Pool') : '',
+          view.projection && !selected ? (automatic ? reason ? 'Suggested pick, '+reason : 'Suggested pick' : 'Pool') : '',
         ].filter(Boolean).join('. ') || undefined}
         aria-haspopup={selected && !pickDisabled ? 'dialog' : undefined}
         onClick={(e) => {
@@ -195,7 +199,7 @@ export default function DraftChampion({
           result={result}
           pairIndex={pairIndex}
           fit={fit}
-          automatic={automatic}
+          automatic={automatic} reason={reason}
           anchor={anchor.current}
         />
       )}

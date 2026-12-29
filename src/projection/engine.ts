@@ -80,7 +80,7 @@ export function project(data: ReturnType<typeof compile>, lineup: Lineup): Outco
   }
   const calc = checkedMoments(w, rows.flat(), K, C);
   if (!calc) return { reason: 'Picks, bans and pools leave no legal draft.' };
-  const { mu, mass, forced, incidentMean } = calc;
+  const { mu, mass, forced, incidentMean, bySlot } = calc;
   let known = 0;
   for (const [i, a] of picks.entries()) for (const b of picks.slice(i + 1)) known += K[a * E + b];
   const mean = picks.length === 10 ? known : mu;
@@ -104,7 +104,15 @@ export function project(data: ReturnType<typeof compile>, lineup: Lineup): Outco
     const values: Record<string, Estimate> = {};
     for (const a of row) {
       const ok = Number.isFinite(forced[a]);
+      // Keep the existing scalar result authoritative. The packed matrix
+      // stores raw interaction units (before division by nine), ally slots first.
+      const offset = a * fixed.length;
+      if (ok) {
+        for (let t = 0; t < fixed.length; t++)
+          bySlot[offset + t] *= (sign * TEAM_DENOMINATOR * INDIVIDUAL_DENOMINATOR) / 2;
+      }
       values[ids[a % C]] = {
+        offset,
         after: ok ? forced[a] : null,
         // Each pair in K counts both players with identical unit weights.
         // Undo the factor 2/5 and orient the incident score to the picker.
@@ -153,6 +161,16 @@ export function project(data: ReturnType<typeof compile>, lineup: Lineup): Outco
     const best = [...eligible].sort((a, b) => b.score - a.score || numeric(a.id, b.id))[0];
     const ranked = eligible.sort((a, b) => b.t - a.t || b.p - a.p || numeric(a.id, b.id));
     const hybrid = best ? [...new Set([best.id, frequent[0], ...ranked.map((e) => e.id)])] : [];
+    for (const { id, t } of eligible) {
+      values[id].reason =
+        id === best?.id
+          ? 'Best for team'
+          : id === frequent[0]
+            ? 'Most popular'
+            : t > 0
+              ? 'Balanced pick'
+              : 'By popularity';
+    }
     return { reference, personal: pools[r].length > 0, values, frequent, hybrid };
   });
   // Fixed slots have a point mass on their pick, not their reopened pool.
@@ -166,5 +184,5 @@ export function project(data: ReturnType<typeof compile>, lineup: Lineup): Outco
     total += (r < 5 ? 1 : -1) * expected;
   }
   if (!(Math.abs(total / TEAM_DENOMINATOR - mean) < 1e-8)) throw Error('Inconsistent individual scores');
-  return { projection: { mean, known, slots } };
+  return { projection: { mean, known, slots, interactions: bySlot, fixed } };
 }

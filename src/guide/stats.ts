@@ -33,10 +33,10 @@ export const stats: Article[] = [
     name: 'Champion scores',
     title: 'Why does a champion rank higher than another?',
     answer:
-      '**Individual score** averages a champion’s interactions with the other nine picks. It includes expected interactions for open roles. The matrix shows only revealed interactions. In **Revealed picks only** mode, the score uses those known interactions divided by nine. A positive score for an enemy champion favors the enemy. A strong lane matchup can be outweighed by weak interactions elsewhere.',
+      '**Individual score** averages a champion’s interactions with the other nine picks. **Revealed** sums interactions with known picks and **Estimated** sums expected interactions with open roles, each divided by nine. The matrix shows each interaction before division. These scores describe statistical compatibility, not win chances or a tier list. In **Revealed picks only** mode, the score uses those known interactions divided by nine. A positive score for an enemy champion favors the enemy. A strong lane matchup can be outweighed by weak interactions elsewhere.',
     image: 'grid',
     steps: [
-      'Hover or focus a candidate. Allies stay on the left and enemies on the right. **With** and **Against** follow the champion’s team. The counter shows known pairs out of nine.',
+      'Hover or focus a candidate. Allies stay on the left and enemies on the right. **With** and **Against** follow the champion’s team. Only documented pairs count toward coverage. Estimated cells turn into portraits as picks are revealed.',
       'For an available candidate, compare **Draft advantage** before and after the pick. The change in parentheses is mint when it favors allies and red when it favors enemies. Previewing a pick leaves the bar unchanged.',
     ],
     details: [
@@ -101,7 +101,7 @@ export const stats: Article[] = [
       ],
       [
         'Neither direction available',
-        'A dash marks an empty slot. **N/A** marks missing data for a revealed pair. A measured zero counts as known. Missing calibration makes adjusted scores unavailable.',
+        'Open slots show **Estimated** when a projection is available and a dash otherwise. **N/A** marks missing data for a revealed pair. A measured zero counts as known. Missing calibration makes adjusted scores unavailable.',
       ],
     ],
     note: 'An off-role pick can have less evidence behind it. Check coverage even when all ten champions are selected.',

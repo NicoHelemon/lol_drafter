@@ -167,14 +167,14 @@ test('a missing calibration keeps both preview values unavailable', async ({page
   await expect(page.locator('.advantage-label b')).toHaveText('N/A');
 });
 
-test('the bar explains the fallback on focus and the old stars and legend are gone',async({page})=>{
+test('the bar explains the fallback on focus and keeps stars off portraits',async({page})=>{
  await open(page,mirror('ally','blue'))
  const about=page.getByRole('button',{name:'About draft advantage'})
  await about.focus()
  await expect(page.getByRole('tooltip')).toContainText('Revealed picks only')
  await page.keyboard.press('Escape')
  await expect(about).toHaveAttribute('aria-expanded','false')
- await expect(page.locator('.suggestion-legend,.automatic-mark,.best-fit-mark')).toHaveCount(0)
+ await expect(page.locator('.draft-champion-tile .suggestion-star,.automatic-mark,.best-fit-mark')).toHaveCount(0)
 })
 
 test.describe('touch controls', () => {

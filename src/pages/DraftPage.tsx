@@ -2,6 +2,7 @@ import {Icon} from '../components/Visual';
 import BoardPopover from '../components/BoardPopover';
 import CompactPool from '../components/CompactPool';
 import './compact.css';
+import SuggestedPicks from '../components/SuggestedPicks';
 import SuggestedSwaps from '../components/SuggestedSwaps';
 
 import {rolePool,directPick} from '../domain/rolePools';
@@ -103,7 +104,7 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
       </DraftProgress>
       {screenshot}
       <BoardPopover className="room-preferences" title="Draft settings" label={<><Icon name="sliders"/><span className="sr-only">Draft settings</span></>}>
-       <label data-hint="Prioritize strong picks and frequent champions in spare slots. Turn off to choose by frequency alone."><input type="checkbox" checked={prioritizeFit} onChange={e=>{const enabled=e.target.checked;setPrioritizeFit(enabled);setActiveTooltip(null);try{if(persistPreferences)localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Prioritize fit</label>
+       <label data-hint="Balance team advantage and popularity when filling spare spots. Turn off for frequency alone. All candidates are sorted together by Individual score."><input type="checkbox" checked={prioritizeFit} onChange={e=>{const enabled=e.target.checked;setPrioritizeFit(enabled);setActiveTooltip(null);try{if(persistPreferences)localStorage.setItem('draftroom-show-best-fits',String(enabled));}catch{/* Keep the preference in memory if storage is unavailable. */}}}/> Prioritize fit</label>
       </BoardPopover>
       {tools}
       </div>
@@ -155,7 +156,7 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
           const render=(option:typeof options[number],close?:()=>void)=>{
             const tooltipKey=key+':'+option.id+(close?':expanded':'');
             return <DraftChampion key={option.id} id={option.id} role={role} team={team} state={state} result={option} pairIndex={pairIndex}
-                view={view} slot={slot} version={version} fit={slot?slot.values[option.id]?.fit:view.reason?exceptionalFit(option,reference,option.blocked):undefined} selected={option.selected} blocked={option.blocked} busy={busy || pending} pickDisabled={!editable} bestFit={bestFits.includes(option.id)} automatic={!option.selected&&!explicit.includes(option.id)} toggle={true}
+                view={view} slot={slot} version={version} fit={slot?slot.values[option.id]?.fit:view.reason?exceptionalFit(option,reference,option.blocked):undefined} selected={option.selected} blocked={option.blocked} busy={busy || pending} pickDisabled={!editable} bestFit={bestFits.includes(option.id)} prioritize={prioritizeFit} automatic={!option.selected&&!explicit.includes(option.id)} toggle={true}
                 dragDisabled={!canSelectPick(state,uid,host,team,role)}
                 active={activeTooltip===tooltipKey}
                 onActivate={()=>setActiveTooltip(tooltipKey)}
@@ -188,7 +189,7 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
               {pending&&!readOnly&&<span className="pick-pending-label">Swap pending</span>}
             </div>
             <CompactPool slot={slot} state={state} team={team} role={role} prioritize={prioritizeFit}
-              hold={'pending' in view || !!activeTooltip?.startsWith(key+':')} options={options} explicit={explicit} render={render} label={roleName(role)+' '+team} onClose={()=>setActiveTooltip(null)}/>
+              hold={activeTooltip?.startsWith(key+':') ? 'inspection' : 'pending' in view && 'pending'} options={options} explicit={explicit} render={render} label={roleName(role)+' '+team} onClose={()=>setActiveTooltip(null)}/>
             <button className="add-champion board-add"
                 aria-label={`Add ${roleName(role)}${team==='enemy'?' enemy':''} candidates`}
                 disabled={busy || pending} onClick={() => setPicker({kind:'candidates',team,role})}>+</button>
@@ -198,10 +199,11 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
       </div>
       </SuggestedSwaps>
       <div className="candidate-settings">
+       <SuggestedPicks prioritize={prioritizeFit} projected={!!view.projection}/>
        {'pending' in view ? <small role="status">Updating projections…</small> :
         view.reason ? <small role="status" className="projection-status">{view.reason} Revealed picks only.</small> : null}
        {(state.statisticsLoading||state.suggestionsLoading)&&<small role="status">{state.statisticsLoading?'Updating scores…':'Updating suggestions…'}</small>}
-       <BoardPopover label={<><Icon name="info" size={14}/> Score details</>}>{view.projection&&<p>Individual score includes expected interactions with future picks. The matrix shows revealed interactions only. Positive scores favor the champion’s team. Suggested picks fill spare places without changing your pool. Swaps use revealed picks only.</p>}<StatisticsNote state={state}/></BoardPopover>
+       <BoardPopover label={<><Icon name="info" size={14}/> Score details</>}>{view.projection&&<p>Individual score measures statistical compatibility with the other nine roles. Revealed and Estimated each contribute their sum divided by nine. Only documented pairs count toward coverage. Positive scores favor the champion’s team. These scores are neither win probabilities nor a tier list. Swaps use revealed picks only.</p>}<StatisticsNote state={state}/></BoardPopover>
       </div>
     </section>
   </section>;

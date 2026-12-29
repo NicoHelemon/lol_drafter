@@ -32,7 +32,8 @@ export function useHintPosition(anchor: HTMLElement, kind: 'command' | 'metric' 
         if (a.top >= h + 16) y = a.top - h - 8;
         else if (left(a) || right(a)) {
           x = left(a) && (!right(a) || a.left < innerWidth / 2) ? a.left - w - 8 : a.right + 8;
-          y = middle;
+          const bar = kind === 'inspection' && !grid ? document.querySelector('.team-advantage') : null;
+          y = bar ? Math.max(middle, bar.getBoundingClientRect().bottom + 8) : middle;
         } else y = a.top > innerHeight - a.bottom ? a.top - h - 8 : y;
       }
       const visible =

@@ -4,7 +4,7 @@ import { names } from './Champions';
 import { scoreForTeam, type candidates } from '../domain/candidates';
 import { unavailable } from '../domain/scoring';
 import type { State, Team, Role } from '../domain/types';
-import { alternatives, type Slot } from '../projection/room';
+import { alternatives, displayOrder, type Slot } from '../projection/room';
 
 type Option = ReturnType<typeof candidates>[number];
 
@@ -45,7 +45,7 @@ export default function CompactPool({
   state: State;
   team: Team;
   role: Role;
-  hold: boolean;
+  hold: false | 'pending' | 'inspection';
   prioritize: boolean;
   options: Option[];
   explicit: string[];
@@ -58,22 +58,34 @@ export default function CompactPool({
   const last = useRef<string[]>([]);
   const frozen = hold ? last.current : [];
   function choices(limit: number) {
-    const previous = frozen.filter((id) => id !== selected && !used.has(id));
+    const previous = hold === 'inspection' ? frozen : frozen.filter((id) => id !== selected);
     const existing = new Map(options.map((o) => [o.id, o]));
-    const fallback = arrangePool(options, explicit).map((o) => o.option.id);
-    let ids = fallback;
+    let ids: string[];
     if (slot) {
-      const { own, blocked, suggested } = alternatives(slot, explicit, selected, used, limit, prioritize);
-      ids = [...own, ...suggested, ...blocked];
+      ids = displayOrder(slot, alternatives(slot, explicit, selected, used, limit, prioritize));
+    } else {
+      // In revealed-only mode keep the previous membership on each side
+      // of the overflow boundary and the historical tie-break within it.
+      const fallback = arrangePool(options, explicit);
+      const visible = new Set(fallback.slice(0, limit).map(({ option }) => option.id));
+      const available = options.filter((o) => !o.selected && !o.blocked);
+      ids = [
+        ...available.filter((o) => visible.has(o.id)),
+        ...available.filter((o) => !visible.has(o.id)),
+        ...options.filter((o) => o.blocked),
+      ].map((o) => o.id);
     }
     // Keep the inspected order through asynchronous recalculation. Refresh the
     // actual scores, availability and permissions, never a stale option object.
     if (previous.length) {
-      const keep = previous.filter((id) => explicit.includes(id) || !slot || slot.values[id]);
-      const ordered = [...new Set([...keep, ...ids])].filter((id) => !used.has(id));
-      ids = ordered
-        .filter((id, i) => i < limit || explicit.includes(id))
-        .concat(ids.filter((id) => used.has(id)));
+      // Keep a newly blocked portrait in place, disabled, until inspection
+      // ends. Otherwise the next option could slide under a pressed pointer.
+      const retainedChoices = ids;
+      const retained = new Set(previous);
+      ids = [...previous];
+      for (const id of retainedChoices) {
+        if (!retained.has(id) && (explicit.includes(id) || ids.length < limit)) ids.push(id);
+      }
     }
     return ids.map((id) => ({
       option: existing.get(id) ?? {
@@ -85,7 +97,17 @@ export default function CompactPool({
       source: explicit.includes(id) ? 'Pool' : 'Suggested',
     }));
   }
-  return <PoolStrip items={choices} order={last} {...{ label, render, onClose }} />;
+  // A remote pick in this very role can retire a tile mid-gesture. Keep
+  // its grid position, never a second button for the selected champion.
+  return (
+    <PoolStrip
+      items={choices}
+      order={last}
+      label={label}
+      onClose={onClose}
+      render={(option, close) => option.selected ? null : render(option, close)}
+    />
+  );
 }
 
 export function PoolStrip<T extends { id: string; blocked?: boolean }>({
@@ -137,12 +159,8 @@ export function PoolStrip<T extends { id: string; blocked?: boolean }>({
       }}
     >
       <i className="pool-measure" aria-hidden="true" />
-      {items.slice(0, limit).map(({ option, source }, i) => (
-        <div
-          className="pool-option"
-          key={option.id}
-          data-divider={(i > 0 && source !== 'Pool' && items[i - 1].source === 'Pool') || undefined}
-        >
+      {items.slice(0, limit).map(({ option }) => (
+        <div className="pool-option" key={option.id}>
           {render(option)}
         </div>
       ))}

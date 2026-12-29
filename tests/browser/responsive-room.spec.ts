@@ -117,6 +117,14 @@ test('two widths and preferences share one draft, never the local suggestions',a
    await expect(client.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
    await expect(row(client).locator('.pool-more')).toHaveCount(0)
   }
+  const legend=small.getByRole("button",{name:"Suggested picks",exact:true})
+  await legend.tap()
+  const help=small.locator(".suggestion-legend .board-flyout")
+  await expect(help).toContainText("By popularity")
+  await expect(help).not.toContainText("Balanced pick")
+  await legend.tap()
+  await expect(help).toHaveCount(0)
+  await expect(row(small).locator(".pool-option .champion-choice").first()).toHaveAttribute("aria-description",/Suggested pick, By popularity/)
   const before=await page.locator('.advantage-label > b').innerText()
   expect(await small.locator('.advantage-label > b').innerText()).toBe(before)
   expect(await row(page).locator('.pool-option').count()).toBeGreaterThan(await row(small).locator('.pool-option').count())
@@ -227,4 +235,79 @@ test('projected fit labels use the full eligible catalogue even for a two-champi
   await expect(tip.locator('.fit-explanation')).toHaveText(description)
   await expect(tip.locator('.individual-score small')).toHaveCount(1)
  }
+})
+
+test('mixed candidates share one ranking, with source labels and a keyboard legend',async({page})=>{
+ const {server,source}=projectedRoom()
+ server.room.state.rolePools!.enemy!.Top=['164']
+ await page.setViewportSize({width:1366,height:768})
+ await connect(page,server,host,source)
+ await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
+ const top=page.getByRole('region',{name:'Top enemy picks'})
+ const row=top.locator('.pool-option .draft-champion-tile')
+ await expect(row.first()).toHaveAttribute('data-champion','122')
+ await expect(row.last()).toHaveAttribute('data-champion','164')
+ await row.first().hover()
+ const tip=page.locator('.contribution-tooltip')
+ await expect(tip.locator('.pick-origin')).toContainText('Best for team')
+ await expect(tip.locator('.part-value')).toHaveText(['+2.50','+0.00'])
+ await expect(tip.locator('.contribution-estimated')).toHaveCount(8)
+ expect((await tip.boundingBox())!.width).toBe(392)
+ expect((await tip.locator('.contribution-heading').boundingBox())!.height).toBe(81)
+ await row.last().locator('button').focus()
+ await expect(tip.locator('.pick-origin')).toHaveText('Pool')
+ await expect(tip.locator('.individual-score b')).toHaveText('-5.00')
+ const legend=page.getByRole('button',{name:'Suggested picks',exact:true})
+ await legend.press('Enter')
+ const help=page.locator('.suggestion-legend .board-flyout')
+ await expect(help).toContainText('Balanced pick')
+ await page.keyboard.press('Escape')
+ await expect(help).toHaveCount(0)
+ await expect(legend).toBeFocused()
+ await legend.hover()
+ await expect(help).toContainText('Most popular')
+})
+
+for(const supplied of [true,false]){
+ test('nine conditional estimates without picks or bans, pools '+supplied,async({page})=>{
+  const {server,source}=projectedRoom()
+  const s=server.room.state
+  s.picks.ally=[]
+  if(supplied)s.rolePools!.enemy!.Top=['122']
+  else {s.rolePools={};s.players[0].pool=[]}
+  await connect(page,server,host,source)
+  await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
+  const top=page.getByRole('region',{name:'Top enemy picks'})
+  await top.locator('.pool-option .champion-choice').first().focus()
+  const tip=page.locator('.contribution-tooltip')
+  await expect(tip.locator('.contribution-estimated')).toHaveCount(9)
+  await expect(tip.locator('.contribution-footer')).toContainText('0 / 9 pairs')
+  await expect(tip.locator('.coverage-note')).toContainText(supplied?'available pools':'based on Solo Queue')
+  await expect(tip.locator('.part-value').first()).toHaveText('+0.00')
+  await expect(tip.locator('.part-value').last()).toHaveText(await tip.locator('.individual-score b').innerText())
+ })
+}
+
+test('a simultaneous pick cannot move a different champion under a pressed pointer',async({page})=>{
+ const {server,source}=projectedRoom()
+ server.room.state.rolePools!.enemy!.Top=['122','164']
+ await connect(page,server,host,source)
+ const top=page.getByRole('region',{name:'Top enemy picks'})
+ await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
+ const tile=top.locator('.pool-option [data-champion="164"]')
+ await tile.hover()
+ const x=(await tile.boundingBox())!.x
+ await page.mouse.down()
+ server.room.state.picks.enemy=[{role:'Top',championId:'122'}]
+ server.room.version++
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+ await expect(top.locator('.tile-selected')).toHaveAttribute('data-champion','122')
+ await expect(page.locator('.draft-page')).toHaveAttribute('data-evaluation','expected')
+ await expect(top.locator('[data-champion="122"]')).toHaveCount(1)
+ expect((await tile.boundingBox())!.x).toBeCloseTo(x,0)
+ await page.mouse.up()
+ await page.mouse.move(1,1)
+ await expect(top.locator('.pool-option [data-champion="122"]')).toHaveCount(0)
+ expect(server.room.state.picks.enemy[0].championId).toBe('122')
+ expect(server.updates).toBe(0)
 })

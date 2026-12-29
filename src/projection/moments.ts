@@ -102,7 +102,8 @@ export function moments(w: Float64Array, requetes: number[], K: Float64Array, C:
   for (let m = 0; m < N; m++) T += q[m] * z[F ^ m];
   const mass = new Float64Array(E),
     forced = new Float64Array(E).fill(NaN),
-    incidentMean = new Float64Array(E).fill(NaN);
+    incidentMean = new Float64Array(E).fill(NaN),
+    bySlot = new Float64Array(E * R);
   for (let i = 0; i < requetes.length; i++) {
     const a = requetes[i],
       c = a % C,
@@ -138,11 +139,13 @@ export function moments(w: Float64Array, requetes: number[], K: Float64Array, C:
       const term = pair * w[b] * K[a * E + b];
       num += term;
       local += term;
+      bySlot[a * R + t] += term;
     }
     forced[a] = num / den;
     incidentMean[a] = local / den;
+    for (let t = 0; t < R; t++) bySlot[a * R + t] /= den;
   }
-  return { Z: z[F], mu: z[F] > 0 ? T / z[F] : NaN, mass, forced, incidentMean };
+  return { Z: z[F], mu: z[F] > 0 ? T / z[F] : NaN, mass, forced, incidentMean, bySlot };
 }
 
 // Recovery without inverse polynomials. Fix one edge a at a time and propagate
@@ -159,7 +162,8 @@ function direct(w: Float64Array, K: Float64Array, C: number, force?: number) {
     bit.flatMap((_, r) => (weights[r * C + c] ? [r * C + c] : [])),
   );
   const z = new Float64Array(N),
-    v = new Float64Array(N);
+    v = new Float64Array(N),
+    bySlot = new Float64Array(R);
   let mass = 0,
     sum = 0,
     local = 0;
@@ -184,10 +188,14 @@ function direct(w: Float64Array, K: Float64Array, C: number, force?: number) {
       sum += weights[a] * v[mask];
       // Only this traversal counts each pair touching the forced pick once.
       if (a === force) local = v[mask];
+      // In the reverse traversal the forced edge is certain. The mass
+      // containing partner a gives its share without another DP.
+      else if (force !== undefined)
+        bySlot[Math.floor(a / C)] += weights[a] * z[mask] * K[a * w.length + force];
     }
   const mu = sum / (2 * mass);
   if (!(mass > 0) || !Number.isFinite(mu)) throw Error('Unstable projection');
-  return { mass, mu, incidentMean: local / mass };
+  return { mass, mu, incidentMean: local / mass, bySlot: bySlot.map((v) => v / mass) };
 }
 
 // A small coefficient is not proof of infeasibility. Test a distinct-champion
@@ -214,7 +222,7 @@ export function checkedMoments(w: Float64Array, queries: number[], K: Float64Arr
   }
   if (!legal()) return null;
   const result = moments(w, queries, K, C);
-  const { mass, forced, incidentMean } = result;
+  const { mass, forced, incidentMean, bySlot } = result;
   // Bound cancellation relative to a row-normalised partition, not to game counts.
   const fragile = 1e-7;
   if (result.Z < fragile || !Number.isFinite(result.mu)) {
@@ -232,6 +240,7 @@ export function checkedMoments(w: Float64Array, queries: number[], K: Float64Arr
     mass[a] = stable.mass;
     forced[a] = stable.mu;
     incidentMean[a] = stable.incidentMean;
+    bySlot.set(stable.bySlot, a * R);
   }
   for (const a of queries)
     if (mass[a] < fragile || !Number.isFinite(forced[a]) || !Number.isFinite(incidentMean[a])) recover(a);

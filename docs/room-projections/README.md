@@ -4,12 +4,28 @@
 
 The captures use a simulated shared Room and the 18 December statistics in a production build. No real accounts or Room writes. The connection indicator reflects the mock backend without a live Realtime channel.
 
-- [1366 × 768, bar](bar-1366.webp)
-- [1366 × 768, enemy replacement](tip-1366.webp)
-- [1920 × 1080, allied addition](tip-1920.webp)
-- [390 × 844, full scrolling board](board-390.webp)
-- [390 × 844, touch explanation](bar-390.webp)
-- [390 × 844, touch inspection of Garen](tip-390.webp)
+| Viewport | Mixed board and personal pick | Enemy suggestion | Suggested picks |
+| --- | --- | --- | --- |
+| 1366 × 768 | [Ambessa](pool-1366.webp) | [Graves](tip-1366.webp) | [Hover](legend-1366.webp) |
+| 1920 × 1080 | [Ambessa](pool-1920.webp) | [Graves](enemy-1920.webp) | [Keyboard](legend-1920.webp) |
+| 390 × 844 | [Ambessa](tip-390.webp) | [Graves](enemy-390.webp) | [Touch](legend-390.webp) |
+
+[Full mobile board](board-390.webp) / [Allied addition](tip-1920.webp) / [Bar at 1366 px](bar-1366.webp) / [Bar on mobile](bar-390.webp)
+
+At 1366 px, allied Top has two pool picks and three suggestions. Read from Camille toward the left. Singed and K’Sante precede Ambessa and Malphite, with Garen last. On mobile, only the two pool picks fit. Their places are protected. The live-data example for Ambessa gives −0.21 revealed and +0.05 estimated for −0.16. The separate synthetic reference tests +0.02 and +0.03 for +0.05.
+
+## Conditional cells compared with a36d83f
+
+All 500 laboratory drafts produced the same team means, individual scores, forced means, probabilities, internal impacts and suggestion lists. Each legal matrix sum divided by nine reproduced the previous score within 1e−8.
+
+Engine time in milliseconds with the 18 December corpus already in memory. Each cell gives the median and interpolated p95 for 40 paired samples after ten warmups, alternating execution order on shared Linux. These figures exclude rendering and network time.
+
+| Scenario | a36d83f | With conditional cells |
+| --- | ---: | ---: |
+| Empty board | 91.06 / 132.18 | 96.13 / 136.35 |
+| Overlapping pools of eight | 8.49 / 14.22 | 9.42 / 13.97 |
+| Partial draft | 20.67 / 26.58 | 21.50 / 24.61 |
+| Complete draft | 5.83 / 16.93 | 6.37 / 20.65 |
 
 ## Original preview timings (2e11801)
 
@@ -28,6 +44,6 @@ Each row starts with zero picks. Overlapping pools give both teams the same eigh
 
 ## Failure and interaction checks
 
-The bar uses the allied perspective. Graves scores +0.60 for the enemy team and reduces allied advantage by 0.15. Garen scores −0.71 for the enemy team and increases allied advantage by 0.29. Both previews use the collective difference before rounding. The two values on a replacement card are independently rounded. Swaps still compare revealed interactions only. The practice board has no production snapshot and illustrates the fallback.
+The bar uses the allied perspective. Graves scores +0.60 for the enemy team and reduces allied advantage by 0.15. Garen scores −0.71 for the enemy team and increases allied advantage by 0.29. Both previews use the collective difference before rounding. Draft advantage before, after and change are rounded independently. The displayed individual contributions always add up to the displayed Individual score. Swaps still compare revealed interactions only. The practice board has no production snapshot and illustrates the fallback.
 
 The browser suite uses a small generated artifact and mocked shared Room. Compare two widths with different local preferences, keyboard selection, touch replacement, an exhausted pool and recovery, a response deliberately replayed after a later ban, and missing artifact fallback. Only the shared choices are saved. The board preserves the original direct-pick checks.

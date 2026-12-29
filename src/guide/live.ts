@@ -224,11 +224,11 @@ export const live: Article[] = [
     name: 'Suggested picks',
     title: 'Why do I see champions I never added?',
     answer:
-      'Your available pool comes first. Suggested picks fill the remaining space without joining your pool. The selected champion stays separate.',
+      'Available pool picks get the first spots. Suggestions fill the gaps without changing your pool or the forecast. All candidates are then sorted together by **Individual score** before rounding. The highest score is closest to the role on desktop.',
     image: 'grid',
     steps: [
-      'Hover or focus a portrait to see **Pool** or **Suggested**. Each group is sorted by **Individual score** before rounding.',
-      '**Prioritize fit** in **Draft settings** balances strong picks and likely picks. Switch it off to select suggestions by frequency alone on this device.',
+      'Hover or focus a portrait to see **Pool** or a gold star with the reason for a suggestion. Open **Suggested picks** at the bottom of the board for the legend.',
+      '**Prioritize fit** in **Draft settings** reserves **Best for team** and **Most popular**. A **Balanced pick** combines popularity with a positive team gain. **By popularity** fills remaining spots when there is no further positive gain. Switch the setting off to use frequency alone on this device. The display order still follows the score.',
     ],
     details: [
       [
