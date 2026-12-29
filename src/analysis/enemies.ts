@@ -1,3 +1,4 @@
+import type { PopulationMoments } from './expectation';
 import {banEffects,rankBans,type BanDiagnostics} from './bans';
 import {ROLES, type Role} from '../domain/types';
 import {hasLegalTeam, type PreparedAnalysis} from './model';
@@ -13,7 +14,7 @@ export interface Threat {
   status: Status;
   count: number;
   appearance: number;
-  presence: number;
+  presence: number | null;
   mean: number | null;
   impact: number | null;
   lift: number | null;
@@ -61,7 +62,7 @@ export function scenarioMasses(result: SimulationResult, teams: Uint16Array, byR
   return {rows,total};
 }
 
-function summarize(result: SimulationResult, prepared: Population, side: 'ally' | 'enemy') {
+function summarize(result: SimulationResult, prepared: Population, side: 'ally' | 'enemy', exact?: PopulationMoments) {
   const {championIds: ids, N} = result;
   const allied = side === 'ally';
   const {rows,total} = scenarioMasses(result, allied ? result.allyTeams! : result.teams, true, allied);
@@ -88,22 +89,31 @@ function summarize(result: SimulationResult, prepared: Population, side: 'ally' 
   const fraction = Math.max(0, Math.min(1, (tail - total.strictTail) / total.tied));
   const threats: Threat[] = [];
   roles.slice(offset,offset+5).forEach((pool, r) => {
-    // An unobserved option can be legal even when the sample only showed
-    // one champion. Prove feasibility by forcing that edge in the matching.
-    const possible = pool.filter(p => rows[r * ids.length + p.champion].count ||
-      (result.method === 'monte-carlo' && hasLegalTeam(roles.map((ps, j) => j === r + offset ? [p] : ps))));
+    const slot = exact?.slots[r + (allied ? 0 : 5)];
+    // The moment calculation already checks feasibility, including unobserved edges.
+    const possible = pool.filter(p => slot ? slot.values[ids[p.champion]].probability > 0
+      : rows[r * ids.length + p.champion].count ||
+        (result.method === 'monte-carlo' && hasLegalTeam(roles.map((ps, j) => j === r + offset ? [p] : ps))));
     for (const p of pool) {
       const a = rows[r * ids.length + p.champion];
+      const championId = ids[p.champion];
+      const value = slot?.values[championId];
+      const sparse = result.method === 'monte-carlo' && a.count < MIN_APPEARANCES;
       const status: Status = !possible.includes(p) ? 'impossible'
         : possible.length === 1 ? 'fixed'
+        : exact ? 'ranked'
         : !a.count ? 'unseen'
-        : result.method === 'monte-carlo' && a.count < MIN_APPEARANCES ? 'rare' : 'ranked';
-      const appearance = a.mass / total.mass;
-      const presence = status === 'fixed' ? 1 : Math.min(1, (a.strictTail + fraction * a.tied) / tail);
-      const mean = a.count === N ? result.mean : a.mass ? a.scoreSum / a.mass : null;
-      threats.push({championId: ids[p.champion], role: ROLES[r], status, count: a.count,
-        appearance, presence, mean, impact: mean === null ? null : mean - result.mean,
-        lift: appearance ? presence / appearance : null});
+        : sparse ? 'rare' : 'ranked';
+      const sampledAppearance = a.mass / total.mass;
+      const appearance = status === 'fixed' ? 1 : value?.probability ?? sampledAppearance;
+      const presence = status === 'fixed' ? 1 : exact && sparse ? null
+        : Math.min(1, (a.strictTail + fraction * a.tied) / tail);
+      const overall = exact?.mean ?? result.mean;
+      const mean = status === 'fixed' ? overall : value ? value.after
+        : a.count === N ? result.mean : a.mass ? a.scoreSum / a.mass : null;
+      threats.push({championId, role: ROLES[r], status, count: a.count,
+        appearance, presence, mean, impact: mean === null ? null : mean - overall,
+        lift: sampledAppearance && presence !== null ? presence / sampledAppearance : null});
     }
   });
   return {threats,rows,total};
@@ -163,14 +173,14 @@ function orderedIndices({teams, allyTeams, scores}: SimulationResult) {
 }
 
 export async function enemyDiagnostics(result: SimulationResult, prepared: Population,
-  checkpoint: () => Promise<void>): Promise<EnemyDiagnostics> {
-  const enemy = summarize(result, prepared, 'enemy');
+  checkpoint: () => Promise<void>, exact?: PopulationMoments): Promise<EnemyDiagnostics> {
+  const enemy = summarize(result, prepared, 'enemy', exact);
   await checkpoint();
   const {teams, allyTeams, scores} = result;
-  const allied = !result.symmetric && allyTeams && prepared.joint ? summarize(result, prepared, 'ally') : undefined;
+  const allied = !result.symmetric && allyTeams && prepared.joint ? summarize(result, prepared, 'ally', exact) : undefined;
   if (allied) await checkpoint();
   const symmetric = !!result.symmetric;
-  const suggestions = symmetric ? [] : rankBans(
+  const suggestions = symmetric ? [] : exact?.bans ?? rankBans(
     banEffects(result,enemy.total.mass,enemy.rows,allied?.rows),result.method==='monte-carlo');
 
   const next = orderedIndices(result);

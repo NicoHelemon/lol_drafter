@@ -12,22 +12,26 @@ export default function CalculationDetails({ answer, context }: { answer: Answer
   const { result: stats, loading, timings, fixed } = answer;
   const joint = !!stats.allyTeams;
   const exact = stats.method === 'exact';
+  const estimated = stats.meanMethod === 'monte-carlo';
   const contributions = stats.contributions;
   return (
     <ReportDialog label="Calculation details">
       <div className="analysis-diagnostics">
-        <div className="method-line">
-          <b>{exact ? 'Exact' : 'Monte Carlo'}</b>
-          <span>
-            {stats.N.toLocaleString('en-US')}{' '}
-            {exact
-              ? stats.N === 1
-                ? 'legal matchup'
-                : joint
-                  ? 'legal matchups'
-                  : 'legal enemy compositions'
-              : 'simulated draws'}
-          </span>
+        <div className={exact ? 'method-line' : 'method-line estimated-distribution'}>
+          {exact ? (
+            <>
+              <b>Exact</b>
+              <span>
+                {stats.N.toLocaleString('en-US')}{' '}
+                {stats.N === 1 ? 'legal matchup' : joint ? 'legal matchups' : 'legal enemy compositions'}
+              </span>
+            </>
+          ) : (
+            <>
+              <b>{estimated ? 'Estimated expected advantage' : 'Exact expected advantage'}</b>
+              <span>Distribution estimated from {stats.N.toLocaleString('en-US')} simulated drafts</span>
+            </>
+          )}
         </div>
         <div className="breakdown">
           <dl>
@@ -45,7 +49,7 @@ export default function CalculationDetails({ answer, context }: { answer: Answer
             </div>
             <div className="gold">
               <dt>{fixed ? 'Draft advantage' : 'Expected advantage'}</dt>
-              <dd>{formatIndex(contributions.sum)}</dd>
+              <dd>{formatIndex(stats.mean)}</dd>
             </div>
           </dl>
           <dl>
@@ -98,9 +102,12 @@ export default function CalculationDetails({ answer, context }: { answer: Answer
           {!exact && (
             <>
               <p>
-                Pick rankings require {MIN_APPEARANCES} {stats.symmetric ? 'weighted draws' : 'draws'} per
-                champion and role. Bans require 100 enemy appearances, 100 remaining matchups and both gains above
-                2.5 paired standard errors.
+                {estimated
+                  ? 'Exact calculation unavailable. Pick rankings, tail presence and Lift require '
+                  : 'Appearance, Average, Impact and ban gains are exact. Tail presence and Lift require '}
+                {MIN_APPEARANCES} {stats.symmetric ? 'weighted draws' : 'draws'} per champion and role.
+                {estimated &&
+                  ' Bans require 100 enemy appearances, 100 remaining matchups and both gains above 2.5 paired standard errors.'}
               </p>
               {stats.symmetric && (
                 <p>

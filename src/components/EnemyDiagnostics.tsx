@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
-import type { SimulationResult } from '../analysis/simulation';
+import type { AnalysisResult } from '../analysis/expectation';
 import { MIN_APPEARANCES, WORST_LIMIT, type EnemyDiagnostics, type Threat } from '../analysis/enemies';
-import { signed, tone, formatIndex, worstExamples } from '../analysis/presentation';
+import { signed, tone, formatGain, formatIndex, worstExamples } from '../analysis/presentation';
 import { ROLES, type Team, type Role } from '../domain/types';
 import { roleName } from '../domain/roles';
 import { RolePic, Face, ReportDialog } from './analysis/UI';
@@ -33,7 +33,7 @@ function metrics(allied: boolean): [Metric, string, string][] {
       tail + ' 10% presence',
       'Share of the ' +
         tail.toLowerCase() +
-        ' 10% of outcomes containing this pick. Tied scores share the remaining probability proportionally. Lift compares this share with appearance.',
+        ' 10% of outcomes containing this pick. Tied scores share the remaining probability proportionally. Lift divides this share by overall appearance in the same distribution. For simulated tails both frequencies use the sample.',
     ],
   ];
 }
@@ -51,7 +51,7 @@ function useTableState(ascending: boolean, initialRole = 'all') {
 
 type Props = {
   data: EnemyDiagnostics;
-  result: SimulationResult;
+  result: AnalysisResult;
   onBan: (id: string) => void;
   working: boolean;
   full: boolean;
@@ -96,6 +96,7 @@ export function Insights({ data, result, onSelect, ...actions }: Props) {
     .filter((t) => t.status === 'ranked')
     .sort(
       (a, b) =>
+        Number(a[sort.key] === null) - Number(b[sort.key] === null) ||
         (a[sort.key]! - b[sort.key]!) * (sort.ascending ? 1 : -1) ||
         ROLES.indexOf(a.role) - ROLES.indexOf(b.role) ||
         Number(a.championId) - Number(b.championId),
@@ -166,11 +167,11 @@ export function Insights({ data, result, onSelect, ...actions }: Props) {
           <BanTable
             {...actions}
             data={data.bans}
-            sampled={sampled}
+            sampled={result.meanMethod === 'monte-carlo'}
             order={order}
             setOrder={setOrder}
             limit={banLimit}
-            more={() => setBanLimit(banLimit + 20)}
+            more={() => setBanLimit(data.bans.suggestions.length)}
           />
         ) : (
           <>
@@ -241,9 +242,20 @@ export function Insights({ data, result, onSelect, ...actions }: Props) {
                           )}
                         </td>
                         <td data-label={allied ? 'Best 10%' : 'Worst 10%'}>
-                          <MetricHelp text={'Lift ' + t.lift!.toFixed(2) + '× compared with overall appearance.'}>
-                            {percent(t.presence)}
-                          </MetricHelp>
+                          {t.presence === null || t.lift === null ? (
+                            <MetricHelp
+                              label={'Tail statistics unavailable for ' + names[t.championId]}
+                              text={`Presence and Lift require ${MIN_APPEARANCES} ${result.symmetric ? 'weighted draws' : 'draws'} in this role. Observed ${t.count.toLocaleString('en-US')}.`}
+                            >
+                              —
+                            </MetricHelp>
+                          ) : (
+                            <MetricHelp text={'Lift ' + t.lift.toFixed(2) + (sampled
+                              ? '×. Both frequencies use the same simulated drafts.'
+                              : '× compared with overall appearance.')}>
+                              {percent(t.presence)}
+                            </MetricHelp>
+                          )}
                         </td>
                         <td>
                           <button
@@ -382,7 +394,7 @@ const banColumns = [
   [
     'after',
     'After ban',
-    'Expected allied advantage after this ban, using the global gain. A new sample may differ.',
+    'Expected allied advantage after this ban, using the global gain.',
   ],
   ['enemy', 'Enemy presence', 'Chance the enemy team picks the champion in any role.'],
   ['ally', 'Ally presence', 'Chance the allied team picks the champion in any role.'],
@@ -462,13 +474,13 @@ function BanTable({
                     text={
                       names[row.championId] +
                       '. Global gain ' +
-                      signed(row.globalGain, 4) +
+                      formatGain(row.globalGain) +
                       ', enemy-only gain ' +
-                      signed(row.enemyGain, 4) +
+                      formatGain(row.enemyGain) +
                       '. Ban score uses the smaller gain. After ban uses the global gain.'
                     }
                   >
-                    <strong className={tone(row.score, 4)}>{signed(row.score, 4)}</strong>
+                    <strong className={tone(row.score, 4)}>{formatGain(row.score)}</strong>
                   </MetricHelp>
                 </td>
                 <td data-label="After ban">{signed(row.after, 4)}</td>

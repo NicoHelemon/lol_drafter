@@ -1,6 +1,8 @@
 import { rankPositiveBans, type BanEffect } from '../analysis/bans';
 import { checkedMoments } from './moments';
-import type { Lineup, Slot } from './room';
+import type { Lineup } from './room';
+
+export type ConditionalSlot = { values: Record<string, { probability: number; after: number | null }> };
 
 export function shortlist(effects: BanEffect[]) {
   const ranked = rankPositiveBans(effects);
@@ -11,11 +13,11 @@ export function shortlist(effects: BanEffect[]) {
 
 // Under uniqueness the events "champion c fills slot r" are disjoint. Their
 // probabilities and forced means are already available from the pick projection.
-export function roomBans(
+export function exactBanEffects(
   { ids, K, C }: { ids: string[]; K: Float64Array; C: number },
   weights: Float64Array,
-  { fixed, bans }: Lineup,
-  slots: Slot[],
+  { fixed, bans }: Pick<Lineup, 'fixed' | 'bans'>,
+  slots: ConditionalSlot[],
   mean: number,
   replacing?: string,
 ) {
@@ -70,5 +72,5 @@ export function roomBans(
       score: Math.min(globalGain, enemyGain),
     });
   }
-  return shortlist(effects);
+  return effects;
 }

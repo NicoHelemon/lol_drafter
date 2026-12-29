@@ -35,3 +35,6 @@ export function histogramScale(peak:number){
  const top=Math.min(1,4*Math.round(target/(4*unit))*unit);
  return {top,precision:Math.max(0,decimals-2)};
 }
+
+export const formatGain = (value: number) =>
+  value > 0 && signed(value, 4) === '+0.0000' ? '< +0.0001' : signed(value, 4);

@@ -43,7 +43,7 @@ export const analysis: Article[] = [
         'Use **Restore reference** to recover the original setup, seed and results. Reloading the data clears the reference.',
       ],
     ],
-    note: 'Changes use unrounded values. A ban excludes the champion from both teams. A higher Expected advantage does not predict a change in win probability.',
+    note: 'Changes use unrounded values. Check the method on each side. With exact means, only Worst 10% average and Favorable drafts are subject to sampling noise. A ban excludes the champion from both teams. A higher Expected advantage does not predict a change in win probability.',
     keywords: 'compare ban difference reference restore comparison before after baseline',
     related: ['bans', 'insights', 'worst'],
   },
@@ -70,7 +70,7 @@ export const analysis: Article[] = [
     details: [
       [
         'Which picks qualify?',
-        'Guaranteed and impossible picks cannot be ranked. Monte Carlo rankings require 200 appearances per champion and role, using weighted counts for mirrored draws. Ties at a tail boundary share the remaining probability proportionally.',
+        'Guaranteed and impossible picks cannot be ranked. Exact Impact includes rare and unseen legal options. Simulated tail presence and Lift require 200 appearances per champion and role, with weighted counts for mirrored draws. Lift uses both frequencies from the same sample. If the exact calculation fails, estimated rankings also require 200 appearances. Ties at a tail boundary share the remaining probability proportionally.',
       ],
     ],
     keywords: 'allied picks impact enemy threats appearance presence lift worst matchups best 10% rank',
@@ -84,18 +84,18 @@ export const analysis: Article[] = [
       'The ban must help after removing that champion from both teams and also help when only enemy appearances are removed. A strong allied option can cancel the benefit.',
     sections: [
       [
-        'Compare the estimates',
-        'The **Ban score** is the smaller of the two gains. **After ban** estimates **Expected advantage** once the champion is excluded from both teams. All roles count together.',
+        'Compare the gains',
+        'The **Ban score** is the smaller of the two gains. **After ban** gives **Expected advantage** once the champion is excluded from both teams. All roles count together.',
       ],
       [
         'Try the change',
-        '**Ban** adds the exclusion to both sides and updates the active analysis. A previous composition ranking needs a new search. A new simulation can differ from the estimate.',
+        '**Ban** adds the exclusion to both sides and updates the active analysis. A previous composition ranking needs a new search. With unchanged constraints, an exact mean should match **After ban**.',
       ],
     ],
     details: [
       [
         'Evidence required',
-        'At least one legal outcome must remain and both gains must be positive. In simulation, at least 100 enemy appearances and 100 remaining scenarios are required. Each gain must exceed 2.5 times its paired standard error. Structurally symmetric pools produce no suggested bans.',
+        'At least one legal outcome must remain and both gains must be positive. Only when exact gains are unavailable do estimated bans require at least 100 enemy appearances and 100 remaining scenarios. Each estimated gain must exceed 2.5 times its paired standard error. Structurally symmetric pools produce no suggested bans.',
       ],
     ],
     keywords: 'suggested bans ban score global gain after ban enemy presence recommendation',

@@ -26,6 +26,7 @@ async function backend(page: Page, registered = false) {
   });
   const server = {
     large: false,
+    rare: false,
     sid: analysisSnapshot,
     shards: 0,
     pointerReads: 0,
@@ -95,7 +96,13 @@ async function backend(page: Page, registered = false) {
         catalogue.entries = ROLES.flatMap((role, r) =>
           champions
             .slice(r * 16, r * 16 + 14)
-            .map((c) => ({ role, championId: c.id, games: 10000, lanePercent: 50, pickPercent: 5 })),
+            .map((c, i) => ({
+              role,
+              championId: c.id,
+              games: server.rare && i ? 5000000 : 10000,
+              lanePercent: 50,
+              pickPercent: 5,
+            })),
         );
       value = { catalogue };
     } else if (path.endsWith('/statistics_shards')) {
@@ -829,6 +836,39 @@ test('enemy panels use the original distribution, filter locally and stay filter
   await settled(page);
   await expect(page.getByLabel('Filter enemy picks by role')).toHaveValue('Mid');
 });
+test('exact mean with simulated tails keeps rare choices last in both tail sorts and compares with enumeration', async ({ page }) => {
+  const server = await backend(page);
+  server.large = server.rare = true;
+  await page.goto('/analysis');
+  await example(page);
+  await analyze(page);
+  const details = await diagnostics(page);
+  expect(details).toContain('Exact expected advantage');
+  expect(details).toContain('Distribution estimated from 100,000 simulated drafts');
+  await page.getByLabel('Filter enemy picks by role').selectOption('Top');
+  await page.locator('.insights .more').click();
+  const rows = page.locator('.enemy-threats tbody tr');
+  const sort = button(page, 'Sort by Worst 10% presence');
+  for (const direction of ['descending', 'ascending']) {
+    await sort.press('Enter');
+    await expect(page.locator('.enemy-threats th').nth(4)).toHaveAttribute('aria-sort', direction);
+    await expect(rows.last().locator('td').nth(4)).toHaveText('—');
+    await expect(rows.first().locator('td').nth(4)).toContainText('%');
+  }
+  await rows.last().getByRole('button', { name: /Tail statistics unavailable/ }).focus();
+  await expect(page.getByRole('tooltip')).toContainText('200 draws');
+  await page.keyboard.press('Escape');
+  await button(page, 'Set as reference').click();
+  await batch(page, 'Add enemy Top candidate', ['Camille']);
+  await settled(page);
+  expect(await diagnostics(page)).toContain('legal enemy compositions');
+  await button(page, 'Compare').click();
+  const compare = page.getByRole('dialog', { name: 'Compare' });
+  await expect(compare).toContainText('Reference / Exact mean, simulated distribution');
+  await expect(compare).toContainText('Current / Exact /');
+  await expect(compare).toContainText('Only Worst 10% average and Favorable drafts');
+});
+
 test('Monte Carlo enemy panels expand independently on mobile', async ({ page }) => {
   const server = await backend(page);
   server.large = true;

@@ -1,3 +1,4 @@
+import {createAnalysisFinalizer} from "../src/analysis/expectation";
 import {describeSymmetric} from '../src/analysis/symmetric';
 import {symmetricPools,banEffects,rankBans} from '../src/analysis/bans';
 import type {SimulationResult} from '../src/analysis/simulation';
@@ -32,7 +33,7 @@ async function run(i:SearchInput,simulate=false){
   expect(rows.reduce((n,t)=>n+t.appearance,0)).toBeCloseTo(1,10);
   expect(rows.reduce((n,t)=>n+t.appearance*(t.mean??0),0)).toBeCloseTo(result.mean,10);
   expect(rows.reduce((n,t)=>n+t.appearance*(t.impact??0),0)).toBeCloseTo(0,10);
-  expect(rows.reduce((n,t)=>n+t.presence,0)).toBeCloseTo(1,10);
+  expect(rows.reduce((n,t)=>n+t.presence!,0)).toBeCloseTo(1,10);
  }
  return {...result,...diag};
 }
@@ -63,7 +64,7 @@ it('mirrors the complete distribution with flex picks and swapped sides',async()
    const mirror=y.threats.find(t=>t.championId===pick.championId&&t.role===pick.role)!;
    expect(pick.appearance).toBeCloseTo(mirror.appearance,12);
    expect(pick.impact).toBeCloseTo(-mirror.impact!,12);
-   expect(pick.presence).toBeCloseTo(mirror.presence,12);
+   expect(pick.presence).toBeCloseTo(mirror.presence!,12);
    expect(pick.lift).toBeCloseTo(mirror.lift!,12);
   }
   expect(x.mean).toBeCloseTo(-y.mean,12);
@@ -421,5 +422,30 @@ it('weights mirrored support once and shares tied tail mass even at zero',async(
   expect(side.find(t=>t.championId==='1')).toMatchObject({count:199.5,status:'rare'});
   expect(side.find(t=>t.championId==='3')).toMatchObject({count:200,status:'ranked'});
   for(const t of side)expect(t.presence).toBeCloseTo(t.appearance,12);
+ }
+});
+
+it('matches joint enumeration on competing pools, excludes forced bans and preserves exact mirrors',async()=>{
+ const finish=createAnalysisFinalizer();
+ const mirror=ROLES.map((_,r)=>[String(r*2+1),String(r*2+2)]);
+ for(const config of [input(),input(a,[['122','86'],...b.slice(1)]),input(mirror,mirror)]){
+  const p=preparePool(c,config),exact=await run(config);
+  const sample=await analyzePool(p,42,noop,true);
+  const {result,enemies}=await finish(c,p,[],sample,noop);
+  expect(result.meanMethod).toBe('exact');
+  expect(result.mean).toBeCloseTo(exact.mean,12);
+  expect(enemies.bans.suggestions.map(x=>x.championId)).toEqual(exact.bans.suggestions.map(x=>x.championId));
+  for(const side of ['alliedPicks','threats'] as const)for(const [i,t] of enemies[side]!.entries()){
+   const row=exact[side]![i];
+   expect(t.appearance).toBeCloseTo(row.appearance,12);
+   expect(t.impact).toBeCloseTo(row.impact!,12);
+  }
+  if(sample.symmetric){
+   expect(result.mean).toBe(0);
+   expect(enemies.bans.suggestions).toEqual([]);
+   for(const [i,t] of enemies.threats.entries()){
+    expect(enemies.alliedPicks![i]).toMatchObject({lift:t.lift,presence:t.presence,impact:-t.impact!||0});
+   }
+  }
  }
 });

@@ -1845,6 +1845,9 @@
   gap: 8px 14px;
   padding: 16px 0;
 }
+.uxa .method-line.estimated-distribution span {
+  flex-basis: 100%;
+}
 .uxa .method-line b {
   color: var(--gold);
   background: #392f21;

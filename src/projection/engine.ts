@@ -1,4 +1,4 @@
-import { roomBans } from './bans';
+import { shortlist, exactBanEffects } from './bans';
 import { AnalysisCorpus, ANALYSIS_MIN_GAMES } from '../analysis/model';
 import { ROLE_SHARE_MIN } from '../domain/catalogue';
 import { ROLES } from '../domain/types';
@@ -183,6 +183,6 @@ export function project(
     total += (r < 5 ? 1 : -1) * expected;
   }
   if (!(Math.abs(total / TEAM_DENOMINATOR - mean) < 1e-8)) throw Error('Inconsistent individual scores');
-  const suggestions = banAction ? roomBans(data, w, lineup, slots, mean, banAction.replacing) : [];
+  const suggestions = banAction ? shortlist(exactBanEffects(data, w, lineup, slots, mean, banAction.replacing)) : [];
   return { projection: { mean, known, slots, interactions: bySlot, fixed, suggestions } };
 }

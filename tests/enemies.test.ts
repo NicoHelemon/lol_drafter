@@ -26,7 +26,7 @@ function identities(rows:Threat[], result:SimulationResult) {
     expect(sum(t=>t.appearance)).toBeCloseTo(1,12);
     expect(sum(t=>t.appearance*(t.mean??0))).toBeCloseTo(result.mean,12);
     expect(sum(t=>t.appearance*(t.impact??0))).toBeCloseTo(0,12);
-    expect(sum(t=>t.presence)).toBeCloseTo(1,12);
+    expect(sum(t=>t.presence!)).toBeCloseTo(1,12);
   }
 }
 
