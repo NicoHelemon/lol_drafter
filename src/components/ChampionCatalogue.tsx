@@ -21,6 +21,7 @@ type Props = {
   selectionLabel?: string;
   removeSuffix?: string;
   single?: boolean;
+  beforeGrid?: ReactNode;
 };
 
 export function CatalogueDialog({
@@ -86,6 +87,7 @@ export default function ChampionCatalogue({
   selectionLabel,
   removeSuffix = '',
   single = false,
+  beforeGrid,
 }: Props) {
   const [query, search] = useState(''),
     [filter, setFilter] = useState<Role | 'all'>(initialRole ?? 'all'),
@@ -302,6 +304,7 @@ export default function ChampionCatalogue({
           )}
         </div>
       )}
+      {!query.trim() && beforeGrid}
       <div className="cc-scroll" ref={grid}>
         <div className="champion-grid catalog">
           {(other < 0 ? choices : choices.slice(0, other)).map(card)}

@@ -48,3 +48,8 @@ export function contributionLabels(total: number, revealed: number, estimated: n
   const shown = Math.round((revealed * 100 + cents - estimated * 100) / 2);
   return [scoreLabel(shown / 100), scoreLabel((cents - shown) / 100)];
 }
+
+export function banValue(value: number, gain = false) {
+  const label = signedSwapValue(value);
+  return gain && value > 0 && label === '0.000' ? '< +0.001' : label;
+}

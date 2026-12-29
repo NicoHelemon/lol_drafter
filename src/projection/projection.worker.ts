@@ -59,7 +59,7 @@ self.onmessage = async ({ data: { id, job } }: MessageEvent<Request>) => {
   try {
     const data = await prepare(job.context);
     if (id !== latest) return;
-    reply = { id, ...project(data, job.lineup) };
+    reply = { id, ...project(data, job.lineup, job.banAction ?? false) };
   } catch {
     if (id !== latest) return;
     current = undefined;

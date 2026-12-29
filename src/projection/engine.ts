@@ -1,3 +1,4 @@
+import { roomBans } from './bans';
 import { AnalysisCorpus, ANALYSIS_MIN_GAMES } from '../analysis/model';
 import { ROLE_SHARE_MIN } from '../domain/catalogue';
 import { ROLES } from '../domain/types';
@@ -55,7 +56,11 @@ export function compile(corpus: AnalysisCorpus) {
 }
 
 // A reference may be empty even when the current draft has a legal completion.
-export function project(data: ReturnType<typeof compile>, lineup: Lineup): Outcome {
+export function project(
+  data: ReturnType<typeof compile>,
+  lineup: Lineup,
+  banAction: { replacing?: string } | false = {},
+): Outcome {
   const { ids, C, E, general, catalogue, K, covered } = data;
   const { fixed, pools, bans } = lineup;
   const banned = new Set(bans);
@@ -184,5 +189,6 @@ export function project(data: ReturnType<typeof compile>, lineup: Lineup): Outco
     total += (r < 5 ? 1 : -1) * expected;
   }
   if (!(Math.abs(total / TEAM_DENOMINATOR - mean) < 1e-8)) throw Error('Inconsistent individual scores');
-  return { projection: { mean, known, slots, interactions: bySlot, fixed } };
+  const suggestions = banAction ? roomBans(data, w, lineup, slots, mean, banAction.replacing) : [];
+  return { projection: { mean, known, slots, interactions: bySlot, fixed, suggestions } };
 }

@@ -7,7 +7,7 @@ export function useBoardPopover(
   close: () => void,
   button: RefObject<HTMLButtonElement | null>,
   panel: RefObject<HTMLDivElement | null>,
-  align: 'trigger' | 'center' | 'viewport-end' | 'advantage' = 'trigger',
+  align: 'ban' | 'trigger' | 'center' | 'viewport-end' | 'advantage' = 'trigger',
 ) {
   const dismiss = useRef(close);
   dismiss.current = close;
@@ -15,9 +15,10 @@ export function useBoardPopover(
     const trigger = button.current,
       box = panel.current;
     if (!open || !trigger || !box) return;
+    const origin = align === 'ban' ? trigger.parentElement! : trigger;
     function position() {
       if (!trigger || !box) return;
-      const anchor = align === 'advantage' ? trigger.closest('.team-advantage') ?? trigger : trigger;
+      const anchor = align === 'advantage' ? trigger.closest('.team-advantage') ?? trigger : origin;
       const rect = anchor.getBoundingClientRect(),
         below = innerHeight - rect.bottom - 14,
         above = rect.top - 14;
@@ -31,7 +32,7 @@ export function useBoardPopover(
               align === 'center' || align === 'advantage' ? rect.left + (rect.width + box.offsetWidth) / 2 : rect.right,
               innerWidth - 8,
             );
-      box.style.left = Math.max(8, right - box.offsetWidth) + 'px';
+      box.style.left = Math.max(8, align === 'ban' ? Math.min(rect.left,innerWidth - box.offsetWidth - 8) : right - box.offsetWidth) + 'px';
       box.style.top =
         Math.max(
           8,
@@ -43,7 +44,7 @@ export function useBoardPopover(
     }
     function outside(e: Event) {
       if (e.target instanceof Element && e.target.closest('.dr-confirm')) return;
-      if (e.target instanceof Node && !box?.contains(e.target) && !trigger?.contains(e.target))
+      if (e.target instanceof Node && !box?.contains(e.target) && !origin.contains(e.target))
         dismiss.current();
     }
     function escape(e: KeyboardEvent) {
@@ -63,7 +64,7 @@ export function useBoardPopover(
     position();
     const observer = new ResizeObserver(position);
     observer.observe(box);
-    observer.observe(trigger);
+    observer.observe(origin);
     window.addEventListener('resize', position);
     window.addEventListener('scroll', position, true);
     document.addEventListener('pointerdown', outside);

@@ -56,3 +56,24 @@ Each cell counts cases with an Excellent or Poor fit among the first six visible
 | Pool size 8 | 500 | 59 / 63 / 83 | 37 / 34 / 28 | 19 / 15 / 8 |
 
 At 0.50 without pools, Excellent appears in 86 / 77 / 75 cases, Poor in 6 / 6 / 6. Both can appear together. The hybrid selection favors strong options. These frequencies reflect the visible shortlist. The repeated cases and overlapping 14-day snapshots are correlated. They cannot establish predictive quality or an optimal threshold.
+
+## Suggested bans in Compact Rooms (5C.3)
+
+One worker result feeds the allied preview (up to three), the hover panel and the catalogue (up to ten). These are alternatives for one action. Roles, pick preferences and display capacity do not change the ranking. Use the same effective weights, forced picks and globally unique completions as the projected bar. For each champion sum the following over free slots in the excluded team(s).
+
+- Removed mass is the sum of the compatible pick probabilities p.
+- The gain is the sum of p × (current mean − forced mean), divided by one minus the removed mass.
+
+Uniqueness makes the events disjoint. Below 1e−6 remaining mass, re-evaluate the restricted problem with matching and stable moment recovery. A candidate with no legal continuation is skipped. An impossible reference disables suggestions and leaves manual entry available. A symmetric reference has zero global gain.
+
+Rank by the smaller of the enemy-only and global gains, both strictly above 1e−12. Break exact ties by ascending numeric ID. Keep scores at least one quarter of the best eligible raw score. This relative filter and the ten-entry limit only apply in Rooms. The change next to Draft advantage is the global gain. Round the two levels and the change independently to three decimals. Positive gains rounding to zero display as `< +0.001`.
+
+Open replacements use a separate local projection with the old ban released and excluded from the ranking. The live projection remains intact. Ranked and Tournament use the existing slot and team rules. Only the catalogue commits through the normal versioned Room save. A revision or target change remounts the options and clears touch confirmation. Nothing new is persisted or sent to participants.
+
+### December 17 reference checks
+
+- 1259 gives Yunara, Corki, Viktor. Fifth is Xayah with Ban score +0.004 and Draft advantage +0.017 → +0.044 (+0.027).
+- 1321 retains Olaf, Cho’Gath and Zeri.
+- 425 permits a manual ban of Aphelios, making the enemy ADC pool infeasible. Replacing it restores a valid reference with Ahri as an option. Undo restores the original preview.
+
+These checks use the laboratory snapshot and simulated Rooms. Current suggestions depend on the Room snapshot.

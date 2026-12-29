@@ -1,3 +1,4 @@
+import {advanceDraft} from '../../src/domain/progression';
 import {analysisFixture} from '../fixtures/analysis-state'
 import {compactFixture} from '../fixtures/compact-artifact'
 import {test,expect,type Page} from '@playwright/test';
@@ -310,4 +311,166 @@ test('a simultaneous pick cannot move a different champion under a pressed point
  await expect(top.locator('.pool-option [data-champion="122"]')).toHaveCount(0)
  expect(server.room.state.picks.enemy[0].championId).toBe('122')
  expect(server.updates).toBe(0)
+})
+
+function banRoom(){
+ const {server,source}=projectedRoom()
+ const s=server.room.state
+ s.picks.ally=[]
+ s.rolePools!.enemy!.Top=['122','164']
+ return {server,source,s}
+}
+
+test('allied preview, keyboard panel and selector share one next ban without committing early',async({page})=>{
+ const {server,source}=banRoom()
+ await page.setViewportSize({width:1366,height:768})
+ await connect(page,server,host,source)
+ const trigger=page.locator('.sb-trigger'), preview=page.locator('.sb-early button')
+ await expect(preview).toHaveAccessibleName('View Darius in suggested bans')
+ await page.getByLabel('Ban 1 ally').hover()
+ const panel=page.locator('.sb-short')
+ await expect(panel).toContainText('Darius')
+ await panel.locator('.sb-option').hover()
+ await page.keyboard.press('Escape')
+ await expect(trigger).toBeFocused()
+ await page.keyboard.press('Enter')
+ await page.keyboard.press('Tab')
+ await expect(preview).toBeFocused()
+ await page.keyboard.press('Tab')
+ await expect(panel.locator('.sb-info')).toBeFocused()
+ await page.keyboard.press('Enter')
+ await expect(panel).toContainText('Enemy-only gain')
+ await page.keyboard.press('Tab')
+ await expect(panel.locator('.sb-option')).toBeFocused()
+ await page.keyboard.press('Enter')
+ const option=page.getByRole('button',{name:'Ban Darius',exact:true})
+ await expect(option).toBeVisible()
+ expect(server.room.version).toBe(0)
+ const search=page.getByLabel('Search champions')
+ await search.fill('Aatrox')
+ await expect(page.locator('.sb-wide')).toHaveCount(0)
+ await search.fill('')
+ await option.press('Enter')
+ await expect(page.locator('.sb-wide')).toContainText('No suggested bans')
+ expect(server.room.state.bans.ally[0]).toBe('122')
+ await page.getByRole('button',{name:'Done'}).click()
+ await expect(preview).toHaveCount(0)
+ await page.getByLabel('Ban 1 enemy').click()
+ await expect(page.locator('.cc-scroll')).toBeVisible()
+ await expect(page.locator('.sb-wide')).toHaveCount(0)
+})
+
+test('manual pool exhaustion, virtual replacement and remote recovery',async({page})=>{
+ const {server,source,s}=banRoom()
+ s.rolePools!.enemy!.Top=['164']
+ s.rolePools!.enemy!.Jungle=['122','56']
+ await connect(page,server,host,source)
+ await page.getByLabel('Ban 1 ally').click()
+ const strip=page.locator('.sb-wide')
+ await expect(strip).toContainText('Darius')
+ await page.getByLabel('Search champions').fill('Camille')
+ await page.locator('.champion[aria-label="Camille"]').click()
+ await expect(strip).toContainText('Suggestions unavailable')
+ await page.getByRole('button',{name:'Done'}).click()
+ await page.getByLabel('Ban 1 ally').click()
+ await expect(strip).toContainText('Starting with Camille unbanned')
+ await expect(strip).toContainText('Darius')
+ expect(server.room.state.bans.ally[0]).toBe('164')
+ await page.keyboard.press('Escape')
+ server.room.state.bans.ally[0]=null
+ server.room.version++
+ await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+ await expect(page.locator('.sb-early button')).toHaveAccessibleName('View Darius in suggested bans')
+})
+
+test('remote pool edits during pointer and keyboard activation cannot commit a new suggestion',async({page})=>{
+ const {server,source,s}=banRoom()
+ await connect(page,server,host,source)
+ await page.locator('.sb-early button').click()
+ const option=page.locator('.sb-wide .sb-option').first()
+ await option.hover()
+ await page.mouse.down()
+ async function changePool(ids:string[]){
+  s.rolePools!.enemy!.Top=ids
+  server.room.version++
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+ }
+ await changePool(['86','164'])
+ await expect(option).toHaveAccessibleName('Ban Garen')
+ await page.mouse.up()
+ await option.focus()
+ await page.keyboard.down('Space')
+ await changePool(['122','164'])
+ await expect(option).toHaveAccessibleName('Ban Darius')
+ await page.keyboard.up('Space')
+ await expect(page.locator('.sb-wide')).toContainText('Darius')
+ expect(server.room.version).toBe(2)
+ expect(server.room.state.bans.ally.every(id=>!id)).toBe(true)
+})
+
+test('Ranked can still duplicate a manual ban across teams',async({page})=>{
+ const {server,source,s}=banRoom()
+ s.openDraft=false
+ s.rankedEnemyPools=s.rolePools!.enemy
+ s.bans.enemy[0]='86'
+ await connect(page,server,host,source)
+ await page.locator('.sb-early button').click()
+ await expect(page.locator('.sb-wide')).toContainText('Darius')
+ await page.getByLabel('Search champions').fill('Garen')
+ await page.locator('.champion[aria-label="Garen"]').click()
+ await expect(page.locator('.ally .bans img')).toHaveCount(1)
+ expect(server.room.state.bans.ally[0]).toBe('86')
+ await expect(page.locator('.sb-wide')).toContainText('Darius')
+})
+
+test('Tournament only previews the active allied ban in each phase',async({page})=>{
+ const {server,source,s}=banRoom()
+ s.openDraft=false
+ s.draftMode='tournament'
+ s.side='blue'
+ await connect(page,server,host,source)
+ const preview=page.locator('.sb-early button')
+ await expect(preview).toHaveCount(1)
+ for(const step of [1,6,10,13]){
+  while((s.draftStep??0)<step){
+   // Use the real checkpoints, skipping optional bans and locking the six picks.
+   if(s.draftStep===6)s.picks.ally.push({role:'Top',championId:'58'})
+   if(s.draftStep===7)s.picks.enemy.push({role:'Jungle',championId:'56'},{role:'Mid',championId:'84'})
+   if(s.draftStep===8)s.picks.ally.push({role:'Jungle',championId:'64'},{role:'Mid',championId:'103'})
+   if(s.draftStep===9)s.picks.enemy.push({role:'ADC',championId:'51'})
+   Object.assign(s,advanceDraft(s))
+  }
+  server.room.version++
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+  await expect(page.locator('.draft-progress')).toContainText((step+1)+'/17')
+  await expect(page.getByLabel('Ban 1 ally')).toBeDisabled()
+  await expect(preview).toHaveCount(step===13?1:0)
+ }
+ await preview.click()
+ await page.locator('.sb-wide .sb-option').click()
+ await expect(page.locator('.cc-dialog')).toHaveCount(0)
+ expect(server.room.state.bans.ally[4]).toBe('122')
+ expect(server.room.state.draftStep).toBe(14)
+})
+
+test.describe('mobile suggested bans',()=>{
+ test.use({viewport:{width:390,height:844},hasTouch:true})
+ test('a tap inspects, a new revision disarms, a second tap confirms',async({page})=>{
+  const {server,source,s}=banRoom()
+  await connect(page,server,host,source)
+  await page.locator('.sb-early button').tap()
+  const tile=page.locator('.sb-wide .sb-option')
+  await tile.tap()
+  await expect(page.locator('.sb-wide')).toContainText('Tap Darius again')
+  s.rolePools!.enemy!.Top=['86','164']
+  server.room.version++
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')))
+  await expect(tile).toHaveAccessibleName('Ban Garen')
+  await tile.tap()
+  await expect(page.locator('.sb-wide')).toContainText('Tap Garen again')
+  expect(server.room.version).toBe(1)
+  await tile.tap()
+  await expect(page.locator('.sb-wide')).toContainText('No suggested bans')
+  expect(server.room.state.bans.ally[0]).toBe('86')
+ })
 })

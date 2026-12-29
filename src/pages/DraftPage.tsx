@@ -8,9 +8,10 @@ import SuggestedSwaps from '../components/SuggestedSwaps';
 import {rolePool,directPick} from '../domain/rolePools';
 import {draftCandidates} from '../domain/automaticCandidates';
 import {teamAdvantage} from '../domain/teamScore';
-import {useProjection} from '../projection/useProjection';
+import type {View} from '../projection/useProjection';
+import TeamBans from '../components/TeamBans';
 import TeamAdvantage from '../components/TeamAdvantage';
-import {canPick,canBan,isRankedEnemy} from '../domain/progression';
+import {canPick,isRankedEnemy} from '../domain/progression';
 import {canSelectPick,canRequestPickMove} from '../domain/pickPermissions';
 import DraftProgress from '../components/DraftProgress';
 import {fitReference,exceptionalFit} from '../domain/exceptionalPicks';
@@ -21,7 +22,7 @@ import { roleName } from '../domain/roles';
 import { RoleIcon } from '../components/RoleIcon';
 import { candidates } from '../domain/candidates';
 import { record } from '../domain/state';
-import { names, Portrait } from '../components/Champions';
+import { names } from '../components/Champions';
 
 import DraftChampion from '../components/DraftChampion';
 import TeamSummary from '../components/TeamSummary';
@@ -36,6 +37,7 @@ function historyLabel(entry:string) {
 }
 
 interface Props {
+  view?:View;
   onObserve:()=>void;tools:React.ReactNode;screenshot:React.ReactNode;
   version: number;
   persistPreferences?: boolean;
@@ -47,11 +49,10 @@ interface Props {
   onSavePool?:(role:Role)=>void;claimRole:(role:Role)=>void;pendingRoles?: Set<Role>;undoCount:number;redoCount:number;onHistory:(action:'undo'|'redo')=>void;
 }
 type DragPick = { team: Team; role: Role; championId: string };
-export default function DraftPage({ onObserve,tools,screenshot,persistPreferences=true,version,state, uid, host, hostId, busy,readOnly=false,claimRole,onSavePool, change, setPicker, onMove,onRoleMove,undoCount,redoCount,onHistory, pendingRoles = new Set() }: Props) {
+export default function DraftPage({ view={reason:"Fictional data."},onObserve,tools,screenshot,persistPreferences=true,version,state, uid, host, hostId, busy,readOnly=false,claimRole,onSavePool, change, setPicker, onMove,onRoleMove,undoCount,redoCount,onHistory, pendingRoles = new Set() }: Props) {
   const associatedPlayers = new Map(state.players.map(player => [player.role, player]));
   const pairIndex=useMemo(()=>indexPairs(state.dataset.pairs),[state.dataset.pairs]);
   const [prioritizeFit,setPrioritizeFit]=useState(()=>{try{return !persistPreferences||localStorage.getItem('draftroom-show-best-fits')!=='false';}catch{return true;}});
-  const view=useProjection(state);
   const cells=useMemo(()=>new Map(ROLES.flatMap(role=>(['ally','enemy'] as Team[]).map(team=>{
     const slot=view.projection?.slots[ROLES.indexOf(role)+(team==='ally'?0:5)];
     const generated=slot?{pool:rolePool(state,team,role),bestFits:[]}:draftCandidates(state,team,role,prioritizeFit,pairIndex);
@@ -109,18 +110,11 @@ export default function DraftPage({ onObserve,tools,screenshot,persistPreference
       {tools}
       </div>
       <div className="draft-bans" role="region" aria-label="Bans">
-        {(['ally','enemy'] as Team[]).map(team => <section className={`team-bans ${team}${state.draftMode&&!state.openDraft&&state.bans[team].some((_,i)=>canBan(state,team,i))?' current-bans':''}`}  aria-label={team === 'ally' ? 'Ally bans' : 'Enemy bans'} key={team}>
-          <TeamSummary team={team} state={state} result={evaluation[team]}/><b>Bans</b><div className="bans">
-            {state.bans[team].map((id, slot) => <div key={slot}>
-              <button data-hint={id?names[id]:undefined} aria-label={`Ban ${slot + 1} ${team}`} disabled={busy||readOnly||!canBan(state,team,slot)} onClick={() => setPicker(state.openDraft?{kind:'bans',team,target:{slot,id}}:state.draftMode==='ranked'?{kind:'bans',team}:{kind:'ban',team,slot})}>
-                {id ? <Portrait id={id} /> : <span>+</span>}
-              </button>
-              {id&&state.openDraft && <button className="remove-ban" aria-label={`Remove ban ${names[id]}`} disabled={busy||readOnly||!canBan(state,team,slot)} onClick={() => void change(s => {
-                s.bans[team][slot] = null; return record(s,`Unbanned ${names[id]}`);
-              })}><Icon name="close" size={13}/></button>}
-            </div>)}
-          </div>
-        </section>)}
+        {(['ally','enemy'] as Team[]).map(team => (
+          <TeamBans key={team} {...{team,state,busy,readOnly,version,view,setPicker,change}}>
+            <TeamSummary team={team} state={state} result={evaluation[team]}/>
+          </TeamBans>
+        ))}
         <div className="draft-evaluation"><TeamAdvantage view={view} result={evaluation} side={state.side}/></div>
       </div>
       <p className={roleDrag||dragged?'draft-move-hint':'sr-only'} id="pick-move-help" role="status">{readOnly?'Hover champions to inspect scores.':roleDrag ? 'Choose a role. You keep your champion; another player must accept an exchange.' : dragged

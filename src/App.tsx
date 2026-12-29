@@ -1,3 +1,4 @@
+import { useProjection } from './projection/useProjection';
 import { currentRoomKey, forgetCurrentRoom, readShortcut } from './lib/currentRoom';
 import {useConfirmation} from './components/Modal';
 import {historyKey} from './components/keyboard';
@@ -73,8 +74,8 @@ import {
 export type Picker =
   | {kind:'pick';team:Team;role:Role;expected:string|null}
   | {kind:'candidates';team:Team;role:Role}
-  | {kind:'ban';team:Team;slot:number}
-  | {kind:'bans';team:Team;target?:{slot:number;id:string|null}};
+  | {kind:'ban';team:Team;slot:number;preview?:string}
+  | {kind:'bans';team:Team;preview?:string;target?:{slot:number;id:string|null}};
 const ScoutingLibrary=lazy(()=>import('./components/ScoutingLibrary').then(m=>({default:m.ScoutingLibrary})));
 const ScoutImportPicker=lazy(()=>import('./components/library/ImportPicker'));
 const libraryPage=/^\/library\/?$/.test(location.pathname);
@@ -375,6 +376,7 @@ export default function App() {
   const state = room?.state,
     host = room?.host_id === uid,
     readOnly=!!room&&!room.state.players.find(p=>p.id===uid)?.role&&!host;
+  const projection=useProjection(state?.phase==='live'?state:undefined);
   // Preserve local search across unrelated roster and side updates.
   useEffect(()=>{
     if(picker&&(readOnly||state?.phase!=='live'&&picker.kind!=='candidates'))setPicker(null);
@@ -588,7 +590,7 @@ export default function App() {
               }} removeProfile={(team,role)=>void loadScouting({team,role},null)}
             />
           ) : (
-            <DraftPage onObserve={()=>void takeRole(null)}
+            <DraftPage view={projection} onObserve={()=>void takeRole(null)}
               screenshot={host&&
                 state!.openDraft&&<ScreenshotImport key={room.id} state={state!} version={room.version} busy={busy} onImport={screenshotImport}/>}
               tools={host&&<>
@@ -655,7 +657,7 @@ export default function App() {
           </button>
         </div>
       )}
-      {picker&&room&&<RoomCatalogue saveRoom={saveRoom} setCandidates={setCandidates} picker={picker} room={room} uid={uid} busy={busy} error={error}
+      {picker&&room&&<RoomCatalogue view={projection} saveRoom={saveRoom} setCandidates={setCandidates} picker={picker} room={room} uid={uid} busy={busy} error={error}
         pendingRoles={pendingRoles} setPicker={next=>setPicker(prev=>prev?next:null)} commit={commitPicker}/>}
     </div>
   );
