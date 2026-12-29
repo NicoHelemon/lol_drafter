@@ -1,3 +1,5 @@
+import type { BanEffect } from '../analysis/bans';
+import { canBan } from '../domain/progression';
 import { rolePoolEntries } from '../domain/rolePools';
 import { type State } from '../domain/types';
 import type { AnalysisContext } from '../analysis/model';
@@ -9,6 +11,7 @@ export interface Lineup {
   bans: string[];
 }
 export interface Job {
+  banAction?: { replacing?: string };
   context: AnalysisContext;
   lineup: Lineup;
 }
@@ -30,6 +33,7 @@ export interface Slot {
   frequent: string[];
 }
 export interface Projection {
+  suggestions: BanEffect[];
   mean: number;
   known: number;
   slots: Slot[];
@@ -53,11 +57,15 @@ export function roomLineup(s: State): Lineup {
 }
 
 // Keep suggested choices and identifying information out of the payload.
-export function roomJob(s: State): Job | undefined {
+export function roomJob(s: State, replacing?: string): Job | undefined {
   if (!s.dataset.snapshotId || !s.shrinkage || !s.roleCatalogue) return;
+  const lineup = roomLineup(s);
+  const canAdd = s.bans.ally.some((id, i) => !id && canBan(s, 'ally', i));
+  if (replacing) lineup.bans = lineup.bans.filter((id) => id !== replacing);
   return {
+    banAction: replacing || canAdd ? { replacing } : undefined,
     context: { metadata: { ...s.dataset, pairs: [] }, model: s.shrinkage, catalogue: s.roleCatalogue },
-    lineup: roomLineup(s),
+    lineup,
   };
 }
 export function revision(s: State, job: Job) {

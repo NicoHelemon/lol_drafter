@@ -87,11 +87,16 @@ export function banEffects(result:SimulationResult,total:number,enemies:Moments[
   return effects;
 }
 
+export function rankPositiveBans<T extends BanEffect>(effects:T[]){
+  return effects.filter(x=>x.score>1e-12)
+    .sort((a,b)=>b.score-a.score || Number(a.championId)-Number(b.championId));
+}
+
 export function rankBans(effects:ReturnType<typeof banEffects>,sampled:boolean):BanEffect[]{
-  return effects.filter(x=>x.score>1e-12 && (!sampled || (
+  return rankPositiveBans(effects.filter(x=>!sampled || (
     x.enemyCount>=100 && x.remaining>=100 &&
     x.globalGain>2.5*x.globalSE && x.enemyGain>2.5*x.enemySE
-  ))).sort((a,b)=>b.score-a.score || Number(a.championId)-Number(b.championId))
+  )))
     .map(({championId,ally,enemy,globalGain,enemyGain,after,score})=>
       ({championId,ally,enemy,globalGain,enemyGain,after,score}));
 }

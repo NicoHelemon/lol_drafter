@@ -121,6 +121,14 @@ export const live: Article[] = [
     image: 'board',
     sections: [
       [
+        'Suggested bans',
+        'Hover over the allied ban row to compare options for your next ban. Select a portrait to open the catalogue, then choose there to confirm. On touchscreens, tap a suggestion in the catalogue twice. The list updates after each ban.',
+      ],
+      [
+        'Ban score',
+        'Select the info icon beside **Suggested bans** to see both gains in allied advantage and the pick chances before the ban. One estimate blocks the champion for enemies alone. **Draft advantage** shows the result for both teams losing access. The smaller gain determines the ranking. Replacing a ban starts with the old champion available again.',
+      ],
+      [
         'Open',
         'Keep choosing champions for the same team until all five slots are full or select **Done**. Use **×** on a ban to remove it.',
       ],
@@ -133,7 +141,7 @@ export const live: Article[] = [
         'Select the active ban slot on the indicated side. The host can choose **No ban** to pass that turn.',
       ],
     ],
-    keywords: 'ban champion add enter remove skip lock exclude',
+    keywords: 'ban champion add enter remove skip lock exclude suggested bans ban score',
     related: ['modes', 'undo', 'compare'],
   },
   {

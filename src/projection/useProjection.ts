@@ -3,20 +3,21 @@ import type { State } from '../domain/types';
 import { revision, roomJob, type Reply, type Outcome } from './room';
 
 export type View = Outcome | { pending: true; projection?: never; reason?: never };
-export function useProjection(state: State): View {
+export function useProjection(state?: State, replacing?: string): View {
   const input = useMemo(() => {
-    const job = roomJob(state);
+    if (!state) return;
+    const job = roomJob(state, replacing);
     return job && { job, key: revision(state, job) };
-  }, [state]);
+  }, [state, replacing]);
   const key = input?.key;
-  const loading = !input && !!state.statisticsLoading;
+  const loading = !input && !!state?.statisticsLoading;
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
     setTimedOut(false);
     if (!loading) return;
     const timer = window.setTimeout(() => setTimedOut(true), 15000);
     return () => clearTimeout(timer);
-  }, [loading, state.dataset.snapshotId]);
+  }, [loading, state?.dataset.snapshotId]);
   const worker = useRef<Worker | null>(null);
   const sequence = useRef(0);
   const [answer, setAnswer] = useState<{ key: string; value: Outcome }>();
@@ -26,7 +27,7 @@ export function useProjection(state: State): View {
       worker.current?.terminate();
       worker.current = null;
     },
-    [],
+    [!!state],
   );
   useEffect(() => {
     if (!input || !key) return;
@@ -74,6 +75,6 @@ export function useProjection(state: State): View {
   if (!input)
     return loading && !timedOut
       ? { pending: true }
-      : { reason: state.dataset.fictional ? 'Fictional data.' : 'Projection data unavailable.' };
+      : { reason: state?.dataset.fictional ? 'Fictional data.' : 'Projection data unavailable.' };
   return answer && answer.key === key ? answer.value : { pending: true };
 }

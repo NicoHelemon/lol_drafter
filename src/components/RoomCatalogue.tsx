@@ -1,3 +1,5 @@
+import { useProjection, type View } from '../projection/useProjection';
+import BanSuggestions from './BanSuggestions';
 import { useEffect } from 'react';
 import type { Picker } from '../App';
 import type { Room, Role } from '../domain/types';
@@ -13,6 +15,7 @@ import ChampionCatalogue, { CatalogueDialog } from './ChampionCatalogue';
 
 export default function RoomCatalogue({
   picker: p,
+  view,
   room,
   uid,
   pendingRoles,
@@ -24,6 +27,7 @@ export default function RoomCatalogue({
   commit,
 }: {
   picker: Picker;
+  view?: View;
   room: Room;
   uid: string;
   pendingRoles: Set<Role>;
@@ -76,6 +80,12 @@ export default function RoomCatalogue({
           : error;
   const disabled = busy || pending || locked || changed || !!banChanged;
   const close = () => setPicker(null);
+  const alliedBan = team === 'ally' && (p.kind === 'ban' || p.kind === 'bans');
+  const replacing =
+    alliedBan && p.kind === 'bans' && s.openDraft && !banChanged ? (p.target?.id ?? undefined) : undefined;
+  // A replacement has a different reference, including when the current draft
+  // is impossible. Keep the live board's projection and caches untouched.
+  const replacement = useProjection(replacing ? s : undefined, replacing);
   useEffect(() => {
     // A successful first ban changes its target before the next free slot is selected.
     // Only close a continuous Open session once no free slots remain.
@@ -106,7 +116,7 @@ export default function RoomCatalogue({
     );
     if (ok) {
       if (p.kind === 'ban') close();
-      else if (p.target) setPicker({ kind: 'bans', team });
+      else if (p.target || p.preview) setPicker({ kind: 'bans', team });
     }
     return ok;
   }
@@ -115,7 +125,7 @@ export default function RoomCatalogue({
     if (p.kind === 'candidates') return void choose(id);
     if (p.kind === 'bans') {
       const ok = await commit(() => saveRoom(room, chooseBan(s, team, s.bans[team].indexOf(id), null)));
-      if (ok && p.target) setPicker({ kind: 'bans', team });
+      if (ok && (p.target || p.preview)) setPicker({ kind: 'bans', team });
     }
   }
   const title =
@@ -152,6 +162,21 @@ export default function RoomCatalogue({
       }
     >
       <ChampionCatalogue
+        beforeGrid={
+          alliedBan &&
+          !locked &&
+          !banChanged &&
+          slot >= 0 && (
+            <BanSuggestions
+              key={[room.version, s.draftMode, s.draftStep, slot, replacing].join(':')}
+              view={replacing ? replacement : view}
+              initial={p.preview}
+              replacing={replacing}
+              disabled={disabled}
+              onSelect={(id) => void choose(id)}
+            />
+          )
+        }
         catalogue={s.roleCatalogue}
         initialRole={role}
         selected={selected}
