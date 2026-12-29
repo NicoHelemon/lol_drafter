@@ -1,3 +1,4 @@
+import {localOffer} from '../domain/swapActions';
 import { useEffect, useState } from 'react';
 import type { Picker } from '../App';
 import RoomCatalogue from '../components/RoomCatalogue';
@@ -130,6 +131,7 @@ export default function Practice() {
           onHistory={(action) => setRoom(controlLocalDraft(room, action))}
           undoCount={room.undo_count ?? 0}
           redoCount={room.redo_count ?? 0}
+          onOffer={offer=>setRoom(localOffer(room,uid,offer))}
           onMove={(team, from, to) => change((next) => moveDraftPick(next, team, from, to))}
           onRoleMove={(to) => change((next) => exchangeLiveRoles(next, next.players[0].role!, to))}
           onObserve={() => join(null)}

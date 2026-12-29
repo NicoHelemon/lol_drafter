@@ -90,13 +90,14 @@ Room, pas un droit d’édition de la bibliothèque.
   active peuvent différer. Vérifier l’accès effectif ; une ancienne erreur de jeton
   n’est pas une propriété permanente du projet. Ne pas transmettre de secret au chat.
 
-**34 migrations** sont présentes, jusqu’à
-[`202612200034_linked_profiles.sql`](../supabase/migrations/202612200034_linked_profiles.sql).
+**35 migrations** sont présentes, jusqu’à
+[`202612290035_collective_swaps.sql`](../supabase/migrations/202612290035_collective_swaps.sql).
 028 crée la bibliothèque ; 029 les modes de lobby ; 030 l’occupant unique d’un poste.
 031 apporte [le profil personnel, les paramètres du compte et le rang en Room](profile/README.md). Elle a été appliquée et validée sur Supabase en production avant la fusion de la PR #14.
 032 apporte [les équipes partielles](partial-teams/README.md). Elle a été appliquée en production avec la PR #15. Sa contrainte et sa RPC de suppression ont été reconfirmées en lecture seule.
 033 introduit [les bibliothèques collaboratives](shared-libraries/README.md). Déployée en production avec la PR #16 et reconfirmée en lecture seule.
 034 introduit [les profils liés et équipes mixtes](linked-profiles/README.md). Déployée avec UX-3E. UX-4 et UX-5 ne requièrent aucune migration.
+035 ajoute les [échanges collectifs](collective-swaps/README.md). Testée localement, en attente de validation avant toute application distante.
 Git ne certifie pas leur application distante. Lors des dernières interventions,
 le registre standard de migrations était absent : application directe par SQL après
 inspection. Sur une base existante, vérifier fonctions/permissions/déclencheurs et
@@ -313,11 +314,11 @@ et indice ne sont pas des winrates prédits.
   des champions révélés entre postes occupés, une équipe à la fois. Consultation
   possible en observation. Candidat explicite
   ou flex à 5 % et 5 000 parties, couverture des paires modifiées avant et après.
-  Gain favorable à l’équipe étudiée, index toujours allié. Frontière de Pareto
-  et Show all. À partir de +0,020 brut, les flèches de la meilleure permutation
-  déclenchent le déplacement de deux champions selon les permissions et accords
-  habituels (confirmation tactile), ou ouvrent les détails des cycles complexes.
-  View alternatives / View swaps uniquement en cas de choix ou de cycle complexe.
+  Le gain classe les permutations par camp. La variation affichée garde le signe allié.
+  À partir de +0,020 brut, les flèches marquent la meilleure permutation du camp.
+  Suggested swaps en bas du plateau présente la frontière de Pareto puis Show all.
+  Chaque proposition peut être appliquée en bloc avec les seuls accords nécessaires
+  dans les cinq secondes. Confirmation préalable sur écran tactile.
   Le worker réutilise la projection de la barre et ses marginales courantes.
   Aucun swap pendant le recalcul. En repli explicite uniquement, la 4A
   utilise les interactions révélées et des fragments du même snapshot.

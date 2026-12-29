@@ -10,7 +10,7 @@ export function trackDraft(room:Room,next:State):Room{
  let undo=room.draft_undo??[],redo=room.draft_redo??[];
  if(room.state.phase!=='live'||!!room.state.openDraft!==!!next.openDraft||changesAssignments(room.state,next)){undo=[];redo=[];}
  else if(!same(draftPosition(room.state),draftPosition(next))){undo=[...undo,draftPosition(room.state)].slice(-60);redo=[];}
- return {...room,state:next,version:room.version+1,draft_undo:undo,draft_redo:redo,undo_count:undo.length,redo_count:redo.length};
+ return {...room,suggested_swaps:[],state:next,version:room.version+1,draft_undo:undo,draft_redo:redo,undo_count:undo.length,redo_count:redo.length};
 }
 export function controlLocalDraft(room:Room,action:DraftControl):Room{
  if(!['undo','redo','clear','lobby'].includes(action))throw Error('Change draft mode in the lobby');
@@ -26,6 +26,7 @@ export function controlLocalDraft(room:Room,action:DraftControl):Room{
   if(action==='undo')redo=[...redo,draftPosition(room.state)].slice(-60);else undo=[...undo,draftPosition(room.state)].slice(-60);
   next={...room,state:{...copyDraftState(room.state),...snapshot},version:room.version+1,draft_undo:undo,draft_redo:redo,undo_count:undo.length,redo_count:redo.length};
  }
+ next.suggested_swaps=[];
  next.state.history=[{undo:'Undo',redo:'Redo',clear:'Draft cleared',lobby:'Returned to lobby'}[action],...next.state.history].slice(0,25);
  return next;
 }

@@ -1,5 +1,7 @@
 # Compact Room projections (5B.2)
 
+> See [collective swaps](collective-swaps/README.md) for the action and consent layer added in migration 035. Projection math stays unchanged.
+
 The Room worker consumes the existing compact statistics artifact for **the Room snapshot**. It checks both checksums, role order, champion ids, calibration, catalogue and metadata before compiling interactions. Only this public artifact can enter the shared IndexedDB cache. No session token, Room identifier, player record or candidate list is needed to download it. No schema change. Draft analysis keeps its own execution path.
 
 ## What is estimated

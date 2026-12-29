@@ -1,4 +1,4 @@
-import {moveDraftPick} from '../../src/domain/pickSwaps';
+import {localOffer,localReply} from '../../src/domain/swapActions';
 import {advanceDraft} from '../../src/domain/progression';
 import {analysisFixture} from '../fixtures/analysis-state'
 import {compactFixture} from '../fixtures/compact-artifact'
@@ -42,13 +42,14 @@ async function connect(page:Page,server:ReturnType<typeof fixture>,uid=host,sour
    result=keys.map(key=>{if(source)return {candidate_key:key,pairs:source.keys.includes(key)?source.raw(key):[]};const [id,role]=key.split(':');return {candidate_key:key,pairs:role==='Top'&&['58','122'].includes(id)?[{relation:'vs',candidateChampionId:id,candidateRole:role,otherChampionId:id==='58'?'122':'58',otherRole:'Top',delta2:(sid===a?1:2)*(id==='58'?1:-1),games:10000}]:[]};});
   }else if(p.endsWith('/rpc/refresh_room_statistics')){
    if(server.room.state.phase==='setup'||uid===host){if(server.room.state.dataset.snapshotId!==server.current){server.room.state.dataset=structuredClone(server.datasets[server.current]);server.room.version++;server.updates++;}}result=server.room;
-  }else if(p.endsWith('/rpc/move_draft_pick')){
+  }else if(p.endsWith('/rpc/propose_suggested_swap')){
    expect(body.expected_version).toBe(server.room.version)
-   // track_draft_choices clears both stacks on a change of champion role.
+   const hydrated={...server.room.state,roleCatalogue:source!.catalogue}
+   server.room=localOffer({...server.room,state:hydrated},uid,body.offer)
    server.alternateBans=undefined
-   server.room.state=moveDraftPick(server.room.state,body.team,body.from_role,body.to_role)
-   server.room.undo_count=server.room.redo_count=0
-   server.room.version++
+   result=server.room
+  }else if(p.endsWith('/rpc/respond_suggested_swap')){
+   server.room=localReply(server.room,uid,body.request_id,body.accept)
    result=server.room
   }else if(p.endsWith('/rpc/control_draft')){
    if((body.action==='undo'||body.action==='redo')&&server.alternateBans){
@@ -549,7 +550,7 @@ test.describe('direct touch bans',()=>{
  }
 })
 
-test('projected swaps follow the bar through a remote edit, ban Undo/Redo and a champion move',async({page})=>{
+function projectedSwapRoom(){
  const {server,source}=projectedRoom()
  const s=server.room.state
  for(const [championId,role] of [['64','Top'],['58','Jungle']] as const){
@@ -558,6 +559,11 @@ test('projected swaps follow the bar through a remote edit, ban Undo/Redo and a 
  }
  s.picks.ally.push({role:'Jungle',championId:'64'})
  s.rolePools!.enemy!.Top=['122']
+ return {server,source,s}
+}
+
+test('projected swaps follow the bar through a remote edit, ban Undo/Redo and a champion move',async({page})=>{
+ const {server,source,s}=projectedSwapRoom()
  await connect(page,server,host,source)
  const arrows=page.locator('.swap-indicator')
  const bar=page.locator('.advantage-label b').first()
@@ -601,6 +607,34 @@ test('projected swaps follow the bar through a remote edit, ban Undo/Redo and a 
  await arrows.first().click()
  await expect(bar).toHaveText('0.00')
  expect(server.room.state.picks.ally.find(p=>p.role==='Top')?.championId).toBe('64')
- await expect(undo).toBeDisabled()
+ await expect(undo).toBeEnabled()
  await expect(redo).toBeDisabled()
+})
+
+test('suggested swap from the host waits for both seated players in separate sessions',async({page,browser,baseURL})=>{
+ const {server,source,s}=projectedSwapRoom()
+ const mid='33333333-1111-4111-8111-111111111111'
+ s.players=[{id:host,name:'Nico',role:null,pool:[]},{id:guest,name:'Alex',role:'Top',pool:['58']},{id:mid,name:'Léa',role:'Jungle',pool:['64']}]
+ const alex=await browser.newPage({baseURL})
+ const lea=await browser.newPage({baseURL})
+ const reconnect=(p:Page)=>p.evaluate(()=>window.dispatchEvent(new Event('online')))
+ try{
+  await Promise.all([connect(page,server,host,source),connect(alex,server,guest,source),connect(lea,server,mid,source)])
+  for(const p of [page,alex,lea])await expect(p.locator('.swap-indicator')).toHaveCount(2)
+  await page.locator('.swap-toggle').click()
+  await page.locator('.swap-perform').press('Space')
+  await expect(page.locator('.swap-confirm')).toContainText('0 / 2 accepted')
+  await Promise.all([reconnect(alex),reconnect(lea)])
+  await expect(alex.locator('.swap-confirm [data-mine]')).toContainText('Top')
+  await expect(lea.locator('.swap-confirm [data-mine]')).toContainText('Jungle')
+  await alex.getByRole('button',{name:'Accept',exact:true}).click()
+  await expect(alex.locator('.swap-confirm')).toContainText('1 / 2 accepted')
+  expect(server.room.state.picks).toEqual(s.picks)
+  await lea.getByRole('button',{name:'Accept',exact:true}).click()
+  await expect(lea.locator('.swap-confirm')).toHaveCount(0)
+  await Promise.all([reconnect(page),reconnect(alex)])
+  for(const p of [page,alex,lea])await expect(p.locator('.advantage-label b').first()).toHaveText('0.00')
+  expect(server.room.undo_count).toBe(1)
+  expect(server.room.state.players).toEqual(s.players)
+ }finally{await alex.close();await lea.close()}
 })

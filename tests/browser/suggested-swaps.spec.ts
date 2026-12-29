@@ -4,7 +4,7 @@ import {advanceDraft,stage,teamFor} from '../../src/domain/progression';
 import {draftPosition} from '../../src/domain/draftHistory';
 import {ROLES} from '../../src/domain/types';
 
-for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows read-only swap suggestions in a partial or guided Room',async({page})=>{
+for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows swap suggestions in a partial or guided Room',async({page})=>{
   let state=swapFixture();
   if(mode!=='open'){
     state.draftMode=mode;
@@ -46,7 +46,7 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   },room);
   await page.goto('/rooms/swap-room/draft');
   const panel=page.locator('.swap-panel'),rows=panel.locator('li');
-  await expect(panel.locator('.swap-toggle')).toHaveText('View alternatives');
+  await expect(panel.locator('.swap-toggle')).toHaveText('Suggested swaps');
   await expect(panel.locator('.swap-toggle')).toHaveAttribute('aria-expanded','false');
   const markers=page.locator('.swap-indicator');
   const linked=page.locator('[data-swap-highlight]');
@@ -64,10 +64,9 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   await marker.hover();
   await expect(linked).toHaveCount(5);
   await expect(page.getByRole('tooltip')).toHaveCount(1);
-  const change = 'Change in draft advantage +0.222';
-  await expect(page.getByRole('tooltip')).toContainText(change);
+  await expect(page.getByRole('tooltip')).toContainText('(+0.222)');
   await expect(marker).toHaveAccessibleName(/Allied swaps, Change in draft advantage \+0\.222/);
-  await expect(panel.locator('.swap-toggle')).toHaveAttribute('aria-expanded','false');
+  await expect(page.getByRole('tooltip')).toContainText(mode==='open'?'Click to swap':'Spectating');
   await page.locator('.tile-selected .champion-choice').first().hover({force:true});
   await expect(linked).toHaveCount(0);
   await expect(page.getByRole('tooltip')).toContainText('Individual score');
@@ -75,75 +74,56 @@ for(const mode of ['open','ranked','tournament'] as const) test(mode+' shows rea
   await expect(linked).toHaveCount(5);
   await page.keyboard.press('Escape');
   await expect(linked).toHaveCount(0);
-  await marker.press('Enter');
-  await expect(rows.last()).toBeFocused();
-  await rows.first().hover();
+  const toggle=panel.locator('.swap-toggle');
+  const initial=await marker.boundingBox();
+  if(mode==='open')await toggle.press('Enter');
+  else{
+    await marker.press('Enter');
+    await expect(rows.first()).toBeFocused();
+    await expect(panel.locator('.swap-perform')).toHaveCount(0);
+  }
+  await expect(rows).toHaveCount(4);
+  expect(await marker.boundingBox()).toEqual(initial);
+  await expect(rows.first().locator('.swap-moves>div')).toHaveCount(5);
+  await expect(rows.first().locator('.swap-comparison')).toContainText('(+0.222)');
+  await rows.last().hover();
   await expect(linked).toHaveCount(2);
   await rows.nth(1).hover();
-  await expect(linked).toHaveCount(3);
-  await panel.locator('.swap-toggle').hover();
-  await expect(linked).toHaveCount(0);
-  await expect(rows).toHaveCount(4);
-  await expect(panel).toContainText("Provisional");
-  await expect(rows.last().locator('.swap-moves>div')).toHaveCount(5);
-  const comparison = rows.first().locator('.swap-comparison');
-  const enemyHint = 'A lower draft advantage favors the enemy.';
-  await expect(comparison).toHaveText('Draft advantage 0.000 → +0.089 (+0.089)');
-  await expect(panel).not.toContainText(enemyHint);
-  const content = panel.locator('.swap-content');
+  await expect(linked).toHaveCount(4);
+  await expect(panel).toContainText('Revealed picks only');
+  const content=panel.locator('.swap-content');
   for(const viewport of [{width:1366,height:768},{width:390,height:900}]){
     await page.setViewportSize(viewport);
     expect(await content.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
-    await expect(rows.last().locator('.swap-impact')).toHaveText(
-      viewport.width === 1366 ? 'Draft advantage 0.000 → +0.222 (+0.222)' : change, {useInnerText:true});
-    if(mode==='open')await content.screenshot({path:'test-results/swaps-'+viewport.width+'.png'});
+    await expect(rows.first().locator('.swap-impact')).toContainText('Draft advantage');
   }
-  await panel.getByRole('button',{name:'Show all'}).click();
+  await panel.getByRole('button',{name:'Show all (119)'}).click();
   await expect(rows).toHaveCount(119);
-  await expect(panel).toContainText('Largest increase first.');
-  await expect(rows.first().locator('.swap-change')).toHaveText(change);
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(panel.getByRole('button',{name:'Show less'})).toBeInViewport();
   await panel.getByRole('button',{name:'Show less'}).click();
   await expect(rows).toHaveCount(4);
-  if(mode==='open')await panel.getByRole('button',{name:'Enemy swaps'}).click();
-  else {
-    const enemy = page.getByRole('button',{name:/View suggested swap.*Enemy swaps, Change in draft advantage −0.222/}).first();
-    await enemy.focus();
-    await expect(page.getByRole('tooltip')).toContainText('Change in draft advantage −0.222');
-    await enemy.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(mode==='open'?toggle:marker).toBeFocused();
+  await page.setViewportSize({width:1366,height:900});
+  if(mode!=='open'){
+    await page.locator('.draft-cell.enemy .swap-indicator').first().press('Space');
     await expect(panel.getByRole('button',{name:'Enemy swaps'})).toHaveAttribute('aria-pressed','true');
-    await expect(rows.last()).toBeFocused();
-  }
-  if(mode==='open')await expect(panel).toContainText('Select at least two');
-  else {
-    await expect(rows.first().locator('.swap-change')).toHaveText('Change in draft advantage −0.089');
-    await expect(panel).toContainText(enemyHint);
-    await page.setViewportSize({width:1366,height:768});
-    await panel.getByRole('button',{name:'Show all'}).click();
-    await expect(panel).toContainText('Largest decrease first.');
-    await expect(comparison).toBeVisible();
-    await expect(comparison).toHaveText('Draft advantage 0.000 → −0.222 (−0.222)');
-  }
-  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!))).toEqual(room);
-  if(mode==='open'){
-    await panel.getByRole('button',{name:'Allied swaps'}).click();
+    await expect(rows.first().locator('.swap-negative')).toHaveText('(−0.222)');
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!).version)).toBe(0);
+  }else{
+    await toggle.click();
+    await expect(panel.getByRole('button',{name:'Allied swaps'})).toHaveCount(0);
+    await page.keyboard.press('Escape');
     await page.getByRole('button',{name:'Undo',exact:true}).click();
-    await expect(rows).toHaveCount(0);
     await expect(markers).toHaveCount(0);
     await page.getByRole('button',{name:'Redo',exact:true}).click();
-    await expect(rows).toHaveCount(4);
     await expect(markers).toHaveCount(5);
-    await page.setViewportSize({width:1366,height:1000});
-    await panel.locator('.swap-toggle').click();
     const top=page.locator('[data-drop-team="ally"][data-drop-role="Top"]');
     const jungle=page.locator('[data-drop-team="ally"][data-drop-role="Jungle"]');
-    const details=panel.locator('.swap-content');
-    await expect(details).toBeVisible();
-    const edge=await page.locator('.primary-pick').evaluateAll(nodes=>Math.max(...nodes.map(n=>n.getBoundingClientRect().right)));
-    expect((await details.boundingBox())!.x).toBeGreaterThan(edge);
     await top.locator('.tile-selected').dragTo(jungle);
     await expect(jungle.locator('.tile-selected')).toHaveAttribute('data-champion','58');
     await expect(top.locator('.tile-selected')).toHaveAttribute('data-champion','64');
-    await expect(panel.locator('.swap-toggle')).toHaveAttribute('aria-expanded','false');
   }
 });
 
@@ -160,7 +140,7 @@ test.describe('touch indicators',()=>{
     await page.goto('/rooms/touch/draft');
     await page.locator('.swap-indicator').first().tap();
     await expect(page.getByRole('button',{name:'Swap champions'})).toBeVisible();
-    await expect(page.locator('.swap-confirm')).toContainText('Change in draft advantage +0.022');
+    await expect(page.locator('.swap-confirm')).toContainText('(+0.022)');
     await page.evaluate(()=>{
       const latest=JSON.parse(localStorage.getItem('draftroom-demo')!);
       latest.version++;
@@ -188,15 +168,15 @@ test.describe('touch indicators',()=>{
       await page.goto('/rooms/tiny/draft');
       const panel=page.locator('.swap-panel'),markers=page.locator('.swap-indicator');
       await expect(page.locator('.tile-selected')).toHaveCount(2);
-      await expect(panel).toHaveCount(0);
+      await expect(panel).toHaveCount(delta<1.8?0:1);
       if(delta<1.8){
         await expect(markers).toHaveCount(0);
         continue;
       }
       await expect(markers).toHaveCount(2);
       await markers.first().tap();
-      const confirm=page.getByRole('dialog',{name:'Swap Renekton and Lee Sin'});
-      await expect(confirm).toContainText('Change in draft advantage −0.020');
+      const confirm=page.getByRole('dialog',{name:'Swap champions'});
+      await expect(confirm).toContainText('(−0.020)');
       await expect(confirm).toContainText('immediately');
       expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!))).toEqual(room);
       await confirm.getByRole('button',{name:'Cancel'}).tap();
@@ -231,11 +211,17 @@ for (const mode of ['immediate','propose','stale','complex'] as const) test('por
   const markers=page.locator('.swap-indicator');
   await expect(markers).toHaveCount(mode==='complex'?3:2);
   if(mode==='complex'){
-    await expect(page.getByRole('button',{name:'View swaps'})).toBeVisible();
+    await expect(page.locator('.swap-toggle')).toBeVisible();
     await markers.first().click();
-    await expect(page.locator('.swap-row')).toBeFocused();
+    await expect(markers).toHaveCount(0);
+    const moved=await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!));
+    expect(moved.state.picks.ally.map((p:{role:string})=>p.role)).toEqual(['Jungle','Mid','Top']);
+    expect(moved.undo_count).toBe(1);
+    await page.getByRole('button',{name:'Undo',exact:true}).click();
+    await expect(markers).toHaveCount(3);
+    return;
   }else{
-    await expect(page.locator('.swap-panel')).toHaveCount(0);
+    await expect(page.locator('.swap-panel')).toHaveCount(1);
     await markers.first().hover();
     await expect(page.getByRole('tooltip')).toContainText(mode==='propose'?'Click to propose swap':'Click to swap');
     if(mode==='stale')await page.evaluate(()=>{
@@ -256,10 +242,11 @@ for (const mode of ['immediate','propose','stale','complex'] as const) test('por
       expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!).version)).toBe(1);
       return;
     }
-    await expect(page.getByRole('dialog',{name:'Champion swap pending'})).toBeVisible();
-    const [request]=await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-pick-swaps-action')!));
-    expect(request).toMatchObject({from_role:'Jungle',to_role:'Top',from_accepted:true,to_accepted:false});
-    expect(Date.parse(request.expires_at)-Date.parse(request.created_at)).toBe(5000);
+    const prompt=page.getByRole('dialog',{name:'Champion swap request'});
+    await expect(prompt).toContainText('1 / 2 accepted');
+    await expect(prompt.getByRole('button',{name:'Accept'})).toHaveCount(0);
+    await prompt.getByRole('button',{name:'Cancel'}).click();
+    await expect(prompt).toHaveCount(0);
   }
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('draftroom-demo')!).state)).toEqual(state);
 });

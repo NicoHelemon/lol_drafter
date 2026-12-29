@@ -1,3 +1,5 @@
+import {SwapControls} from '../components/SwapIndicator';
+import type {SwapOffer,CollectiveSwap} from '../domain/swapActions';
 import {Icon} from '../components/Visual';
 import BoardPopover from '../components/BoardPopover';
 import CompactPool from '../components/CompactPool';
@@ -44,12 +46,14 @@ interface Props {
   state: State; uid: string; host:boolean; hostId:string; busy: boolean;readOnly?:boolean;
   change: (fn: (s: State) => State) => Promise<void>;
   setPicker: (p: Picker) => void;
+  swapRequest?:{request:CollectiveSwap;respond:(accept:boolean)=>void};
+  onOffer:(offer:SwapOffer)=>void;
   onMove: (team: Team, from: Role, to: Role) => Promise<void>;
   onRoleMove:(to:Role)=>Promise<void>;
   onSavePool?:(role:Role)=>void;claimRole:(role:Role)=>void;pendingRoles?: Set<Role>;undoCount:number;redoCount:number;onHistory:(action:'undo'|'redo')=>void;
 }
 type DragPick = { team: Team; role: Role; championId: string };
-export default function DraftPage({ view={reason:"Fictional data."},onObserve,tools,screenshot,persistPreferences=true,version,state, uid, host, hostId, busy,readOnly=false,claimRole,onSavePool, change, setPicker, onMove,onRoleMove,undoCount,redoCount,onHistory, pendingRoles = new Set() }: Props) {
+export default function DraftPage({ view={reason:"Fictional data."},onObserve,tools,screenshot,persistPreferences=true,version,state, uid, host, hostId, busy,readOnly=false,claimRole,onSavePool, change, setPicker, onMove,onOffer,swapRequest,onRoleMove,undoCount,redoCount,onHistory, pendingRoles = new Set() }: Props) {
   const associatedPlayers = new Map(state.players.map(player => [player.role, player]));
   const pairIndex=useMemo(()=>indexPairs(state.dataset.pairs),[state.dataset.pairs]);
   const [prioritizeFit,setPrioritizeFit]=useState(()=>{try{return !persistPreferences||localStorage.getItem('draftroom-show-best-fits')!=='false';}catch{return true;}});
@@ -122,7 +126,7 @@ export default function DraftPage({ view={reason:"Fictional data."},onObserve,to
         : 'Drag your role panel to change roles with your champion. Drag portraits to move champions only. Hover candidates to preview draft advantage.'}</p>
       {roleDrag&&<button className="observe-drop" onDragOver={e=>{if(e.dataTransfer.types.includes('application/x-draftroom-role'))e.preventDefault();}}
        onDrop={e=>{if(!busy&&e.dataTransfer.getData('application/x-draftroom-role')===myRole){e.preventDefault();setRoleDrag(null);onObserve();}}}>Drop here to join observers</button>}
-      <SuggestedSwaps view={view} state={state} base={pairIndex} version={version} canMove={canMove} onMove={onMove}>
+      <SuggestedSwaps view={view} state={state} base={pairIndex} version={version} uid={uid} readOnly={readOnly} busy={busy} pending={pendingRoles} onOffer={onOffer} swapRequest={swapRequest}>
       <div className="sr-only">Allied champion pools. Enemy champion pools.</div>
       <div className="compact-rows">
       {ROLES.map(role => <div className="board-row" key={role}>
@@ -191,14 +195,15 @@ export default function DraftPage({ view={reason:"Fictional data."},onObserve,to
         })}
       </div>)}
       </div>
-      </SuggestedSwaps>
       <div className="candidate-settings">
        <SuggestedPicks prioritize={prioritizeFit} projected={!!view.projection}/>
+       <SwapControls/>
        {'pending' in view ? <small role="status">Updating projections…</small> :
         view.reason ? <small role="status" className="projection-status">{view.reason} Revealed picks only.</small> : null}
        {(state.statisticsLoading||state.suggestionsLoading)&&<small role="status">{state.statisticsLoading?'Updating scores…':'Updating suggestions…'}</small>}
        <BoardPopover label={<><Icon name="info" size={14}/> Score details</>}>{view.projection&&<p>Individual score measures statistical compatibility with the other nine roles. Revealed and Estimated each contribute their sum divided by nine. Only documented pairs count toward coverage. Positive scores favor the champion’s team. These scores are neither win probabilities nor a tier list. Swaps use the same projection as the bar.</p>}<StatisticsNote state={state}/></BoardPopover>
       </div>
+      </SuggestedSwaps>
     </section>
   </section>;
 }

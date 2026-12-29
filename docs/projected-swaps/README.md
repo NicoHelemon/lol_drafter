@@ -1,5 +1,7 @@
 # Suggested swaps projetés en Room
 
+> Recette historique de la PR #32. Voir [les nouvelles actions et le consentement collectif](../collective-swaps/README.md) pour l’interface et les règles d’historique actuelles.
+
 Recette 5D sur l’instantané du **18 décembre 2026** `454a42778a5282dfb96ed6697c6db6f96d479a46b7cbac3c559128fbac9f1ce6`, avec son catalogue de 173 champions et sa calibration. Chromium à 1366 × 768, Room Open de test, alliés bleus à gauche, aucun ban. Le navigateur exécute le vrai worker sur l’artefact compact avec un serveur de Room simulé, sans présence en ligne ni écriture distante.
 
 ## Galerie

@@ -36,7 +36,7 @@ const clips = {
     duration: 13,
     steps: [
       [0, 'Hover over the green arrows on Jayce.'],
-      [3, 'Check the new roles and **Change in draft advantage** (+0.280).'],
+      [3, 'Check the new roles and the change beside **Draft advantage** (+0.280).'],
       [6, 'Select the arrows to swap. Neither role has a human player here.'],
       [8, 'Check Akali in Top, Jayce in Mid and **Draft advantage** (+0.17).'],
     ],

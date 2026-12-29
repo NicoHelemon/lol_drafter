@@ -106,10 +106,10 @@ test('optional swap shards fail separately, retry and never publish stale result
  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
  await expect(markers).toHaveCount(2);
  await markers.first().click();
- const view=page.locator('.swap-confirm');
- await expect(view).toContainText('View only');
- await expect(view.getByRole('button')).toHaveCount(1);
- await view.getByRole('button',{name:'Close'}).click();
+ const view=page.locator('.swap-content');
+ await expect(view).toContainText('Allied swaps');
+ await expect(view.locator('.swap-perform')).toHaveCount(0);
+ await page.keyboard.press('Escape');
  expect(attempts).toBe(2);
 });
 
