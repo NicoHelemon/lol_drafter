@@ -157,7 +157,7 @@ export const stats: Article[] = [
     details: [
       [
         'When the method changes',
-        'For a single fixed allied lineup, exact evaluation covers up to 50,000 enemy combinations. A joint pool analysis uses a limit of 100,000 combinations across both teams. These limits use the product of option counts before rejecting duplicate champions. Composition search has a separate budget. Opening a search result in Analyze recalculates the mean, so it can differ from the estimate in the list.',
+        'For a single fixed allied lineup, exact evaluation covers up to 50,000 enemy combinations. A joint pool analysis uses a limit of 100,000 combinations across both teams. These limits use the product of option counts before rejecting duplicate champions. Composition search ranks by exact mean and evaluates the distribution separately. With the same inputs, exact means agree in View details. Simulated distribution statistics can vary.',
       ],
       [
         'Why identical teams balance exactly',
@@ -226,21 +226,21 @@ export const stats: Article[] = [
     name: 'Ranking and diversity',
     title: 'How are the best compositions ranked?',
     answer:
-      '**Find best compositions** ranks lineups by mean allied advantage against compatible enemy drafts. A shortlisted search can miss a better lineup.',
+      '**Find best compositions** ranks lineups by mean allied advantage against compatible enemy drafts. An exact ranking checks every legal allied lineup. If numerical checks fail and the search uses a shortlist, a warning explains that it may miss a better lineup.',
     sections: [
       [
         'Diversity',
-        '**Best overall** keeps the mean ranking. **Balanced** requires at least two different champions from each lineup already kept. **High** requires three. Moving the same five champions to different roles adds no diversity.',
+        '**Best overall** opens by default. All modes start with the same best lineup and scan the full ranking before limiting the list to 50. **Balanced** requires at least two different champions from each lineup already kept. **High** requires three. Moving the same five champions to different roles adds no diversity.',
       ],
       [
         'Check the finalists',
-        'Inspect the weakest outcomes before selecting a lineup. The highest mean can come with a larger downside. Close estimates can change with a different seed.',
+        'Inspect the weakest outcomes before selecting a lineup. The highest mean can come with a larger downside. Changing the seed can affect simulated distributions. Exact means and their ranks stay the same. Sorting only reorders the 5, 25 or 50 displayed results. Rank always follows the mean within the selected mode.',
       ],
     ],
     details: [
       [
         'How search differs from Analyze',
-        'Search evaluates a fixed allied lineup against the enemy distribution conditioned on that lineup. It can reuse enemy draws across finalists. The compatible sample size may differ per lineup. Global analysis instead weights the legal matchups jointly.',
+        'Search evaluates a fixed allied lineup against the enemy distribution conditioned on that lineup. Each distinct finalist is evaluated once. Calculation details shows the distribution method and compatible scenario count for each lineup. With a shared sample of 100,000 drafts, these counts can differ. Rare matchups may be evaluated separately. Global analysis instead weights the legal matchups jointly.',
       ],
       [
         'Search limits',

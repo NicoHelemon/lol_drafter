@@ -376,25 +376,21 @@ et indice ne sont pas des winrates prédits.
   plusieurs solutions et un budget cartésien admissible. La recherche est
   toujours explicite. L’appariement porte sur les dix postes et distingue
   bornes combinatoires et effectifs exacts.
-- Recherche par **espérance**, rôles fixes : facteurs/adversaires communs,
-  conditionnement propre à chaque A, présélection, raffinement, finale exacte ou
-  100 000 scénarios communs indépendants. Ce nombre n’est pas l’effectif compatible
-  par A. Compatibilité rare : repli conditionnel 2A ou erreur explicite.
-- Diversité gloutonne après classement moyen, distance `5 − |champions communs|`,
-  indépendante des rôles. Best overall : pur ; **Balanced par défaut avec deux**
-  champions différents minimum. High en exige trois. Best overall devient le défaut si un seul rôle allié peut varier. La présélection garde aussi des
-  finalistes diversifiés ; pas d’optimisation globale d’un ensemble de résultats.
-- Cinq recommandations initiales, jusqu’à 50 finalistes consultables. Tri d’une
-  colonne = tri de la liste retenue, sans réoptimisation. View details ne change
-  pas les picks ; Select composition impose les cinq alliés, conservant les pools.
-- Annulation et invalidation des travaux obsolètes ; méthode, graines, effectifs,
-  contributions et couverture conservés. Histogramme produit à la consultation,
-  pas pour chaque candidate exploratoire.
-
-Budgets : 2 millions de combinaisons cartésiennes alliées, 1 million de compositions
-légales, 160 Mio de facteurs hors corpus/buffers ; dépassement explicite, sans
-troncature. Le chemin approximatif ne garantit pas l’optimum global.
-Algorithme détaillé : [implémentation 2B](analysis/find-best-compositions.md).
+- La [recherche 5E.2B](analysis/find-best-compositions.md) classe chaque
+  composition alliée par espérance exacte, conditionnée sur les réponses
+  adverses légales. Une instabilité non résolue déclenche la recherche
+  historique avec avertissement en cas de présélection.
+- **Best overall** est le mode initial. Balanced exige au moins deux champions
+  différents de chaque équipe retenue et High en exige trois, indépendamment des
+  rôles. Chaque mode parcourt le classement complet avant de s’arrêter à 50.
+- Les paliers de 5, 25 et 50 partagent les calculs des finalistes. Le tri local
+  conserve le rang du mode. Les distributions utilisent le support pondéré ou
+  les scénarios compatibles parmi 100 000 tirages communs, avec réévaluation
+  conditionnelle des cas rares. View details conserve les sélections.
+  Select composition impose les cinq alliés et préserve les pools.
+- La recherche refuse explicitement tout dépassement de deux millions de
+  combinaisons cartésiennes ou d’un million de compositions alliées légales.
+  Le worker recycle les colonnes champion-rôle et écarte les résultats périmés.
 
 **3A** — Dans l’analyse individuelle, y compris depuis View details, [Enemy threats et Worst enemy compositions](analysis/enemy-threats.md) exploitent les scénarios déjà évalués. Le seuil de 200 apparitions concerne uniquement le classement des menaces en simulation.
 

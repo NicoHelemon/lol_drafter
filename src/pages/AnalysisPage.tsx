@@ -209,7 +209,7 @@ export default function AnalysisPage() {
             </button>
             <button
               className={'find ' + (searching ? 'primary' : 'secondary')}
-              disabled={job?.kind === 'search'}
+              disabled={job?.kind === 'search' && (!ranking || searching)}
               aria-disabled={!!searchReason}
               aria-pressed={searching}
               aria-describedby={searchReason ? 'reason' : undefined}
@@ -245,7 +245,7 @@ export default function AnalysisPage() {
           </div>
         )}
         <div className="output" ref={w.output}>
-          {job && (
+          {job && !(searching && ranking && job.kind === 'search') && (
             <div className="loading" role="status">
               <button className="small" onClick={w.cancel}>
                 Cancel
@@ -282,8 +282,7 @@ export default function AnalysisPage() {
               <CompositionRecommendations
                 key={ranking.id}
                 result={ranking.result}
-                working={!!job}
-                lastPick={space.kind === 'multiple' && space.variableRoles === 1}
+                onCancel={w.cancel}
                 onViewDetails={(row) => w.open('analysis', { id: row.id, picks: row.picks })}
                 onSelectComposition={(row) => selectRow(row.picks)}
               />
@@ -306,7 +305,7 @@ export default function AnalysisPage() {
                 ))}
               </div>
               <small>
-                Inspecting these allies. Your selections are unchanged. Estimates may differ from the ranking.
+                Inspecting these allies. Your selections are unchanged. Simulated distribution statistics may vary.
               </small>
               <button className="small gold" onClick={() => selectRow(detail.picks)}>
                 Select composition
@@ -420,8 +419,8 @@ export default function AnalysisPage() {
             role. Their game counts determine sampling weights; there is no additional role-share or pickrate
             filter. Custom candidates start with equal chances. Actual pick frequencies may vary depending on
             champion availability. Fixed champions are singleton pools. Bans apply to both teams. All ten
-            champions must be different. Small spaces are enumerated exactly; larger spaces use 100,000 accepted
-            simulations.
+            champions must be different. Small distributions are enumerated exactly. Larger ones use 100,000
+            accepted draws. The seed does not affect exact means or their rankings.
           </p>
           {context && (
             <p>

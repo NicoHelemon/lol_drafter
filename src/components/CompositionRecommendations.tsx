@@ -6,6 +6,7 @@ import { names } from './Champions';
 import { CoverageWarning, MetricHelp } from './AnalysisHelp';
 import { formatIndex as scoreLabel } from '../analysis/presentation';
 import {
+  compareRecommendations,
   diverseRecommendations,
   type CompositionRecommendation,
   type Diversity,
@@ -22,28 +23,40 @@ type Sort = 'mean' | 'standardDeviation' | 'worst10Average' | 'favorable';
 type Direction = 'ascending' | 'descending';
 export default function CompositionRecommendations({
   result,
-  working,
-  lastPick,
+  onCancel,
   onViewDetails,
   onSelectComposition,
 }: {
   result: SearchResult;
-  lastPick: boolean;
-  working: boolean;
+  onCancel: () => void;
   onViewDetails: (row: CompositionRecommendation) => void;
   onSelectComposition: (row: CompositionRecommendation) => void;
 }) {
-  const [diversity, setDiversity] = useState<Diversity>(lastPick ? 'overall' : 'balanced'),
+  const [diversity, setDiversity] = useState<Diversity>('overall'),
     [limit, setLimit] = useState(5),
     [sort, setSort] = useState<{ key: Sort; direction: Direction }>({ key: 'mean', direction: 'descending' });
-  const available = useMemo(
-    () => diverseRecommendations(result.recommendations, diversity, 50),
-    [result, diversity],
-  );
-  const rows = [...available.slice(0, limit)].sort(
+  const available = useMemo(() => {
+    if (!result.lists) return diverseRecommendations(result.recommendations, diversity, 50);
+    const ready = new Map(result.recommendations.map((row) => [row.id, row]));
+    const rows: CompositionRecommendation[] = [];
+    for (const id of result.lists[diversity]) {
+      const row = ready.get(id);
+      if (!row) break;
+      rows.push(row);
+    }
+    return rows;
+  }, [result, diversity]);
+  const total = result.lists?.[diversity].length ?? available.length;
+  const waiting = available.length < Math.min(limit, total);
+  function changeMode(mode: Diversity) {
+    setDiversity(mode);
+    setLimit(5);
+  }
+  // Never expose an incomplete prefix via overlap with a different mode.
+  const readyLimit = waiting ? (limit === 50 ? 25 : 5) : limit;
+  const rows = [...available.slice(0, readyLimit)].sort(
     (a, b) =>
-      (a[sort.key] - b[sort.key]) * (sort.direction === 'ascending' ? 1 : -1) ||
-      available.indexOf(a) - available.indexOf(b),
+      (a[sort.key] - b[sort.key]) * (sort.direction === 'ascending' ? 1 : -1) || compareRecommendations(a, b),
   );
   function sortColumn(key: Sort, label: string) {
     const active = sort.key === key;
@@ -79,7 +92,9 @@ export default function CompositionRecommendations({
     >
       <div className="sectionhead">
         <h3>Best compositions</h3>
-        <small>{rows.length} recommendations</small>
+        <small>
+          {rows.length} recommendation{rows.length === 1 ? '' : 's'}
+        </small>
         <div className="diversity">
           <MetricHelp text="Diversity counts different champions regardless of role. Balanced requires two differences between each pair of recommendations and High requires three.">
             Diversity
@@ -87,10 +102,7 @@ export default function CompositionRecommendations({
           <select
             aria-label="Recommendation diversity"
             value={diversity}
-            onChange={(e) => {
-              setDiversity(e.target.value as Diversity);
-              setLimit(5);
-            }}
+            onChange={(e) => changeMode(e.target.value as Diversity)}
           >
             <option value="overall">Best overall</option>
             <option value="balanced">Balanced</option>
@@ -99,14 +111,17 @@ export default function CompositionRecommendations({
         </div>
       </div>
       {!result.exact && (
-        <p className="analysis-interpretation">Shortlisted results. The search may miss a better composition.</p>
+        <p className="analysis-interpretation">
+          Shortlisted results. The search may miss a better composition.
+        </p>
       )}
-      {available.length < 5 && (
+      {total < limit && (
         <p className="analysis-interpretation" role="status">
-          Only {available.length} result{available.length === 1 ? '' : 's'} meet this diversity level among the
-          evaluated finalists. Pools and selections may limit diversity.{' '}
-          {available.length < result.recommendations.length && (
-            <button className="small" onClick={() => setDiversity('overall')}>
+          {diversity === 'overall'
+            ? `Only ${total} composition${total === 1 ? '' : 's'} available with these selections.`
+            : `Only ${total} result${total === 1 ? '' : 's'} at this diversity level.`}{' '}
+          {diversity !== 'overall' && total < result.feasible && (
+            <button className="small" onClick={() => changeMode('overall')}>
               See best overall
             </button>
           )}
@@ -140,7 +155,11 @@ export default function CompositionRecommendations({
                   <CoverageWarning coverage={row.coverage.overall} />
                 </td>
                 {row.picks.map((p) => (
-                  <td key={p.role} className="rankpick" data-hint={roleName(p.role) + ' ' + names[p.championId]}>
+                  <td
+                    key={p.role}
+                    className="rankpick"
+                    data-hint={roleName(p.role) + ' ' + names[p.championId]}
+                  >
                     <Face id={p.championId} />
                     <small>{names[p.championId]}</small>
                   </td>
@@ -153,14 +172,10 @@ export default function CompositionRecommendations({
                 <td data-label="Std. dev.">{row.standardDeviation.toFixed(3)}</td>
                 <td>
                   <div className="rowacts">
-                    <button className="small" disabled={working} onClick={() => onViewDetails(row)}>
+                    <button className="small" onClick={() => onViewDetails(row)}>
                       View details
                     </button>
-                    <button
-                      className="small secondary"
-                      disabled={working}
-                      onClick={() => onSelectComposition(row)}
-                    >
+                    <button className="small secondary" onClick={() => onSelectComposition(row)}>
                       Select composition
                     </button>
                   </div>
@@ -171,29 +186,42 @@ export default function CompositionRecommendations({
         </table>
       </div>
       <div className="ranking-actions">
-        {available.length > limit && (
+        {total > limit && !waiting && (
           <button className="plain show-ranking" onClick={() => setLimit(limit === 5 ? 25 : 50)}>
             Show more
           </button>
         )}
+        {!result.complete && (
+          <div className="ranking-pending">
+            <small role="status">
+              {waiting ? `Preparing ${Math.min(limit, total)} results…` : 'Preparing more results…'}
+            </small>
+            <button className="plain" onClick={onCancel}>
+              Cancel
+            </button>
+          </div>
+        )}
         <ReportDialog label="Calculation details">
           <div className="analysis-diagnostics">
             <div className="method-line">
-              <b>{result.exact ? 'Exact mean ranking' : 'Progressive search'}</b>
+              <b>{result.exact ? 'Exact mean ranking' : 'Shortlisted ranking'}</b>
               <span>
                 {result.explored.toLocaleString('en-US')} compositions explored /{' '}
-                {result.feasible.toLocaleString('en-US')} feasible / {result.finalists} finalists
+                {result.feasible.toLocaleString('en-US')} feasible / {result.finalists} distinct finalists
               </span>
             </div>
             {!result.exact && (
               <p>Shortlisting may miss the best composition even when the finalists are evaluated exactly.</p>
+            )}
+            {rows.some((row) => row.method === 'monte-carlo') && (
+              <p>Simulated distributions use only compatible drafts. Each row shows its actual count.</p>
             )}
             <div className="analysis-table-wrap">
               <table aria-label="Finalist evaluations">
                 <thead>
                   <tr>
                     <th>Rank</th>
-                    <th>Evaluation</th>
+                    <th>Distribution</th>
                     <th>Scenarios</th>
                     <th>Mean SE</th>
                   </tr>
@@ -202,9 +230,9 @@ export default function CompositionRecommendations({
                   {rows.map((row) => (
                     <tr key={row.id}>
                       <td>{available.indexOf(row) + 1}</td>
-                      <td>{row.method === 'exact' ? 'Exact' : 'Monte Carlo'}</td>
+                      <td>{row.method === 'exact' ? 'Enumerated' : 'Simulated'}</td>
                       <td>{row.N.toLocaleString('en-US')}</td>
-                      <td>{row.method === 'exact' ? '—' : row.standardError.toFixed(4)}</td>
+                      <td>{result.exact || row.method === 'exact' ? '—' : row.standardError.toFixed(4)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -213,8 +241,9 @@ export default function CompositionRecommendations({
             <details>
               <summary>Search stages and precision</summary>
               <p>
-                Using seed {result.seed} with {result.initialScenarios.toLocaleString('en-US')} initial scenarios
-                and {result.conditionalFallbacks} conditional evaluations.
+                Seed {result.seed}. {result.conditionalFallbacks} conditional evaluations.
+                {!!result.initialScenarios &&
+                  ` The initial pass used ${result.initialScenarios.toLocaleString('en-US')} scenarios.`}
               </p>
               {result.warnings.map((w) => (
                 <p key={w}>{w}</p>
@@ -255,21 +284,21 @@ export default function CompositionRecommendations({
               </div>
               <p>
                 Unknown interactions contribute zero to Draft advantage and remain distinct from known neutral
-                interactions. Coverage counts pairs with at least one known direction. Favorable drafts measure the
-                share of scenarios with strictly positive Draft advantage. This is not a win probability.
+                interactions. Coverage counts pairs with at least one known direction. Favorable drafts measure
+                the share of scenarios with strictly positive Draft advantage. This is not a win probability.
               </p>
               <ul>
                 {result.stages.map((s, i) => (
                   <li key={i}>
-                    {s.phase}: {s.candidates.toLocaleString('en-US')} candidates across{' '}
-                    {s.scenarios.toLocaleString('en-US')} scenarios in {(s.ms / 1000).toFixed(3)} s
+                    {s.phase} / {s.candidates.toLocaleString('en-US')} candidates
+                    {s.scenarios > 0 && ` across ${s.scenarios.toLocaleString('en-US')} scenarios`} in{' '}
+                    {(s.ms / 1000).toFixed(3)} s
                   </li>
                 ))}
               </ul>
               <p>
-                Final Monte Carlo estimates use an independent random stream. Compatible scenario counts can
-                differ by composition. View details re-evaluates one composition with the individual analysis
-                engine; Monte Carlo estimates may differ slightly.
+                Simulated distributions use shared draws where possible. Only compatible opponents count. View
+                details evaluates the selected lineup separately. Simulated statistics can differ.
               </p>
             </details>
           </div>

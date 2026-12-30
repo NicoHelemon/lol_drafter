@@ -76,6 +76,7 @@ export function useWorkspace(context?: AnalysisContext) {
     [error, fail] = useState('');
   const worker = useRef<Worker | null>(null),
     serial = useRef(0),
+    afterSearch = useRef<Job | undefined>(undefined),
     output = useRef<HTMLDivElement>(null);
   const ranking = rank?.key === key ? rank : undefined;
   const answer = answers.find((r) => r.key === analysisKey);
@@ -88,6 +89,8 @@ export function useWorkspace(context?: AnalysisContext) {
   }
   function cancel() {
     ++serial.current;
+    afterSearch.current = undefined;
+    save((old) => old?.result.complete ? old : undefined);
     schedule(undefined);
     report(undefined);
     fail('');
@@ -138,6 +141,14 @@ export function useWorkspace(context?: AnalysisContext) {
     const next = { ...frame, view: kind, detail, auto: frame.auto || kind === 'analysis' };
     const ready =
       kind === 'search' ? ranking : answers.find((r) => r.key === describe(next, context).analysisKey);
+    // Once the first tier is visible, navigation can reuse the running search.
+    // Queue uncached details behind it rather than losing the remaining tiers.
+    if (job?.kind === 'search' && ranking && !ranking.result.complete) {
+      afterSearch.current = ready ? undefined : { kind, delay: 0, scroll: true };
+      set({ ...history, current: next });
+      reveal();
+      return;
+    }
     cancel();
     set({ ...history, current: next });
     if (ready) reveal();
@@ -156,12 +167,16 @@ export function useWorkspace(context?: AnalysisContext) {
     if (!job || !context) return;
     const id = ++serial.current;
     const valid = () => id === serial.current;
+    let revealed = false;
     function finish(message = '') {
       if (valid()) {
         fail(message);
         report(undefined);
-        schedule(undefined);
-        if (job?.scroll) reveal();
+        const queued = afterSearch.current;
+        afterSearch.current = undefined;
+        if (message) save((old) => old?.id === id ? undefined : old);
+        schedule(queued);
+        if (job?.scroll && !revealed) reveal();
       }
     }
     async function run() {
@@ -188,8 +203,14 @@ export function useWorkspace(context?: AnalysisContext) {
             finish(selectionMessage(m.message));
             return;
           }
-          if (m.type === 'search-result') save({ ...m, key });
-          else
+          if (m.type === 'search-result') {
+            save({ ...m, key });
+            if (!m.result.complete) {
+              if (job.scroll && !revealed) reveal();
+              revealed = true;
+              return;
+            }
+          } else
             store((old) => [
               { ...m, key: analysisKey, picks },
               ...old.filter((r) => r.key !== analysisKey).slice(0, 4),
@@ -216,7 +237,7 @@ export function useWorkspace(context?: AnalysisContext) {
       if (valid()) ++serial.current;
       worker.current?.postMessage({ type: 'cancel', id } satisfies AnalysisWorkerRequest);
     };
-  }, [job, context, analysisKey]);
+  }, [job, context, job?.kind === 'search' ? key : analysisKey]);
   return {
     frame,
     edit,

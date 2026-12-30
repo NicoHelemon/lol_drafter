@@ -1,7 +1,7 @@
 import {fixedMatchup} from './fixed';
 import {preparePool,analyzePool} from './pool';
 import {createAnalysisFinalizer} from './expectation';
-import {findBestCompositions,validatePoolInput,validateSearchInput,searchLoadingInput} from './search';
+import {type SearchResult,findBestCompositions,validatePoolInput,validateSearchInput,searchLoadingInput} from './search';
 import {champions} from '../data/provider';
 import {AnalysisCorpus,NoLegalTeamsError,SamplingLimitError,prepareAnalysis,validateAnalysisInput,type RawShard} from './model';
 import {Simulation} from './simulation';
@@ -63,8 +63,13 @@ async function run(job:Exclude<AnalysisWorkerRequest,{type:'cancel'}>,signal:Abo
   await Promise.all([readBatches(),readBatches()]);check();loading.persistentCache=cache.available;
   const loaded=performance.now();send({type:'progress',id:job.id,phase:'preparing',done:0,total:1});await tick();check();
   if(job.type==='search'){
-   const result=await findBestCompositions(data,job.input,{check,yield:tick,progress:(phase,done,total)=>send({type:'progress',id:job.id,phase,done,total})});check();const finished=performance.now();
-   send({type:'search-result',id:job.id,result,loading,timings:{loadingMs:loaded-start,preparationMs:0,simulationMs:finished-loaded,statisticsMs:0,totalMs:finished-start}});return;
+   function publish(result:SearchResult){
+    check();
+    const finished=performance.now();
+    send({type:'search-result',id:job.id,result,loading,timings:{loadingMs:loaded-start,preparationMs:0,simulationMs:finished-loaded,statisticsMs:0,totalMs:finished-start}});
+   }
+   publish(await findBestCompositions(data,job.input,{check,yield:tick,publish,progress:(phase,done,total)=>send({type:'progress',id:job.id,phase,done,total})}));
+   return;
   }
   const checkpoint=async()=>{await tick();check();};
   async function evaluate(){

@@ -1,4 +1,5 @@
-import {it,expect} from 'vitest';
+import * as moments from '../src/projection/moments';
+import {it,expect,vi} from 'vitest';
 import {AnalysisCorpus,prepareAnalysis,type AnalysisInput} from '../src/analysis/model';
 import {ExactAnalysis,describeWeightedScores} from '../src/analysis/exact';
 import {ROLES,type Role} from '../src/domain/types';
@@ -50,8 +51,14 @@ it('is deterministic and checks cancellation in generation and evaluation',async
  const c=fixture(),i=input(),a=await findBestCompositions(c,i,fast),b=await findBestCompositions(c,i,fast);expect(a.recommendations).toEqual(b.recommendations);
  let phase='';await expect(findBestCompositions(c,i,{...fast,progress:p=>{phase=p;},check:()=>{if(phase==='exploring')throw new DOMException('Cancelled','AbortError');}})).rejects.toThrow('Cancelled');
 });
-it('handles the approximate path with a separate final stream and reports conditional sample sizes',async()=>{
+it('recovers tiny feasible masses, conditions rare draws and falls back only after a numerical failure',async()=>{
  const f=analysisFixture(),ids=Array.from({length:70},(_,i)=>String(i+1)),context={...f,catalogue:{...f.catalogue,entries:ROLES.flatMap((role,r)=>[{role,championId:String(r+1),games:1e15,lanePercent:100,pickPercent:1},...Array.from({length:10},(_,j)=>({role,championId:String(11+r*10+j),games:5000+j*100,lanePercent:100,pickPercent:1}))])}};
  const c=new AnalysisCorpus(ids,context);for(const id of ids)for(const r of ROLES)c.apply(c.pack(`${id}:${r}`,[]));const i:SearchInput={pools:Object.fromEntries(ROLES.map((r,i)=>[r,[String(i+1)]])) as Record<Role,string[]>,locks:{},bans:[],seed:4294967295,enemy:undefined};
- const out=await findBestCompositions(c,i,fast);expect(out.exact).toBe(false);expect(out.conditionalFallbacks).toBe(3);expect(out.feasible).toBe(1);expect(out.stages.map(s=>s.phase)).toEqual(['generation','exploring','refining','finalizing']);expect(out.recommendations[0]).toMatchObject({mean:0,N:100000,method:'monte-carlo',coverage:{overall:{missing:45}}});expect(out.warnings.join(' ')).toContain('Global optimality');
+ const stable=await findBestCompositions(c,i,fast);
+ expect(stable.exact).toBe(true);
+ expect(stable.conditionalFallbacks).toBe(1);
+ expect(stable.recommendations[0]).toMatchObject({N:100000,method:'monte-carlo',mean:0});
+ const check=vi.spyOn(moments,'checkedMoments').mockImplementationOnce(()=>{throw new moments.UnstableMoments('test');});
+ const out=await findBestCompositions(c,i,fast).finally(()=>check.mockRestore());
+ expect(out.exact).toBe(false);expect(out.conditionalFallbacks).toBe(3);expect(out.feasible).toBe(1);expect(out.stages.map(s=>s.phase)).toEqual(['generation','exploring','refining','finalizing']);expect(out.recommendations[0]).toMatchObject({mean:0,N:100000,method:'monte-carlo',coverage:{overall:{missing:45}}});expect(out.warnings.join(' ')).toContain('Global optimality');
 });
