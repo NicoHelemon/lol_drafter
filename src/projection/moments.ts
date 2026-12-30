@@ -194,9 +194,11 @@ function direct(w: Float64Array, K: Float64Array, C: number, force?: number) {
         bySlot[Math.floor(a / C)] += weights[a] * z[mask] * K[a * w.length + force];
     }
   const mu = sum / (2 * mass);
-  if (!(mass > 0) || !Number.isFinite(mu)) throw Error('Unstable projection');
+  if (!(mass > 0) || !Number.isFinite(mu)) throw new UnstableMoments('Unstable projection');
   return { mass, mu, incidentMean: local / mass, bySlot: bySlot.map((v) => v / mass) };
 }
+
+export class UnstableMoments extends Error {}
 
 // A small coefficient is not proof of infeasibility. Test a distinct-champion
 // matching independently. Reopening a row replaces its support, even off pool.
@@ -259,7 +261,7 @@ export function checkedMoments(w: Float64Array, queries: number[], K: Float64Arr
     }
     if (!consistent()) {
       edges.forEach(recover);
-      if (!consistent()) throw Error('Inconsistent projection');
+      if (!consistent()) throw new UnstableMoments('Inconsistent projection');
     }
   }
   return result;

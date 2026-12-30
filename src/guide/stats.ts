@@ -143,7 +143,7 @@ export const stats: Article[] = [
     name: 'Exact or Monte Carlo',
     title: 'How many drafts does Analyze evaluate?',
     answer:
-      'For small configurations, **Analyze** evaluates every legal outcome with its weight. Larger ones use **100,000** accepted Monte Carlo draws. Check **Calculation details** for the method and sample size.',
+      'For small configurations, **Analyze** evaluates every legal outcome with its weight. For larger ones, the mean, pick probabilities, impacts and ban gains are calculated exactly. The distribution, coverage and tail statistics use **100,000** accepted Monte Carlo draws. If exact means are unavailable, the analysis labels its estimates. Check **Calculation details** for the method and sample size.',
     sections: [
       [
         'Repeat a simulation',
@@ -157,7 +157,7 @@ export const stats: Article[] = [
     details: [
       [
         'When the method changes',
-        'For a single fixed allied lineup, exact evaluation covers up to 50,000 enemy combinations. A joint pool analysis uses a limit of 100,000 combinations across both teams. These limits use the product of option counts before rejecting duplicate champions. Composition search has a separate budget.',
+        'For a single fixed allied lineup, exact evaluation covers up to 50,000 enemy combinations. A joint pool analysis uses a limit of 100,000 combinations across both teams. These limits use the product of option counts before rejecting duplicate champions. Composition search has a separate budget. Opening a search result in Analyze recalculates the mean, so it can differ from the estimate in the list.',
       ],
       [
         'Why identical teams balance exactly',

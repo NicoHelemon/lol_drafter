@@ -20,8 +20,8 @@ const labels = [
   ['favorable', 'Favorable drafts', 'Share of scenarios where Draft advantage is strictly positive. This is not a win probability.'],
 ] as const;
 export function capture(frame: Frame, answer: Answer, snapshot: string) {
-  const { mean, worst10Average, favorable, N, method } = answer.result;
-  return { frame, snapshot, mean, worst10Average, favorable, N, method, fixed: !!answer.fixed };
+  const { mean, worst10Average, favorable, N, meanMethod, method } = answer.result;
+  return { frame, snapshot, mean, worst10Average, favorable, N, meanMethod, method, fixed: !!answer.fixed };
 }
 export type Reference = ReturnType<typeof capture>;
 function changes(a: Frame, b: Frame) {
@@ -53,7 +53,7 @@ const delta = (d: number, pct: boolean) => (
 );
 function context(s: Reference) {
   return (
-    (s.method === 'exact' ? 'Exact' : 'Monte Carlo') +
+    (s.method === 'exact' ? 'Exact' : s.meanMethod === 'exact' ? 'Exact mean, simulated distribution' : 'Estimated mean and distribution') +
     ' / ' +
     s.N.toLocaleString('en-US') +
     (s.method === 'exact' ? ' matchups' : ' draws') +
@@ -113,8 +113,8 @@ export function Summary({
             <CoverageWarning coverage={answer.result.coverage.overall} />
           </small>
           <small>
-            {now.method === 'exact' ? 'Exact' : 'Monte Carlo'} / {now.N.toLocaleString('en-US')}{' '}
-            {now.method === 'exact' ? (now.N === 1 ? 'matchup' : 'matchups') : 'scenarios'}
+            {now.method === 'exact' ? 'Exact' : now.meanMethod === 'exact' ? 'Exact mean' : 'Estimated mean'} / {now.N.toLocaleString('en-US')}{' '}
+            {now.method === 'exact' ? (now.N === 1 ? 'matchup' : 'matchups') : 'draws'}
           </small>
           <button className="plain" onClick={() => set(now)}>
             <Icon name="link" size={14} />
@@ -122,6 +122,11 @@ export function Summary({
           </button>
         </div>
       </div>
+      {now.meanMethod === 'monte-carlo' && (
+        <p role="status" className="analysis-interpretation">
+          Exact calculation unavailable. Expected advantage, pick statistics and bans are estimated from the simulation.
+        </p>
+      )}
       {ref && (
         <div className="compare">
           <Icon name="link" />
@@ -169,8 +174,12 @@ export function Summary({
             Current / {context(now)}
           </p>
           <p>
-            Differences use unrounded results. Equal seeds do not guarantee the same matchups. Changes may reflect
-            sampling noise.
+            Differences use unrounded results.
+            {(ref.meanMethod === 'monte-carlo' || now.meanMethod === 'monte-carlo')
+              ? ' Changes in estimated values can reflect sampling noise.'
+              : shared > 1 && (ref.method === 'monte-carlo' || now.method === 'monte-carlo')
+                ? ' Only Worst 10% average and Favorable drafts can vary with sampling here.'
+                : null}
           </p>
           <div className="modalfoot">
             <button

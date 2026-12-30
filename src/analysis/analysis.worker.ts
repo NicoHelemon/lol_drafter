@@ -1,6 +1,6 @@
 import {fixedMatchup} from './fixed';
 import {preparePool,analyzePool} from './pool';
-import {enemyDiagnostics} from './enemies';
+import {createAnalysisFinalizer} from './expectation';
 import {findBestCompositions,validatePoolInput,validateSearchInput,searchLoadingInput} from './search';
 import {champions} from '../data/provider';
 import {AnalysisCorpus,NoLegalTeamsError,SamplingLimitError,prepareAnalysis,validateAnalysisInput,type RawShard} from './model';
@@ -10,6 +10,7 @@ import {ARTIFACT_BUCKET,validateDescriptor,decodeArtifact,canonical} from './com
 import {AnalysisRowCache} from './cache';
 import type {AnalysisWorkerMessage,AnalysisWorkerRequest,LoadingDiagnostics} from './protocol';
 const scope=globalThis as unknown as {postMessage:(message:AnalysisWorkerMessage,transfer?:Transferable[])=>void;onmessage:((event:MessageEvent<AnalysisWorkerRequest>)=>void)|null};
+const finalize=createAnalysisFinalizer();
 const ids=champions.map(c=>c.id),cache=new AnalysisRowCache();let corpus:AnalysisCorpus|undefined,controller:AbortController|undefined,active=0;let compactAttempt:Record<string,number>={},contextFingerprint='';
 const tick=()=>new Promise<void>(resolve=>setTimeout(resolve,0));
 scope.onmessage=event=>{
@@ -85,8 +86,8 @@ async function run(job:Exclude<AnalysisWorkerRequest,{type:'cancel'}>,signal:Abo
    const sampled=performance.now(),result=simulation.finish();
    return {prepared,ready,sampled,result};
   }
-  const {prepared,ready,sampled,result}=await evaluate();
-  const enemies=await enemyDiagnostics(result,prepared,checkpoint);
+  const {prepared,ready,sampled,result:sample}=await evaluate();
+  const {result,enemies}=await finalize(data,prepared,job.type==='run'?job.input.picks:[],sample,checkpoint);
   const finished=performance.now();check();
   send({type:'result',id:job.id,result,enemies,fixed:fixedMatchup(data,result,job.type==='run'?job.input.picks:[]),loading,timings:{loadingMs:loaded-start,preparationMs:ready-loaded,simulationMs:sampled-ready,statisticsMs:finished-sampled,totalMs:finished-start}},[result.teams.buffer,result.scores.buffer,...(result.allyTeams?[result.allyTeams.buffer]:[]),...(result.weights?[result.weights.buffer]:[])]);
  }catch(error){if(signal.aborted||active!==job.id)return;controller?.abort();const message=error instanceof Error?error.message:'Analysis could not be completed. Retry.';scope.postMessage({type:'error',id:job.id,message,kind:error instanceof NoLegalTeamsError?'population':error instanceof SamplingLimitError?'sampling':'data'});}
