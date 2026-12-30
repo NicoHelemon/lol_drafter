@@ -15,6 +15,8 @@ Le 18 décembre, avec Talon, Ekko, Yunara et Braum, K’Sante arrive premier par
 
 Les 21 recherches donnent les mêmes identifiants dans le même ordre et les mêmes longueurs aux trois paliers des trois modes, soit 189 comparaisons. Sur 2 000 lignes dédupliquées par recherche, aucun écart de moyenne avant arrondi, de quantiles, de moyenne de queue, d’écart-type, de proportion favorable, d’effectif ou de couverture globale. Le nombre maximal de finalistes distincts observé est 129.
 
+En imposant successivement chacun de ces 2 000 finalistes dans le calcul indépendant de la 5E.2A, l’écart absolu maximal atteint 6,67 × 10⁻¹⁶ pour l’espérance et 2,78 × 10⁻¹⁶ pour les contributions. Ces écarts proviennent de l’ordre des opérations en virgule flottante.
+
 | Cas du 17 décembre | Admissibles | Best overall | Balanced | High | Finalistes distincts |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 1125 | 9 | 9 | 3 | 1 | 9 |
