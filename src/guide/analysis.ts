@@ -25,7 +25,7 @@ export const analysis: Article[] = [
       'Use **Find best compositions** to rank allied lineups by expected advantage. Give all five allied roles explicit options and leave more than one legal lineup. Unknown enemies are allowed.',
     image: 'ranking',
     video: 'find',
-    note: 'Sorting only reorders the returned lineups. Run the search again after changing your pools.',
+    note: 'Best overall shows the highest means first. Change Diversity to explore different teams. Show more expands the list from 5 to 25 and then 50 when available. Sorting only reorders the displayed lineups. Run the search again after changing your pools.',
     keywords:
       'find best compositions rank ranking optimization optimise optimize lineup shortlist recommendations team',
     related: ['ranking', 'analysis', 'worst'],

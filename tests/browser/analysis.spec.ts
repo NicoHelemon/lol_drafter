@@ -690,6 +690,8 @@ test('pool analysis and ranking can be launched independently, switched and revi
   const table = page.locator('.rankTable tbody'),
     rows = table.locator('tr');
   await expect(rows).toHaveCount(5);
+  await expect(page.getByLabel('Recommendation diversity')).toHaveValue('overall');
+  await page.getByLabel('Recommendation diversity').selectOption('balanced');
   const ids = await rows.evaluateAll((rows) =>
     rows.map((row) => Array.from(row.querySelectorAll('.rankpick'), (el) => el.textContent)),
   );
@@ -1453,4 +1455,80 @@ test('seed validation is local and snapshot changes evict both computed views', 
   await expect(page.locator('.rankTable')).toHaveCount(0);
   await expect(page.locator('.analysis-metrics')).toHaveCount(0);
   await expect(page.locator('.inspect')).toHaveCount(0);
+});
+
+// Hold real worker updates so even a very fast enumeration can be inspected
+// while a tier is pending. Release the messages in their original order.
+async function partialRanking(page: Page) {
+  await page.addInitScript(() => {
+    const Base = Worker;
+    window.Worker = class extends Base {
+      constructor(...args: ConstructorParameters<typeof Base>) {
+        super(...args);
+        let first = true;
+        this.addEventListener('message', (event) => {
+          if (event.data.type !== 'search-result') return;
+          if (first) {
+            first = false;
+            return;
+          }
+          event.stopImmediatePropagation();
+          window.addEventListener('release-tier', () => this.onmessage?.call(this, event), { once: true });
+          if (event.data.result.complete) document.body.dataset.held = 'true';
+        });
+      }
+    };
+  });
+  const server = await searchTeam(page);
+  await button(page, 'Find best compositions').click();
+  await expect(page.locator('.rankTable tbody tr')).toHaveCount(5);
+  await expect(page.locator('body')).toHaveAttribute('data-held', 'true');
+  return server;
+}
+
+test('an exact ranking keeps the requested tier, local sort and mode on late updates', async ({ page }) => {
+  await partialRanking(page);
+  const mode = page.getByLabel('Recommendation diversity');
+  const rows = page.locator('.rankTable tbody tr');
+  await mode.selectOption('high');
+  await mode.selectOption('overall');
+  await button(page, 'Sort by Worst 10% average').press('Enter');
+  const ranks = () =>
+    rows.evaluateAll((rs) => rs.map((r) => Number(r.querySelector('td')!.firstChild!.textContent)).sort((a, b) => a - b));
+  expect(await ranks()).toEqual([1, 2, 3, 4, 5]);
+  await button(page, 'Show more').press('Enter');
+  await expect(page.getByText('Preparing 25 results…')).toBeVisible();
+  await expect(rows).toHaveCount(5);
+  await page.evaluate(() => window.dispatchEvent(new Event('release-tier')));
+  await expect(rows).toHaveCount(25);
+  expect(await ranks()).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
+  await expect(page.locator('.rankTable th').nth(7)).toHaveAttribute('aria-sort', 'descending');
+  await expect(mode).toHaveValue('overall');
+  await button(page, 'Show more').click();
+  await expect(rows).toHaveCount(32);
+  await mode.selectOption('balanced');
+  await expect(rows).toHaveCount(5);
+  await mode.selectOption('high');
+  await expect(rows.first()).toBeVisible();
+});
+
+test('opening a lineup early retains the ranking and its selected diversity', async ({ page }) => {
+  await partialRanking(page);
+  const mode = page.getByLabel('Recommendation diversity');
+  await mode.selectOption('balanced');
+  await button(page, 'View details').first().click();
+  await page.evaluate(() => window.dispatchEvent(new Event('release-tier')));
+  await settled(page);
+  await button(page, '← Back to recommendations').click();
+  await expect(mode).toHaveValue('balanced');
+  await expect(page.locator('.rankTable tbody tr')).toHaveCount(5);
+});
+
+test('refresh evicts an incomplete ranking and discards late tiers', async ({ page }) => {
+  const server = await partialRanking(page);
+  server.sid = 'c'.repeat(64);
+  await button(page, 'Refresh data').click();
+  await page.evaluate(() => window.dispatchEvent(new Event('release-tier')));
+  await expect(page.locator('.rankTable')).toHaveCount(0);
+  await expect(button(page, 'Find best compositions')).toBeEnabled();
 });
